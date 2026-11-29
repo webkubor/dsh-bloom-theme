@@ -2,12 +2,7 @@
 /**
  * readme-gate —— 开源包装的首屏门禁
  *
- * 🔴 这个文件是**拷贝**，真源在 CortexOS：
- *      CortexOS/scripts/release-gate/readme-gate.mjs
- *    同步检查：node $CORTEXOS_ROOT/scripts/check-release-gate-sync.mjs
- *    改逻辑请改真源，然后跑同步脚本把各仓拷一遍 —— 不要在各仓就地改。
- *
- * 为什么是门禁而不是文档：cs rule open_source_project_baseline 早就写明了
+ * 门禁检查以下布局：
  * README 首屏金字塔（居中品牌 → for-the-badge → Why This 对比表 → 30 秒上手），
  * 但 2026-09-27 一查四个插件，规则说的和仓库里躺的完全是两回事：
  *
@@ -144,7 +139,7 @@ if (shotCount === 0) {
 if (errors.length > 0) {
   console.error('[readme-gate] ✖ README 首屏不合规（gate v' + GATE_VERSION + '）：')
   for (const e of errors) console.error('  · ' + e)
-  console.error('\n  真源：cs rule open_source_project_baseline（README 金字塔标准）')
+  console.error('\n  请检查 README 首屏的标题、徽章、对比表及英文版。')
   console.error('  逃生舱：README_GATE=off（仅限内部包）')
   process.exit(1)
 }

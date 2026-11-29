@@ -286,7 +286,7 @@
 * **release:** changelog 补 refactor / build 分节 ([bd1d07f](https://github.com/webkubor/dsh-bloom-theme/commit/bd1d07fbd56ed29327234437402c4985fe2ff02f))
 * **release:** Release notes 自动补 commit body —— 原来只剩一行标题 ([5f80d17](https://github.com/webkubor/dsh-bloom-theme/commit/5f80d170fb373e283f4969d172cc7be4c4af16c2))
 * **release:** 接 release-please——自动版本/PR/tag/changelog ([c2cde02](https://github.com/webkubor/dsh-bloom-theme/commit/c2cde02238966b2525133c575ff1f76a2da9519b))
-* **release:** 用 cs PAT 替换默认 GITHUB_TOKEN（release-please 需要开 PR） ([fd3d569](https://github.com/webkubor/dsh-bloom-theme/commit/fd3d569a81bb0113ed59920215698d6dbd528cb2))
+* **release:** 用 发布用 PAT 替换默认 GITHUB_TOKEN（release-please 需要开 PR） ([fd3d569](https://github.com/webkubor/dsh-bloom-theme/commit/fd3d569a81bb0113ed59920215698d6dbd528cb2))
 * **release:** 给 release PR 自动挂 auto-merge —— 日常发版零人工 ([dd7b254](https://github.com/webkubor/dsh-bloom-theme/commit/dd7b254ed2af417af983daba63879b0cea697dc4))
 * require versioned showcase media for releases ([62d2f1a](https://github.com/webkubor/dsh-bloom-theme/commit/62d2f1a910dcfe52b76ac737bcbfffe8d0a534c2))
 * use type-aware Scorecard scoring ([ef95aaf](https://github.com/webkubor/dsh-bloom-theme/commit/ef95aaf9d9f5892e81a74d79293ab0f4774b340f))
@@ -1082,7 +1082,7 @@
 ### 🛠️ CI / Build
 
 * **release:** 接 release-please——自动版本/PR/tag/changelog ([c2cde02](https://github.com/webkubor/dsh-bloom-theme/commit/c2cde02238966b2525133c575ff1f76a2da9519b))
-* **release:** 用 cs PAT 替换默认 GITHUB_TOKEN（release-please 需要开 PR） ([fd3d569](https://github.com/webkubor/dsh-bloom-theme/commit/fd3d569a81bb0113ed59920215698d6dbd528cb2))
+* **release:** 用 发布用 PAT 替换默认 GITHUB_TOKEN（release-please 需要开 PR） ([fd3d569](https://github.com/webkubor/dsh-bloom-theme/commit/fd3d569a81bb0113ed59920215698d6dbd528cb2))
 * 推 v* tag 自动发 npm 并建 GitHub Release ([5480826](https://github.com/webkubor/dsh-bloom-theme/commit/5480826b1e4ce41af34a95e047290bfabc62f3a1))
 
 ## [0.3.5] - 2026-08-19

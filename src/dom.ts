@@ -7,22 +7,32 @@
 import { PLUGIN_ID, STORAGE_KEY, STORAGE_MOTION_KEY } from './meta.js'
 import { VARIANTS } from './palette.js'
 
+let motionChoice: { enabled: boolean; pending: boolean; baseline: string | null | undefined } | undefined
+
 export function readMotion(): boolean {
-  try {
-    return window.localStorage.getItem(STORAGE_MOTION_KEY) !== 'off'
-  } catch { return true }
+  let saved: string | null = null
+  let readable = true
+  try { saved = window.localStorage.getItem(STORAGE_MOTION_KEY) } catch { readable = false }
+  // A failed write must not restore the unchanged old value when settings rebuild.
+  if (motionChoice?.pending && (!readable || motionChoice.baseline === saved)) return motionChoice.enabled
+  if (!readable) return motionChoice?.enabled ?? true
+  const enabled = saved !== 'off'
+  motionChoice = { enabled, pending: false, baseline: undefined }
+  return enabled
 }
 
 export function applyMotion(enabled: boolean): void {
+  if (enabled) document.body?.removeAttribute('data-bloom-motion')
+  else document.body?.setAttribute('data-bloom-motion', 'off')
+  let baseline: string | null | undefined
+  try { baseline = window.localStorage.getItem(STORAGE_MOTION_KEY) } catch { /* read may be blocked */ }
   try {
-    if (enabled) {
-      window.localStorage.removeItem(STORAGE_MOTION_KEY)
-      document.body?.removeAttribute('data-bloom-motion')
-    } else {
-      window.localStorage.setItem(STORAGE_MOTION_KEY, 'off')
-      document.body?.setAttribute('data-bloom-motion', 'off')
-    }
-  } catch {}
+    if (enabled) window.localStorage.removeItem(STORAGE_MOTION_KEY)
+    else window.localStorage.setItem(STORAGE_MOTION_KEY, 'off')
+    motionChoice = { enabled, pending: false, baseline: undefined }
+  } catch {
+    motionChoice = { enabled, pending: true, baseline }
+  }
 }
 
 
@@ -42,27 +52,44 @@ export const THINK_OPEN = '<think>'
 
 export const THINK_CLOSE = '</think>'
 
-export function markThinkTags() {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  const tags = []
-  let n
-  while ((n = walker.nextNode())) {
-    const t = (n.nodeValue || '').trim()
-    if (t !== THINK_OPEN && t !== THINK_CLOSE) continue
-    const el = n.parentElement
-    if (!el || el.dataset.bloomThink) continue
-    el.dataset.bloomThink = t === THINK_OPEN ? 'open' : 'close'
-    tags.push(el)
+function markThinkNode(node: Node): HTMLElement | undefined {
+  const text = (node.nodeValue || '').trim()
+  if (text !== THINK_OPEN && text !== THINK_CLOSE) return
+  const el = node.parentElement
+  if (!el) return
+  el.dataset.bloomThink = text === THINK_OPEN ? 'open' : 'close'
+  return el
+}
+
+function markThinkSiblings(tag: HTMLElement): void {
+  let open: Element | null = tag
+  if (tag.dataset.bloomThink === 'close') {
+    open = tag.previousElementSibling
+    while (open && !open.hasAttribute('data-bloom-think')) open = open.previousElementSibling
   }
-  if (!tags.length) return
-  // 配对：把开闭标签之间的兄弟节点标成思考内容（降权显示，不隐藏 —— 信息不丢）
-  for (const el of tags) {
-    if (el.dataset.bloomThink !== 'open') continue
-    for (let sib = el.nextElementSibling; sib; sib = sib.nextElementSibling) {
-      if (sib.dataset.bloomThink === 'close') break
-      if (sib.dataset.bloomThink === 'open') break // 未配对，停手
-      sib.dataset.bloomThinkBody = 'true'
-    }
+  if (!(open instanceof HTMLElement) || open.dataset.bloomThink !== 'open') return
+  for (let sib = open.nextElementSibling; sib; sib = sib.nextElementSibling) {
+    if (sib.hasAttribute('data-bloom-think')) break
+    ;(sib as HTMLElement).dataset.bloomThinkBody = 'true'
+  }
+}
+
+export function markThinkTags(root: Node = document.body): void {
+  const tags: HTMLElement[] = []
+  const collect = (node: Node) => { const tag = markThinkNode(node); if (tag) tags.push(tag) }
+  if (root.nodeType === Node.TEXT_NODE) collect(root)
+  else {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    let node: Node | null
+    while ((node = walker.nextNode())) collect(node)
+  }
+  tags.forEach(markThinkSiblings)
+  // A streamed paragraph can arrive after its opening tag was already processed.
+  const el = root instanceof HTMLElement ? root : root.parentElement
+  const previous = el?.previousElementSibling
+  if (el && !el.hasAttribute('data-bloom-think') &&
+      (previous?.getAttribute('data-bloom-think') === 'open' || previous?.hasAttribute('data-bloom-think-body'))) {
+    el.dataset.bloomThinkBody = 'true'
   }
 }
 
@@ -70,14 +97,27 @@ export function watchThinkTags() {
   if (window.__dshBloomThinkObserver__) return
   let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
-  const schedule = () => {
+  const pending = new Set<Node>()
+  const flush = () => {
+    timer = undefined
     if (disposed) return
-    // 流式输出会高频触发，节流到 300ms
-    if (timer) return
-    timer = setTimeout(() => {
-      timer = undefined
-      if (!disposed) { markThinkTags(); markLiveTurn() }
-    }, 300)
+    for (const node of pending) {
+      if (!node.isConnected) continue
+      let parent = node.parentNode
+      while (parent && !pending.has(parent)) parent = parent.parentNode
+      if (!parent) markThinkTags(node)
+    }
+    pending.clear()
+    markLiveTurn()
+  }
+  const schedule = (records: MutationRecord[]) => {
+    if (disposed) return
+    for (const record of records) {
+      if (record.type === 'characterData') pending.add(record.target)
+      else record.addedNodes.forEach(node => pending.add(node))
+    }
+    // Keep streaming work bounded to changed subtrees; never rescan the history.
+    if (timer === undefined) timer = setTimeout(flush, 300)
   }
   const obs = new MutationObserver(schedule)
   obs.observe(document.body, { childList: true, subtree: true, characterData: true })
@@ -85,6 +125,7 @@ export function watchThinkTags() {
   window.__dshBloomThinkOff__ = () => {
     disposed = true
     obs.disconnect()
+    pending.clear()
     if (timer !== undefined) clearTimeout(timer)
     if (liveTurnTimer !== undefined) clearTimeout(liveTurnTimer)
     liveTurnTimer = undefined

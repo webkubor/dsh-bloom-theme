@@ -4,9 +4,9 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
 
-// #113 角落座位回归守卫（取代 sidebar-clearance.test.mjs）：
-// 主题切换器挂 conversation.session.header.corner（页头右侧角落），配一个绝对定位在
-// 页头最右的原生控件（Session log 同位替身）。守住三件事：① 触发器贴着自己的锚点、
+// #113 / #142 / #143 页头控件回归守卫（取代 sidebar-clearance.test.mjs）：
+// Bloom 只向 conversation.session.header.utilities 列表注册自己的锚点，
+// corner 仍由原生控件占用（此处为同位替身）。守住三件事：① 触发器贴着自己的锚点、
 // 不盖住原生控件；② placeMenu 把菜单夹在视口内（860b5a5 时代菜单从触发器左缘展开、
 // 右越界约 270px，32/50 控件点不到，645a6ab 因此回退过座位）；③ 菜单逃出 contain:paint
 // 裁剪可点。窄屏负向对照用 !important 压掉 placeMenu 的 inline 布局复现右越界，再撤掉
@@ -39,16 +39,19 @@ const scenarios = [
   { name: 'wide', width: 1000, frameLeft: 0 },
   { name: 'offset-frame', width: 1000, frameLeft: 280 },
   { name: 'narrow', width: 380, frameLeft: 0 },
+  { name: 'win32-125%-scale-fixture', width: 1280, frameLeft: 0, platform: 'win32', scale: 1.25 },
+  { name: 'win32-150%-scale-fixture', width: 1024, frameLeft: 0, platform: 'win32', scale: 1.5 },
+  { name: 'win32-200%-scale-fixture', width: 1024, frameLeft: 0, platform: 'win32', scale: 2 },
 ]
 const browser = await chromium.launch({ executablePath: process.env.BLOOM_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] })
 test.after(() => browser.close())
 for (const lang of ['zh', 'en']) for (const scenario of scenarios) {
   test(`${lang}: ${scenario.name} keeps the corner seat clear of native controls`, async t => {
-    const context = await browser.newContext({ viewport: { width: scenario.width, height: 700 }, reducedMotion: 'reduce' })
+    const context = await browser.newContext({ viewport: { width: scenario.width, height: 700 }, deviceScaleFactor: scenario.scale ?? 1, reducedMotion: 'reduce' })
     t.after(() => context.close())
     const page = await context.newPage()
     await page.route('**/*', route => route.request().url() === 'https://bloom.test/'
-      ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><html data-platform="darwin"><head><style>
+      ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><html data-platform="${scenario.platform ?? 'darwin'}"><head><style>
       * { box-sizing:border-box } body { margin:0 } .frame { position:relative; margin-left:${scenario.frameLeft}px; height:100vh }
       header { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto 88px; align-items:center; padding:10px 28px 0 20px; height:48px; overflow:hidden; contain:paint }
       .title { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding-inline-end:12px }
@@ -140,10 +143,16 @@ for (const lang of ['zh', 'en']) for (const width of [1000, 380]) {
     await page.addScriptTag({ content: outputFiles[0].text })
     await page.waitForSelector('.dsh-bloom-trigger')
     const outcomes = []
-    for (const state of [{ frameLeft: 0, sessW: 72 }, { frameLeft: 60, sessW: 80 }, { frameLeft: 0, sessW: 48 }, { frameLeft: 60, sessW: 72 }]) {
-      await page.evaluate(s => {
-        document.querySelector('.frame').style.marginLeft = s.frameLeft + 'px'
+    for (const state of [{ frameLeft: 0, sessW: 72 }, { frameLeft: 60, sessW: 80 }, { frameLeft: 0, sessW: 48 }, { frameLeft: 60, sessW: 72 }, { frameLeft: 0, sessW: 72, translate: 20 }, { frameLeft: 0, sessW: 72, translate: 0 }]) {
+      await page.evaluate(async s => {
+        const frame = document.querySelector('.frame')
+        frame.style.marginLeft = s.frameLeft + 'px'
         document.querySelector('.sesslog').style.width = s.sessW + 'px'
+        if (s.translate !== undefined) {
+          frame.style.transition = 'transform 250ms linear'
+          frame.style.transform = `translateX(${s.translate}px)`
+          await Promise.all(frame.getAnimations().map(animation => animation.finished))
+        }
       }, state)
       await page.waitForFunction(() => {
         const a = document.querySelector('[data-bloom-slot="switcher"]')?.getBoundingClientRect(), b = document.querySelector('.dsh-bloom-trigger')?.getBoundingClientRect()

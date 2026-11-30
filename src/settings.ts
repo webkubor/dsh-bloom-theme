@@ -10,7 +10,10 @@
  *   - 侧栏图标走 settings.section.icon 槽（注册 id 必须等于 section id）
  */
 import { buildDetailRowsHTML, bindDetailEvents } from './detail.js'
-import { LANG_CHANGE_EVENT, tr } from './lang.js'
+import { LANG_CHANGE_EVENT, tr, variantName } from './lang.js'
+import { VARIANTS } from './palette.js'
+import { readVariant } from './dom.js'
+import { applyVariant, onVariantChange } from './switcher.js'
 import { bloomIconSVG } from './bloom-icon.js'
 import type { HostReact } from './ui.js'
 
@@ -18,8 +21,19 @@ import type { HostReact } from './ui.js'
 export const BLOOM_SECTION_ID = 'dsh-bloom-theme.appearance'
 
 export function buildDetailHTML(): string {
-  // more/foot（版本与更新、分享）保留在下拉里，设置页只放细节行，避免 DOM 重复
-  return buildDetailRowsHTML()
+  // Blank conversations do not render the host's header utilities Slot.
+  // Keep palette selection reachable through the existing settings Slot as well.
+  const current = document.body?.dataset.bloomVariant ?? readVariant()
+  const choices = VARIANTS.map(variant =>
+    `<option value="${variant}"${variant === current ? ' selected' : ''}>${variantName(variant)}</option>`,
+  ).join('')
+  return `<div class="dsh-bloom-group">${tr('主题')}</div>
+    <div class="dsh-bloom-group__body">
+      <div class="dsh-bloom-row">
+        <span class="dsh-bloom-row__lead"><span class="dsh-bloom-row__icon" aria-hidden="true">${bloomIconSVG()}</span><span class="dsh-bloom-row__label">${tr('配色')}</span></span>
+        <span class="dsh-bloom-row__control"><select class="dsh-bloom-palette__select" aria-label="${tr('配色')}">${choices}</select></span>
+      </div>
+    </div>${buildDetailRowsHTML()}`
 }
 
 interface SlotsLike {
@@ -57,7 +71,7 @@ export function registerBloomSettings(
   }, createBloomSettings(React)))
 
   // 侧栏图标：注册 id 必须等于 section id，否则永不渲染。
-  // 用 Bloom 自己的五瓣花（与 icon.svg 同形）——十二套配色都不同，图形比任何字形缩写都更像这个插件。
+  // 用 Bloom 自己的五瓣花（与 icon.svg 同形）——不同配色共用同一花形，便于识别插件。
   ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
     name: 'settings.section.icon',
     id: BLOOM_SECTION_ID,
@@ -98,10 +112,21 @@ export function createBloomSettings(React: HostReact) {
       }
       rebuild()
       const unbind = bindDetailEvents(el)
+      const onPaletteChange = (e: Event) => {
+        const choice = (e.target as HTMLElement).closest<HTMLSelectElement>('.dsh-bloom-palette__select')
+        if (choice) applyVariant(choice.value)
+      }
+      const stopPaletteSync = onVariantChange(variant => {
+        const choice = el.querySelector<HTMLSelectElement>('.dsh-bloom-palette__select')
+        if (choice) choice.value = variant
+      })
+      el.addEventListener('change', onPaletteChange)
       const onLanguageChange = () => rebuild()
       window.addEventListener(LANG_CHANGE_EVENT, onLanguageChange)
       return () => {
         window.removeEventListener(LANG_CHANGE_EVENT, onLanguageChange)
+        el.removeEventListener('change', onPaletteChange)
+        stopPaletteSync()
         unbind()
       }
     }, [])

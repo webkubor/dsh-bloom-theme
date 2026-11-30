@@ -4,7 +4,7 @@
 
 <h1 align="center">🌊 Bloom for DSH</h1>
 
-<p align="center"><strong>Give DeepSeek Harness a glass theme made to last.</strong><br/>15 Chinese-inspired Morandi palettes · three glass materials · living backgrounds</p>
+<p align="center"><strong>Give DeepSeek Harness a Chinese-inspired glass theme made to last.</strong><br/>15 Chinese-inspired Morandi palettes · three glass materials · living backgrounds</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-bloom-theme"><img src="https://img.shields.io/npm/v/dsh-bloom-theme?style=for-the-badge&color=A873C4&logo=npm" alt="npm" /></a>
@@ -29,7 +29,7 @@ https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 
 ### Why Bloom?
 
-| 15 palettes · 12 featured | ≥ 4.5:1 | Zero runtime dependencies |
+| 15 palettes · light and dark modes | ≥ 4.5:1 | Zero runtime dependencies |
 | :-- | :-- | :-- |
 | Chinese-inspired Morandi colours, each with light and dark variants | All 30 light and dark accent/background pairs pass the 4.5:1 contrast check | No runtime dependencies; switch from the top bar |
 
@@ -47,15 +47,24 @@ https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 
 ### Install
 
-Search **`dsh-bloom-theme`** in DeepSeek Harness "Plugins", install, and restart when prompted. Then click the theme button in the top bar and start matching.
+Search for **`dsh-bloom-theme`** in DeepSeek Harness **Plugins**, install it, and restart DSH when prompted.
 
-For local iteration, build the current worktree and install it into the default `desktop` profile with one command:
+With the **official DSH Web CLI**, install into the `web` profile, then start that profile:
 
 ```bash
-npm run install:desktop
+dsh plugin --profile web add dsh-bloom-theme
+dsh --profile web
 ```
 
-Use `DSH_PROFILE=tui DSH_BIN=/path/to/dsh npm run install:desktop` to select another profile or dsh CLI path.
+If DSH Web is already running, restart it as prompted after installation. Each profile manages its own plugins; use the same name in both commands for a custom profile. For an isolated trial, first run `export DSH_HOME="$(mktemp -d)"` in the same terminal, then run the two commands above.
+
+### Make it yours
+
+- Open **Settings → Bloom** to adjust glass materials, light and dark backgrounds, and motion. **About Bloom** shows the loaded version.
+- Once inside a conversation, use the theme button in the top bar to change the palette and light/dark mode.
+- **The candidate fix in this worktree** also adds **Settings → Bloom → Palette**, so blank conversations have a palette selector. This addition is not released yet; the npm command above installs the official release.
+
+For local development and candidate-package validation, follow [Contributing](CONTRIBUTING.md) and [Bloom Web validation](skills/bloom-web-ui/SKILL.md). Use an isolated test profile to check candidate behaviour.
 
 Like Bloom? [Leave a ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) so more people find it, and share your palette.
 
@@ -63,4 +72,4 @@ Like Bloom? [Leave a ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) so m
 
 [Issues](https://github.com/webkubor/dsh-bloom-theme/issues) · [Troubleshooting](docs/troubleshooting.en.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · Palette origins: [typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme)
 
-Anonymous button counts go directly to Core with only the event name and interface language. No version, conversation content or user identity is sent. Disable counts in the panel; browser DNT is also respected.
+Anonymous button counts go directly to Core with the project name, a random event ID, the event name, and the interface language. No version, conversation content or user identity is sent. Disable counts in the theme panel; browser DNT and GPC preferences are also respected.

@@ -80,7 +80,7 @@ for (const dark of [false, true]) {
           assert.doesNotMatch(s.blur, /url\(/, key)
           assert.equal(s.image, 'none', `${key}: smooth frosted has no grain`)
         } else if (material === 'matte') {
-          assert.match(s.blur, /blur\(12px\)/, key)
+          assert.match(s.blur, /blur\(8px\)/, key)
           assert.match(s.image, /data:image\/svg\+xml/, `${key}: grain present`)
           assert.doesNotMatch(s.blur, /url\(/, key)
         } else {

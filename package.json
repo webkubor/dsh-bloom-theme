@@ -1,6 +1,6 @@
 {
   "name": "dsh-bloom-theme",
-  "version": "0.30.2",
+  "version": "0.30.3",
   "description": "Bloom for DSH — DeepSeek Harness Web 的玻璃莫兰迪主题皮肤（theme / skin）。15 套 OKLCH 明暗配色，三种玻璃材质、背景与动效可调；主色与底色通过 WCAG AA 对比度检查，零运行时依赖。",
   "type": "module",
   "engines": {

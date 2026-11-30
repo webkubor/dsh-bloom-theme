@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.3](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.2...v0.30.3) (2026-11-30)
+
+
+### 🚀 Performance
+
+* **ui:** 降低玻璃与动效开销，安静阅读面并新增设置页配色入口 ([#146](https://github.com/webkubor/dsh-bloom-theme/issues/146)) ([2e3f512](https://github.com/webkubor/dsh-bloom-theme/commit/2e3f51268486966df2bb2f6ddc5c9dcded9bd23c))
+
 ## [0.30.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.1...v0.30.2) (2026-11-30)
 
 

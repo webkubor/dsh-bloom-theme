@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.1...v0.30.2) (2026-11-30)
+
+
+### 🧱 重构
+
+* 让公开仓可独立运行与维护 ([d010c48](https://github.com/webkubor/dsh-bloom-theme/commit/d010c486b38f80b39020c92cc27bb0060b881fce))
+
 ## [0.30.1](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.0...v0.30.1) (2026-11-25)
 
 

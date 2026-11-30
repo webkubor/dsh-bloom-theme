@@ -8,7 +8,18 @@ const { outputFiles } = await build({
   stdin: {
     contents: `import './test/slot-fixture.mjs'; import './src/client.ts';
       import { buildDetailEl } from './src/detail.ts';
-      window.fixture = { buildDetailEl };
+      import { createBloomSettings } from './src/settings.ts';
+      import { applyVariant } from './src/switcher.ts';
+      import * as React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { flushSync } from 'react-dom';
+      window.fixture = { buildDetailEl, applyVariant, mountSettings() {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const root = createRoot(host);
+        flushSync(() => root.render(React.createElement(createBloomSettings(React))));
+        window.unmountSettings = () => { flushSync(() => root.unmount()); host.remove(); };
+      } };
       const services = { slots: window.fixtureSlots };
       const pending = [];
       window.__events = window.__events ?? {};
@@ -172,6 +183,35 @@ test('Bloom settings are styled before the conversation header mounts', async (t
   assert.equal(result.switcher, false)
   assert.equal(result.rowLayout, 'flex')
   assert.ok(result.iconWidth > 0 && result.iconWidth <= 24, `unexpected settings icon width: ${result.iconWidth}`)
+})
+
+test('settings can change every palette without a conversation header and follow later palette changes', async (t) => {
+  const page = await setupPage(t)
+  await page.evaluate(() => {
+    const register = window.fixtureSlots.register.bind(window.fixtureSlots)
+    window.fixtureSlots.register = (options, component) => register(
+      options, options.name === 'conversation.session.header.utilities' ? () => null : component,
+    )
+    window.applyModule(window.mockLocale, window.mockTheme)
+    window.fixture.mountSettings()
+  })
+  assert.equal(await page.locator('.dsh-bloom-trigger').count(), 0, 'host blank page has no utilities anchor')
+  const choice = page.getByRole('combobox', { name: '配色', exact: true })
+  assert.equal(await choice.count(), 1, 'settings provide an independently reachable palette control')
+  const variants = await choice.locator('option').evaluateAll(options => options.map(option => option.value))
+  assert.equal(variants.length, 15)
+  for (const variant of variants) {
+    await choice.selectOption(variant)
+    await page.waitForFunction(value => document.body.dataset.bloomVariant === value, variant)
+  }
+  await page.evaluate(() => window.fixture.applyVariant('aurora'))
+  await page.waitForFunction(() => document.querySelector('.dsh-bloom-palette__select').value === 'aurora')
+  await page.evaluate(() => {
+    window.mockLocale.active = 'en'
+    window.dispatchEvent(new Event('dsh-bloom-lang-change'))
+  })
+  assert.equal(await page.getByRole('combobox', { name: 'Palette', exact: true }).inputValue(), 'aurora', 'language rebuild keeps the selected palette')
+  await page.evaluate(() => window.unmountSettings())
 })
 
 test('switcher and decorations render only through declared React Slots and survive remount', async (t) => {
@@ -339,6 +379,20 @@ const activeInfo = page => page.evaluate(() => {
     glass: a?.dataset?.glass ?? null, select: a?.matches?.('.dsh-bloom-rotation__select') ?? false,
     label: (a?.getAttribute?.('aria-label') || a?.textContent || '').trim().slice(0, 24),
     menuHidden: document.querySelector('.dsh-bloom-menu').hidden }
+})
+
+test('keyboard activation of the close button restores focus to the trigger', async (t) => {
+  const page = await setupPage(t)
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  await page.focus('.dsh-bloom-trigger')
+  await page.keyboard.press('Enter')
+  await page.focus('.dsh-bloom-close')
+  await page.keyboard.press('Enter')
+  const closed = await activeInfo(page)
+  assert.ok(closed.menuHidden, 'close button hides the palette')
+  assert.ok(closed.isTrigger, 'keyboard focus returns to the visible trigger')
+  await page.keyboard.press('Enter')
+  assert.equal((await activeInfo(page)).menuHidden, false, 'Enter can reopen from the restored focus')
 })
 
 test('keyboard alone reaches and operates glass and rotation controls; Tab closes only at the boundary', async (t) => {

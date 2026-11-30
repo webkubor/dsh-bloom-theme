@@ -1,7 +1,7 @@
 {
   "name": "dsh-bloom-theme",
-  "version": "0.30.1",
-  "description": "Bloom for DSH — 玻璃+莫兰迪主题。15 套 OKLCH 配色（全系可选，旧配色兼容），明暗自适应；磨砂玻璃面板默认常开；微动效 + 版本/更新指示。零依赖、TypeScript、WCAG AA。",
+  "version": "0.30.2",
+  "description": "Bloom for DSH — DeepSeek Harness Web 的玻璃莫兰迪主题皮肤（theme / skin）。15 套 OKLCH 明暗配色，三种玻璃材质、背景与动效可调；主色与底色通过 WCAG AA 对比度检查，零运行时依赖。",
   "type": "module",
   "engines": {
     "dsh": ">=0.2.2-rc.1"
@@ -40,6 +40,7 @@
     "dev": "npm run build && npm run build:watch",
     "package": "npm run build && npm pack",
     "install:desktop": "npm run build && node scripts/install-desktop.mjs",
+    "install:web": "DSH_PROFILE=web npm run install:desktop",
     "check": "node scripts/check.mjs && node scripts/dsh-drift.mjs && ui-craft && node --test scripts/version.test.mjs && node --test scripts/persistence.test.mjs && node --test test/stale-package-name.test.mjs test/readme-package-name.test.mjs test/enrich-release.test.mjs",
     "check:contrast": "ui-craft",
     "prepublishOnly": "node scripts/sync-version.mjs && npm run build && npm run check && node scripts/prepublish-gate.mjs && node scripts/readme-gate.mjs && node scripts/version-sync-gate.mjs",
@@ -50,7 +51,7 @@
     "test": "npm run check",
     "check:drift": "node scripts/dsh-drift.mjs",
     "test:i18n": "node --test test/i18n.test.mjs",
-    "test:browser": "node --test test/lifecycle.test.mjs test/i18n.test.mjs test/rotation.test.mjs test/palette-distinctness.test.mjs test/surface-regression.test.mjs test/update-install.test.mjs test/typing-telemetry.test.mjs test/adaptive-glass.test.mjs test/appearance-host-theme.test.mjs test/starlight.test.mjs test/liquid-layout.test.mjs test/liquid-lens.test.mjs test/inspect.test.mjs test/material-persistence.test.mjs test/diagnostics.test.mjs test/background-contrast.test.mjs test/fog.test.mjs test/button-bead.test.mjs test/surfaces-glass.test.mjs test/footer-layout.test.mjs test/share-capture.test.mjs test/share-ui.test.mjs test/feedback.test.mjs test/ambience-persistence.test.mjs test/meteor-color-mode.test.mjs test/dark-glow-continuity.test.mjs test/corner-seat.test.mjs test/plugin-bar-cover.test.mjs test/decor-layers.test.mjs"
+    "test:browser": "node --test test/lifecycle.test.mjs test/i18n.test.mjs test/rotation.test.mjs test/palette-distinctness.test.mjs test/surface-regression.test.mjs test/update-install.test.mjs test/typing-telemetry.test.mjs test/adaptive-glass.test.mjs test/appearance-host-theme.test.mjs test/starlight.test.mjs test/liquid-layout.test.mjs test/liquid-lens.test.mjs test/inspect.test.mjs test/material-persistence.test.mjs test/diagnostics.test.mjs test/background-contrast.test.mjs test/fog.test.mjs test/button-bead.test.mjs test/surfaces-glass.test.mjs test/footer-layout.test.mjs test/share-capture.test.mjs test/share-ui.test.mjs test/feedback.test.mjs test/ambience-persistence.test.mjs test/meteor-color-mode.test.mjs test/dark-glow-continuity.test.mjs test/corner-seat.test.mjs test/plugin-bar-cover.test.mjs test/decor-layers.test.mjs test/performance.test.mjs"
   },
   "repository": {
     "type": "git",
@@ -69,6 +70,8 @@
     "harness",
     "theme",
     "skin",
+    "主题",
+    "皮肤",
     "dark-theme",
     "ui-theme",
     "web-ui",

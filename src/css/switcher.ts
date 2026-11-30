@@ -1,20 +1,17 @@
 /**
  * 顶栏主题切换器与外观菜单样式。
- * 路由：DSH 会话页头部 conversation.session.header.corner。
+ * 路由：conversation.session.header.utilities 提供锚点，shell.overlay 承载控件。
  */
 export const SWITCHER_CSS = `
-/* The Slot anchor is an empty shell; the host's corner seat positions it (#113).
-   The old leading-clearance translateX tuck served only the leading seat — at the
-   trailing corner it would push the widget rightward, so it is removed. */
+/* The host positions our empty anchor among the header utilities.
+   Native corner controls keep their own slot (#142/#143). */
 .dsh-bloom-slot { display: inline-block; flex: none; }
 .dsh-bloom-overlay { pointer-events: none; }
 .dsh-bloom-overlay #dsh-bloom-update-banner { pointer-events: auto; }
 .dsh-bloom-switcher[data-slotted="true"] { --bloom-menu-max-h: calc(100vh - 24px); position: fixed; pointer-events: auto; z-index: 80; }
-/* The trigger sits in the host header's corner seat (trailing side). left: 0 is
-   only the pre-measure placeholder; placeMenu() in src/switcher.ts measures the
-   real viewport on open and right-aligns / clamps the panel, so it always stays
-   fully on screen — without that clamp the corner seat overflows the right edge
-   (the 860b5a5-era regression that forced the 645a6ab revert). */
+/* The overlay trigger follows only Bloom's own utilities anchor. left: 0 is
+   the menu's pre-measure placeholder; placeMenu() measures the viewport on open
+   and right-aligns / clamps the panel to keep its controls on screen. */
 .dsh-bloom-switcher[data-slotted="true"] .dsh-bloom-menu { left: 0; right: auto; max-width: calc(100vw - 96px); max-height: var(--bloom-menu-max-h, calc(100vh - 24px)); overflow-y: auto; overscroll-behavior: contain; }
 .dsh-bloom-switcher {
   position: relative;
@@ -186,9 +183,9 @@ export const SWITCHER_CSS = `
   padding: 0 0 6px;
   border-radius: 12px;
   border: 1px solid var(--bloom-hairline, rgba(0,0,0,0.08));
-  background: color-mix(in oklch, var(--dsw-alias-bg-layer-2, #fff), transparent 12%);
-  backdrop-filter: blur(18px) saturate(1.3);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  background: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff), transparent 6%);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
   box-shadow:
     inset 0 1px 0 rgba(var(--bloom-morandi), 0.14),
     var(--bloom-shadow);
@@ -211,58 +208,25 @@ export const SWITCHER_CSS = `
  * 同一个元素第二次显示时，animation 已经处于结束态，浏览器不会重播，
  * 表现就是「第一次打开有动画，后面几次都是硬弹出来」。 */
 .dsh-bloom-menu { transform-origin: top right; }
-/* 面板入场动画：12px 弹性位移与微缩放回弹 */
+/* A single short entrance keeps every option immediately available. */
 @keyframes bloom-menu-in {
-  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  from { opacity: 0; transform: translateY(-4px) scale(0.99); }
   to { opacity: 1; transform: none; }
 }
 .dsh-bloom-menu.is-entering {
-  animation: bloom-menu-in 320ms var(--bloom-ease-back, cubic-bezier(0.34,1.56,0.64,1));
+  animation: bloom-menu-in 140ms var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
 }
 
-/* 逐行错峰滑入 —— whale-widget / wallpaper-engine 那种「有产品感」的关键手法：
-   不是整块一起淡入，而是条列依次落位，观感上是一次有节奏的展开而不是一次闪烁。
-   纯 CSS 实现（nth-child 给延迟），不需要 rAF、不需要 JS 量高度。
-
-   animation-fill-mode: backwards 是必须的：延迟期间元素要先停在起始态（透明），
-   否则会出现「先整块亮一下、再逐行重播」的鬼影。 */
-@keyframes bloom-row-in {
-  from { opacity: 0; transform: translateY(-7px); }
-  to { opacity: 1; transform: none; }
-}
-.dsh-bloom-menu.is-entering .dsh-bloom-option,
-.dsh-bloom-menu.is-entering .dsh-bloom-section,
-.dsh-bloom-menu.is-entering .dsh-bloom-appearance {
-  animation: bloom-row-in 240ms var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1)) backwards;
-}
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(1) { animation-delay: 30ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(2) { animation-delay: 42ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(3) { animation-delay: 54ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(4) { animation-delay: 66ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(5) { animation-delay: 78ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(6) { animation-delay: 90ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(7) { animation-delay: 102ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(8) { animation-delay: 114ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(9) { animation-delay: 126ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(10) { animation-delay: 138ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(11) { animation-delay: 150ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(12) { animation-delay: 162ms; }
-/* 色块之后的区段跟着最后一档走，形成「一行一行落下来、再整体收尾」的节奏 */
-.dsh-bloom-menu.is-entering .dsh-bloom-section,
-.dsh-bloom-menu.is-entering .dsh-bloom-appearance { animation-delay: 174ms; }
-
-/* 「版本与更新」展开：同框上下滑动（对齐 whale-widget 的做法）。
- * 不用 display:none 硬切 —— 高度用 grid-template-rows 0fr→1fr 过渡，
- * 容器高度自然撑开，内部内容整块 translateY 滑入，末段带一点回弹。 */
+/* Expanded version details use one short, non-elastic transition. */
 .dsh-bloom-more-body {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transform: translateY(-4px);
   transition:
-    grid-template-rows var(--bloom-dur-slow, 280ms) var(--bloom-ease-back, cubic-bezier(0.34,1.56,0.64,1)),
+    grid-template-rows var(--bloom-dur-slow, 180ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1)),
     opacity var(--bloom-dur, 200ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1)),
-    transform var(--bloom-dur-slow, 280ms) var(--bloom-ease-back, cubic-bezier(0.34,1.56,0.64,1));
+    transform var(--bloom-dur-slow, 180ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
 }
 .dsh-bloom-more-body > * { min-height: 0; overflow: hidden; }
 .dsh-bloom-more-body[data-open="true"] {
@@ -281,7 +245,7 @@ export const SWITCHER_CSS = `
   padding: 7px 14px;
   color: var(--dsw-alias-label-secondary, #555);
 }
-.dsh-bloom-rotation__select {
+:is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select) {
   font: inherit;
   color: var(--dsw-alias-label-primary, #222);
   background: var(--dsw-alias-bg-layer-2, #fff);
@@ -292,7 +256,7 @@ export const SWITCHER_CSS = `
   width: 112px;
   box-sizing: border-box;
 }
-.dsh-bloom-rotation__select:focus-visible {
+:is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select):focus-visible {
   outline: 2px solid var(--bloom-accent, #34698c);
   outline-offset: 2px;
 }
@@ -724,7 +688,7 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group[dat
 body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__body[data-meteor-group] { display: block; }
 
 /* 自动换色下拉：跟卡片右对齐 */
-.dsh-bloom-row .dsh-bloom-rotation__select {
+.dsh-bloom-row :is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select) {
   appearance: none;
   min-height: 28px;
   padding: 4px 26px 4px 10px;
@@ -739,7 +703,7 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
   font-size: 12px;
   cursor: pointer;
 }
-.dsh-bloom-row .dsh-bloom-rotation__select:focus-visible {
+.dsh-bloom-row :is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select):focus-visible {
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -1px;
 }

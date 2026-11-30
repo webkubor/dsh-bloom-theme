@@ -30,13 +30,4 @@
    python3 -c "from PIL import Image; Image.open('/tmp/banner-raw.png').convert('RGB').resize((3200,1000), Image.LANCZOS).save('assets/bloom-banner.png', optimize=True)"
    ```
 
-4. **上传**：图床是 R2（`cs resource policy` 是真源）。**换图必须换文件名或确认 CDN 已刷新**
-   —— 同名覆盖在 CDN 上不会立刻生效，会出现「本地改了、别人看到的还是旧图」。
-
-   ```sh
-   CF_ACCOUNT_ID=916ebb1b9f240bf4c8826021dd161692 \
-     cs kyvault run --env CF_API_TOKEN=secret://cloudflare/api-token -- \
-     cs image upload assets/bloom-banner.png --path projects/dsh-bloom-theme --target r2
-   ```
-
-   README.md / README.en.md 引用同一个稳定 URL。
+4. 将新图上传到自己的图床，并同步更新中英文 README 的图片 URL。替换同名图片时需确认 CDN 缓存已经刷新。

@@ -14,30 +14,30 @@ html body[data-bloom-variant]:is([data-ds-dark-theme], :not([data-ds-dark-theme]
   background-image: var(--bloom-ambience);
 }
 
-/* Restore the four-corner colour distribution from the released visual reference. */
+/* Local colour leaves the reading and navigation planes calm. */
 body[data-bloom-variant][data-ds-dark-theme] {
   --bloom-ambience:
-    radial-gradient(1400px circle at 6% -4%, color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 80%), transparent 50%),
-    radial-gradient(1100px circle at 100% 8%, color-mix(in oklch, var(--bloom-aurora-stream-2), transparent 50%), transparent 60%),
-    radial-gradient(900px circle at 96% 100%, color-mix(in oklch, var(--bloom-aurora-stream-3), transparent 50%), transparent 62%),
-    radial-gradient(1000px circle at 2% 96%, color-mix(in oklch, var(--bloom-aurora-stream-1), transparent 50%), transparent 60%);
+    radial-gradient(ellipse 580px 390px at 60% 57%, color-mix(in oklch, var(--bloom-motion-1), transparent 82%), transparent 72%),
+    radial-gradient(ellipse 440px 300px at 72% 70%, color-mix(in oklch, var(--bloom-motion-2), transparent 88%), transparent 75%);
+}
+body[data-bloom-variant][data-ds-dark-theme][data-bloom-ambience-dark="diagonal"] {
+  --bloom-ambience:
+    radial-gradient(ellipse 70% 32% at 62% 60%, color-mix(in oklch, var(--bloom-motion-1), transparent 84%), transparent 75%),
+    radial-gradient(ellipse 50% 40% at 82% 78%, color-mix(in oklch, var(--bloom-motion-3), transparent 90%), transparent 72%);
 }
 
 body[data-bloom-variant]:not([data-ds-dark-theme]) {
   /* [LES-33] */
   --bloom-companion-3: var(--bloom-motion-3, var(--bloom-accent));
-  --bloom-tint-1: color-mix(in oklch, var(--bloom-motion-1, var(--bloom-accent)) 22%, #fff);
-  --bloom-tint-2: color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent)) 18%, #fff);
-  --bloom-tint-3: color-mix(in oklch, var(--bloom-companion-3) 18%, #fff);
+  --bloom-tint-1: color-mix(in oklch, var(--bloom-motion-1, var(--bloom-accent)) 8%, var(--dsw-alias-bg-base, #fff));
+  --bloom-tint-2: color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent)) 6%, var(--dsw-alias-bg-base, #fff));
+  --bloom-tint-3: color-mix(in oklch, var(--bloom-companion-3) 6%, var(--dsw-alias-bg-base, #fff));
   --bloom-veil: linear-gradient(to bottom, transparent 0%, rgba(255,255,255,.05) 28%, rgba(255,255,255,.30) 58%, rgba(255,255,255,.72) 84%, #fff 100%);
   --bloom-fog-mask: url("#dsh-bloom-fog-stream");
   --bloom-fog-glaze: linear-gradient(rgba(255,255,255,.92), rgba(255,255,255,.92));
   --bloom-ambience:
-    var(--bloom-veil),
-    linear-gradient(125deg,
-      var(--bloom-tint-1) 0%,
-      var(--bloom-tint-2) 48%,
-      var(--bloom-tint-3) 100%);
+    radial-gradient(ellipse 72% 62% at 65% 52%, var(--bloom-tint-1), transparent 74%),
+    radial-gradient(ellipse 65% 50% at 78% 72%, var(--bloom-tint-3), transparent 76%);
 }
 @supports (color: oklch(from red l c h)) {
   body[data-bloom-variant]:not([data-ds-dark-theme]) {
@@ -103,7 +103,7 @@ body[data-bloom-variant] [class*="_root"] [class*="_composerSeat"]::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: var(--dsw-alias-bg-layer-1, #101010);
+  background-color: var(--dsw-alias-bg-base, #101010);
   background-image: var(--bloom-ambience);
   background-attachment: fixed;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
@@ -155,7 +155,7 @@ body[data-bloom-variant="cinnabar"]::after { display: none; }
      改回 -1，与 body::before / composerSeat::before 同级，装饰只垫底，
      玻璃半透明表面仍能透出粒子。 */
   z-index: -1;
-  opacity: 0.7;
+  opacity: 0.45;
   overflow: hidden;
   pointer-events: none;
   background: none;

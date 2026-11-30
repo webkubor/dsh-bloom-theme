@@ -17,6 +17,7 @@
  */
 import { PALETTE, mix } from './palette.js'
 import { OTHER_VARIANTS } from './palette.js'
+import { surfacePalette } from './theme-tokens.js'
 
 const readableAccent = (p, dark) => dark ? p.accentD : `color-mix(in oklch, ${p.accentL} 88%, black)`
 
@@ -249,14 +250,15 @@ export function sharedDswTokens(p, dark) {
 }
 
 export function mistLight(p) {
-  const { bgL, txL, sfL, sf2L } = p
+  const { txL } = p
+  const { base: bgL, layer1: sfL, layer2: sf2L, sidebar } = surfacePalette(p, false)
   const aL = readableAccent(p, false)
   return `
 /* ─── Bloom · mist 雾蓝 亮色（默认 + body[data-bloom-variant=mist]）─────────── */
 body, body[data-bloom-variant="mist"] {${bloomTokens(p, false)}${sharedDswTokens(p, false)}
   --dsw-alias-bg-base: ${bgL};
-  --dsw-alias-bg-layer-1: ${bgL};
-  --dsw-alias-bg-layer-2: ${sfL};
+  --dsw-alias-bg-layer-1: ${sfL};
+  --dsw-alias-bg-layer-2: ${sf2L};
   --dsw-alias-bg-layer-3: ${sf2L};
   --dsw-alias-bg-overlay: ${sfL};
   --dsw-alias-bg-module-platform: ${sfL};
@@ -328,9 +330,7 @@ ${borderStack(p, false)}
   --dsw-specific-login-input: ${sfL};
   --dsw-specific-menu: ${sf2L};
   --dsw-specific-selector: ${sfL};
-  /* 5% 而不是 2%：2% 的色差在浅色模式下肉眼几乎分不出侧边栏和主区，
-     侧边栏就显得没有存在感（配合下方 _sidebarCol 的右侧分界线一起看） */
-  --dsw-specific-sidebar-fill: color-mix(in oklch, ${bgL}, ${txL} 5%);
+  --dsw-specific-sidebar-fill: ${sidebar};
   --dsw-specific-sidebar-nav-item-active-accent: ${mix(aL, 86)};
   --dsw-specific-sidebar-nav-item-active: ${mix(aL, 93)};
   --dsw-specific-sidebar-nav-item-hover: ${mix(txL, 95)};
@@ -341,13 +341,14 @@ ${borderStack(p, false)}
 
 /** mist 暗色：完整接管（暗色下文字是亮灰、表面是深灰、主色提亮） */
 export function mistDark(p) {
-  const { accentD: aD, bgD, txD, sfD, sf2D } = p
+  const { accentD: aD, txD } = p
+  const { base: bgD, layer1: sfD, layer2: sf2D, sidebar } = surfacePalette(p, true)
   return `
 /* ─── Bloom · mist 暗色 ─────────────────────────────────────────── */
 body[data-ds-dark-theme], body[data-ds-dark-theme][data-bloom-variant="mist"] {${bloomTokens(p, true)}${sharedDswTokens(p, true)}
   --dsw-alias-bg-base: ${bgD};
-  --dsw-alias-bg-layer-1: ${bgD};
-  --dsw-alias-bg-layer-2: ${sfD};
+  --dsw-alias-bg-layer-1: ${sfD};
+  --dsw-alias-bg-layer-2: ${sf2D};
   --dsw-alias-bg-layer-3: ${sf2D};
   --dsw-alias-bg-overlay: ${sfD};
   --dsw-alias-bg-module-platform: ${sfD};
@@ -403,7 +404,7 @@ ${borderStack(p, true)}
   --dsw-specific-login-input: ${sfD};
   --dsw-specific-menu: ${sf2D};
   --dsw-specific-selector: ${sfD};
-  --dsw-specific-sidebar-fill: color-mix(in oklch, ${bgD}, black 7%);
+  --dsw-specific-sidebar-fill: ${sidebar};
   --dsw-specific-sidebar-nav-item-active-accent: ${mix(aD, 80)};
   --dsw-specific-sidebar-nav-item-active: ${mix(aD, 88)};
   --dsw-specific-sidebar-nav-item-hover: ${mix(txD, 95)};
@@ -419,10 +420,8 @@ ${borderStack(p, true)}
 export function variantBlock(v, dark) {
   const p = PALETTE[v]
   const a = readableAccent(p, dark)
-  const bg = dark ? p.bgD : p.bgL
+  const { base: bg, layer1: sf, layer2: sf2, sidebar } = surfacePalette(p, dark)
   const tx = dark ? p.txD : p.txL
-  const sf = dark ? p.sfD : p.sfL
-  const sf2 = dark ? p.sf2D : p.sf2L
   const sel = dark
     ? `body[data-ds-dark-theme][data-bloom-variant="${v}"]`
     : `body[data-bloom-variant="${v}"]`
@@ -430,8 +429,8 @@ export function variantBlock(v, dark) {
 /* ─── Bloom · ${v}${dark ? ' 暗色' : ''}（仅覆盖主色 + 背景调，骨架继承 mist）─────────── */
 ${sel} {${bloomTokens(p, dark)}${sharedDswTokens(p, dark)}
   --dsw-alias-bg-base: ${bg};
-  --dsw-alias-bg-layer-1: ${bg};
-  --dsw-alias-bg-layer-2: ${sf};
+  --dsw-alias-bg-layer-1: ${sf};
+  --dsw-alias-bg-layer-2: ${sf2};
   --dsw-alias-bg-layer-3: ${sf2};
   --dsw-alias-bg-overlay: ${sf};
   --dsw-alias-bg-module-platform: ${sf};
@@ -484,8 +483,7 @@ ${borderStack(p, dark)}
   --dsw-specific-login-input: ${sf};
   --dsw-specific-menu: ${sf2};
   --dsw-specific-selector: ${sf};
-  /* 4/2% → 7/5%：原值色差太小，侧边栏和主区几乎同一片底色，缺少「面」的区分 */
-  --dsw-specific-sidebar-fill: color-mix(in oklch, ${bg}, ${dark ? 'black' : tx} ${dark ? 7 : 5}%);
+  --dsw-specific-sidebar-fill: ${sidebar};
   --dsw-specific-sidebar-nav-item-active-accent: ${mix(a, dark ? 80 : 86)};
   --dsw-specific-sidebar-nav-item-active: ${mix(a, dark ? 88 : 93)};
   --dsw-specific-sidebar-nav-item-hover: ${mix(tx, dark ? 95 : 95)};

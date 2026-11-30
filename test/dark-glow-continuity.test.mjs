@@ -61,7 +61,7 @@ html[data-platform], html[data-platform] body { background:transparent }
 .kiGsTW_scrollBody:has([data-conversation-composer-overlay]) > .kiGsTW_composerSeat { right:var(--dsh-scrollbar-width); position:absolute; bottom:0; left:0 }
 `
 
-test('dark full-window glow continues behind the composer seat for every featured palette', async t => {
+test('dark local glow leaves quiet corners and continues behind the composer seat for every featured palette', async t => {
   const browser = await chromium.launch({ executablePath: process.env.BLOOM_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
@@ -82,7 +82,9 @@ test('dark full-window glow continues behind the composer seat for every feature
     const corners = bare.colors.slice(0, 4)
     paletteCorners.add(JSON.stringify(corners))
     const cornerSpread = Math.max(...corners.flatMap((a, i) => corners.slice(i + 1).map(b => difference(a, b))))
-    if (cornerSpread < 4) failures.push({ variant, cornerSpread, corners })
+    if (cornerSpread > 2) failures.push({ variant, cornerSpread, corners })
+    const localSpread = Math.max(...bare.colors.slice(4).map(color => difference(color, corners[0])))
+    if (localSpread < 4) failures.push({ variant, localSpread })
     const ratio = Math.min(...bare.colors.map(color => contrast(bare.text, color)))
     if (ratio < 4.5) failures.push({ variant, minimumContrast: ratio })
     await page.evaluate(() => { document.body.dataset.bloomAmbienceDark = 'off' })
@@ -90,7 +92,7 @@ test('dark full-window glow continues behind the composer seat for every feature
     if (off.image !== 'none' || off.before !== 'none') failures.push({ variant, darkOff: off })
   }
   assert.ok(paletteCorners.size >= 8, `four-corner colours should follow palettes, got ${paletteCorners.size} distinct sets`)
-  assert.deepEqual(failures, [], 'seat pixel discontinuity, missing corner distribution, poor centre contrast or dark-off background')
+  assert.deepEqual(failures, [], 'seat pixel discontinuity, full-page colour wash, missing local glow, poor centre contrast or dark-off background')
 })
 
 test('host active and embedded seat backgrounds preserve the same pixels regardless of CSS injection order', async t => {

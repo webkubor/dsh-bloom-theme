@@ -6,6 +6,7 @@
  * 键盘可完整操作（role=radiogroup + aria-checked + 方向键），窄屏隐藏中文名。
  */
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
+import { watchSwitcherLayout } from './switcher-layout.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
 import { applyMotion, readMotion, readVariant } from './dom.js'
 import { PLUGIN_ID, PLUGIN_VERSION, STORAGE_KEY } from './meta.js'
@@ -127,8 +128,10 @@ export function applyVariant(variant) {
   }
   // View Transitions API（Chrome 111+/Edge/Safari TP）。
   // 不支持时降级为瞬时应用 —— 行为与改前一致，老浏览器照常工作。
-  // prefers-reduced-motion 由 css 媒体查询把动画时长清零，不是 JS 拦截。
-  if (typeof document.startViewTransition === 'function') {
+  // Disabled motion must also skip the full-page snapshots, not just the CSS fade.
+  const motion = document.body.dataset.bloomMotion !== 'off' && readMotion()
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (motion && typeof document.startViewTransition === 'function') {
     document.startViewTransition(apply)
   } else {
     apply()
@@ -700,7 +703,11 @@ export function buildSwitcherEl(initialVariant) {
     // 埋点：链接用 data-track 声明；按钮在各自分支里打。统计请求不阻塞跳转。
     const tracked = target.closest<HTMLElement>('[data-track]')
     if (tracked?.dataset.track) track(tracked.dataset.track as PanelEvent)
-    if (target.closest('.dsh-bloom-close')) { closeMenu(el); return }
+    if (target.closest('.dsh-bloom-close')) {
+      closeMenu(el)
+      el.querySelector<HTMLElement>('.dsh-bloom-trigger')?.focus()
+      return
+    }
     const diagnose = target.closest<HTMLElement>('.dsh-bloom-diagnose')
     if (diagnose) {
       e.stopPropagation()
@@ -932,7 +939,7 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
   // Measure only Bloom's own anchor. No host selectors or DOM reparenting.
   let last = ''
   let size = ''
-  const position = () => {
+  const position = (covered: boolean) => {
     const triggerRect = trigger.getBoundingClientRect()
     const width = Math.ceil(triggerRect.width)
     const height = Math.ceil(triggerRect.height)
@@ -943,9 +950,7 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
       anchor.style.height = `${height}px`
     }
     const box = anchor.getBoundingClientRect()
-    const covered = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]'))
-      .some(modal => !el.contains(modal) && modal.getClientRects().length > 0 && getComputedStyle(modal).visibility !== 'hidden')
-    const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerHeight}|${covered}`
+    const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}|${covered}`
     if (key === last) return
     last = key
     // A hidden anchor has no box: hide the widget rather than pinning it to 0,0.
@@ -957,34 +962,12 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
     // switcher 自己动了 → 菜单的视口夹取结果要跟着重算（标题栏宽度会随侧栏收起变化）
     placeMenu(el)
   }
-  position()
-  // 只在「可能移动」之后跑一帧，不再自己驱动自己。
-  // 性能（2026-11 实测）：原来每帧都跑 position()，即每帧两次强制同步布局 +
-  // 一次全文档 querySelectorAll('dialog[open], ...')。单这一项只值 +1~5fps
-  // （真正贵的是样式重算），但它把开销钉死在每一帧上，改成事件驱动 + 低频巡检。
-  let frame = 0
-  const schedule = () => {
-    if (frame) return
-    frame = requestAnimationFrame(() => { frame = 0; position() })
-  }
-  // 宿主布局变化未必触发下面三个事件，低频巡检兜底（4 次/秒，成本可忽略）
-  const poll = window.setInterval(schedule, 250)
-  const observer = new ResizeObserver(schedule)
-  observer.observe(anchor)
-  observer.observe(trigger)
-  // 视口尺寸变了 → 锚点位置要重算（position 的 key 里没有窗口宽度）
-  const onResize = () => { schedule() }
-  window.addEventListener('resize', onResize)
-  window.addEventListener('scroll', schedule, true)
+  const stopLayout = watchSwitcherLayout(el, anchor, trigger, position)
   refreshUpdateBadge()
   renderDshUpdate()
   void checkDshLatest()
   return () => {
-    cancelAnimationFrame(frame)
-    window.clearInterval(poll)
-    observer.disconnect()
-    window.removeEventListener('resize', onResize)
-    window.removeEventListener('scroll', position, true)
+    stopLayout()
     // disposeSwitcher 会连同定位监听与内联样式一起回收
     disposeSwitcher(el)
     el.remove()

@@ -14,7 +14,7 @@ export declare function applyMotion(enabled: boolean): void;
  */
 export declare const THINK_OPEN = "<think>";
 export declare const THINK_CLOSE = "</think>";
-export declare function markThinkTags(): void;
+export declare function markThinkTags(root?: Node): void;
 export declare function watchThinkTags(): void;
 export declare function markLiveTurn(): void;
 export declare function readVariant(): string;

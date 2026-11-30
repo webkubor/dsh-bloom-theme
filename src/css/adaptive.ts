@@ -20,13 +20,13 @@ function grain(dark: boolean): string {
 
 function diffuseSurfaces(s: string, matte: boolean, dark: boolean): string {
   const layer = String.raw`var(--dsw-alias-bg-layer-1, ${dark ? '#17202b' : '#fff'})`
-  const blur = matte ? 'blur(12px) saturate(1.02)' : 'blur(24px) saturate(1.15)'
+  const blur = matte ? 'blur(8px) saturate(1.02)' : 'blur(24px) saturate(1.15)'
   const tint = matte ? '38%' : '58%'
   const edge = matte
     ? 'inset 0 1px 0 color-mix(in oklch, var(--dsw-alias-label-primary, #222) 7%, transparent), 0 4px 14px -10px rgba(0,0,0,.18)'
     : `inset 0 1px 0 rgba(255,255,255,${dark ? '.16' : '.62'}), 0 8px 24px -18px rgba(0,0,0,.2)`
   return `
-${s} { --bloom-glass-blur: ${matte ? '12px' : '24px'}; }
+${s} { --bloom-glass-blur: ${matte ? '8px' : '24px'}; }
 ${scope(s, SHELLS)} {
   position: relative;
   background: transparent;
@@ -144,7 +144,7 @@ html[data-input-modality="pointer"] body :focus-visible:not(:read-write) {
 }
 @media (pointer: coarse) {
   .dsh-bloom-option, .dsh-bloom-appearance__btn, .dsh-bloom-dsh-btn,
-  .dsh-bloom-foot__link, .dsh-bloom-rotation__select { min-height: 44px; }
+  .dsh-bloom-foot__link, .dsh-bloom-rotation__select, .dsh-bloom-palette__select { min-height: 44px; }
 }
 body[data-bloom-variant] {
   accent-color: var(--bloom-accent);

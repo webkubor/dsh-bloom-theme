@@ -674,7 +674,7 @@ ol[data-bloom-think-body] {
 /* ═══ 6. 微交互动效系统（v0.5.0）══════════════════════════════════
    原则（导师批注）：
    ① 只为「状态反馈」动：hover=可点、active=按下、选中=切换；
-   ② 统一时长/缓动走 token（反馈 130ms、常规 200ms、大过渡 280ms；
+   ② 统一时长/缓动走 token（反馈 120ms、常规 140ms、大过渡 180ms；
       ease-out 入场、通用 ease），全站一致，否则就是「东一块西一块」；
    ③ 只动 transform/opacity（GPU 合成不动布局），backdrop-filter 很贵不放进 transition；
    ④ prefers-reduced-motion 一律降级成瞬间（无动画）。
@@ -682,13 +682,11 @@ ol[data-bloom-think-body] {
 body {
   --bloom-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --bloom-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  /* 回弹曲线：入场末端微微过冲再落回（.34,1.56,.64,1 是 Material 的经典回弹）。
-     只给「有明确触发动作」的过渡用 —— 面板滑入、按钮按下。
-     纯 hover 反馈仍走 --bloom-ease：回弹用在 hover 上会显得黏。 */
-  --bloom-ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --bloom-dur-fast: 130ms;
-  --bloom-dur: 200ms;
-  --bloom-dur-slow: 280ms;
+  /* Keep the legacy token name; expanded content now settles without overshoot. */
+  --bloom-ease-back: var(--bloom-ease-out);
+  --bloom-dur-fast: 120ms;
+  --bloom-dur: 140ms;
+  --bloom-dur-slow: 180ms;
 }
 
 /* [LES-13] 侧栏会话行：只淡染与按下微缩，不做位移，避免撑出横向滚动条 */
@@ -942,8 +940,8 @@ body[data-bloom-motion="off"] div:is([class*="_toolRow"], [class*="_toolChanges"
 body[data-bloom-motion="off"] div[class*="_scrollBody"] > div[class*="_card"],
 body[data-bloom-motion="off"] button[class*="_newSession"],
 body[data-bloom-motion="off"] [class*="_scrollBody"]:not(:has(div[class*="_bubble"]))::before,
-body[data-bloom-motion="off"] ::view-transition-old(root),
-body[data-bloom-motion="off"] ::view-transition-new(root) {
+html:has(body[data-bloom-motion="off"])::view-transition-old(root),
+html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
   animation: none !important;
   transition: none !important;
 }

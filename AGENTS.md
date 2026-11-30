@@ -4,8 +4,9 @@
 
 ## 这是什么
 
-Bloom for DSH —— DeepSeek Harness 的「玻璃 + 莫兰迪」主题插件。12 套明暗双配色
-（OKLCH 调色、全部实测 WCAG AA），顶栏一键切换，零运行时依赖。npm 包名 `dsh-bloom-theme`。
+Bloom for DSH —— DeepSeek Harness 的「玻璃 + 莫兰迪」主题皮肤插件。15 套明暗双配色
+（OKLCH 调色、30 组主色与底色对比度均达 WCAG AA），顶栏一键切换，零运行时依赖。npm 包名 `dsh-bloom-theme`。
+配色数量、名称与菜单顺序以 `src/palette.ts` 为准；当前 15 套全部可选。
 
 ## 关键文件
 

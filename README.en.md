@@ -2,22 +2,21 @@
   <img src="https://img.webkubor.online/projects/dsh-bloom-theme/bloom-banner-v0.27.0.png" alt="Bloom for DSH" width="100%" />
 </p>
 
-<h1 align="center">🌊 Bloom for DSH</h1>
+<h1 align="center">Bloom for DSH</h1>
 
 <p align="center"><strong>Give DeepSeek Harness a Chinese-inspired glass theme made to last.</strong><br/>15 Chinese-inspired Morandi palettes · three glass materials · living backgrounds</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-bloom-theme"><img src="https://img.shields.io/npm/v/dsh-bloom-theme?style=for-the-badge&color=A873C4&logo=npm" alt="npm" /></a>
   <a href="https://www.npmjs.com/package/dsh-bloom-theme"><img src="https://img.shields.io/npm/dm/dsh-bloom-theme?style=for-the-badge&color=92a8b3" alt="monthly downloads" /></a>
-  <a href="https://github.com/webkubor/dsh-bloom-theme"><img src="https://img.shields.io/github/stars/webkubor/dsh-bloom-theme?style=for-the-badge&color=e1af78" alt="GitHub Stars" /></a>
   <img src="https://img.shields.io/github/license/webkubor/dsh-bloom-theme?style=for-the-badge&color=5fa8b2" alt="MIT License" />
-  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Listed in Awesome DSH Plugin" /></a>
-  <a href="https://dshhub.dev/plugins/dsh-bloom-theme"><img src="https://dshhub.dev/badge/dsh-bloom-theme.svg" alt="Listed on DSH Hub" /></a>
   <img src="https://img.shields.io/badge/WCAG-AA-6a9955?style=for-the-badge" alt="Theme accent and background pairs meet WCAG AA" />
   <img src="https://img.shields.io/badge/dependencies-0-92a8b3?style=for-the-badge" alt="Zero runtime dependencies" />
 </p>
 
 <p align="center"><a href="README.md">中文</a> · <a href="https://github.com/webkubor/dsh-bloom-theme">⭐ Star it if you like it</a></p>
+
+<p align="center">DSH community directories · <a href="https://awesome-dsh-plugin.com">Awesome DSH Plugin</a> · <a href="https://dshhub.dev/plugins/dsh-bloom-theme">DSH Hub</a></p>
 
 <!-- demo-video -->
 

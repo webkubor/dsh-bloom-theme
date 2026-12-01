@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.4](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.3...v0.30.4) (2026-12-01)
+
+
+### 📝 Documentation
+
+* 修复 Bloom 双语首页发布门禁 ([#153](https://github.com/webkubor/dsh-bloom-theme/issues/153)) ([cceed3b](https://github.com/webkubor/dsh-bloom-theme/commit/cceed3bf5cf37f02fab896cfe23e365bf5165f6e))
+
 ## [0.30.3](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.2...v0.30.3) (2026-11-30)
 
 

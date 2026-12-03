@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.5](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.4...v0.30.5) (2026-12-03)
+
+
+### 📝 Documentation
+
+* **readme:** 首屏按 readme-gate v2 重排 ([bdc47d4](https://github.com/webkubor/dsh-bloom-theme/commit/bdc47d4bdd3089575e84be45111a668071f4a18b))
+
 ## [0.30.4](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.3...v0.30.4) (2026-12-01)
 
 

@@ -131,7 +131,6 @@ ${solidSurfaces(ROOT_ALL)}
   html body[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::after { display: none !important; }
   .dsh-bloom-option[data-active="true"],
   .dsh-bloom-appearance__btn[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .dsh-bloom-check { color: Highlight; }
   .dsh-bloom-telemetry__box-ui { forced-color-adjust: none; background: Canvas; border: 1px solid ButtonText; }
   .dsh-bloom-telemetry__box-ui::after { forced-color-adjust: none; background: ButtonText; }
   .dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui { background: Highlight; border-color: Highlight; }

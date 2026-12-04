@@ -54,14 +54,24 @@ export const dotStyle = (v) =>
   `background:linear-gradient(135deg, rgb(${PALETTE[v].morandi}) 0%, ${PALETTE[v].accentL} 100%)`
 
 /**
- * 色块样式 —— 主题行的新视觉身份（2026-11-21 · owner「不要文字型」）。
+ * 色块样式 —— 「宣纸 + 白文印」（2026-12-04 重做 · owner「颜色块很丑」）。
  *
- * 一个 18px 的圆角方块，斜向渐变（morandi → accentL）——跟顶栏触发器上的
- * 小圆点同一对颜色，但方块比圆点更能读出「这是一套配色」。
- * 深浅两套：accentL 是浅色下的强调色，accentD 是深色下的。
+ * 每个色块 = 一张该配色的纸（bg → sf 的极浅渐变）+ 一枚该配色的圆印（accent），
+ * 印文用纸色反白。颜色只出现在印章这一处：
+ *   · 不再拿可读轨（accent）铺大面积 —— 那是 palette.ts 文件头明令禁止的，
+ *     朱砂 / 桃夭 / 橙黄一旦铺开就成了荧光糖块；
+ *   · 纸面用该配色自己的 bg / sf，15 套的纸都是近中性，网格因此安静；
+ *   · 印文反白的对比度由既有的 accent × bg ≥ 4.5:1 门禁保证（30 组全过），
+ *     不需要新色值，也不需要新的对比度护栏。
+ *
+ * 明暗两套都给变量，CSS 按 body[data-ds-dark-theme] 挑 —— 浅色菜单里看到的是
+ * 浅色档的纸与印，用户在菜单里切「深色」时整格跟着换。
  */
-export const swatchStyle = (v) =>
-  `--bloom-swatch-a:rgb(${PALETTE[v].morandi});--bloom-swatch-b:${PALETTE[v].accentL};--bloom-swatch-bd:${PALETTE[v].accentD}`
+export const swatchStyle = (v: string) => {
+  const p = PALETTE[v]
+  return `--bloom-paper:${p.bgL};--bloom-paper-2:${p.sfL};--bloom-ink:${p.accentL};--bloom-knock:${p.bgL};` +
+    `--bloom-paper-d:${p.bgD};--bloom-paper-2-d:${p.sfD};--bloom-ink-d:${p.accentD};--bloom-knock-d:${p.bgD}`
+}
 
 /** 诗句渐变：和色点同一对颜色，深浅两套各给一个变量，由 CSS 按 body 的深色标记挑。 */
 
@@ -209,13 +219,18 @@ export function buildSwitcherHTML(currentVariant) {
     //      为什么不用气泡：面板自身 overflow-y:auto（见 CSS 注释），任何
     //      超出面板宽度的浮层都会被裁掉；40px 的格子也放不下「Tangerine +
     //      最是橙黄橘绿时」。共用字幕位置恒定、宽度够、不会被裁。
-    // 单字是 aria-hidden 的装饰；名字与诗仍由 aria-label 承担语义。
+    // 2026-12-04 三轮（owner：「颜色块很丑」）：单字从「白字压渐变色块」改成
+    //   「白文印」——纸面（该配色的 bg/sf）上居中一枚该配色的圆印，印文用纸色
+    //   反白；选中态改成双环（纸色缝 + 印色环），去掉右下角的 ✓ 徽点（它跟
+    //   圆印在几何上必然重叠，见 CSS 注释）。样式变量挂在 button 上而不是
+    //   swatch 上，这样印章、纸边、选中环都能读到同一套。
+    // 单字与印章是 aria-hidden 的装饰；名字与诗仍由 aria-label 承担语义。
     const label = `${variantName(v)} · ${variantPoem(v)}`
     return `<button type="button" class="dsh-bloom-option" role="option" data-variant="${v}"` +
-      ` aria-selected="${on}" data-active="${on}" aria-label="${label}" title="${label}">` +
-      `<span class="dsh-bloom-option__swatch" style="${swatchStyle(v)}" aria-hidden="true">` +
-      `<span class="dsh-bloom-option__glyph">${variantGlyph(v)}</span></span>` +
-      `<span class="dsh-bloom-check" aria-hidden="true">✓</span>` +
+      ` aria-selected="${on}" data-active="${on}" aria-label="${label}" title="${label}" style="${swatchStyle(v)}">` +
+      `<span class="dsh-bloom-option__swatch" aria-hidden="true">` +
+      `<span class="dsh-bloom-option__seal"><span class="dsh-bloom-option__glyph">${variantGlyph(v)}</span></span>` +
+      `</span>` +
       `${isNewVariant(v, PLUGIN_VERSION) ? `<span class="dsh-bloom-option__new" aria-hidden="true"></span>` : ''}</button>`
   }).join('')
   return `<div class="dsh-bloom-switcher" data-plugin="${PLUGIN_ID}">

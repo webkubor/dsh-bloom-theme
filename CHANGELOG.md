@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.7](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.6...v0.30.7) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* 修复大面积掉帧（backdrop-filter 位移滤镜 / 根变量写入 / 常驻 rAF） ([#149](https://github.com/webkubor/dsh-bloom-theme/issues/149)) ([ee747d7](https://github.com/webkubor/dsh-bloom-theme/commit/ee747d7fe27382d3687186aaa57914841e117867))
+
 ## [0.30.6](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.5...v0.30.6) (2026-12-04)
 
 

@@ -13,6 +13,39 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.6](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.5...v0.30.6) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **mobile:** keep the drawer sidebar above the mask and opaque ([#162](https://github.com/webkubor/dsh-bloom-theme/issues/162)) ([bc87085](https://github.com/webkubor/dsh-bloom-theme/commit/bc87085ec4099e444a3b1f9eb949652c58346921))
+
+
+### 📝 Documentation
+
+* **readme:** 同步设置页配色入口的已发布状态 ([87717e9](https://github.com/webkubor/dsh-bloom-theme/commit/87717e9fc1c34a9ea966bc6ec1888bbf24f4b44c))
+
+## [0.30.5](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.4...v0.30.5) (2026-12-03)
+
+
+### 📝 Documentation
+
+* **readme:** 首屏按 readme-gate v2 重排 ([bdc47d4](https://github.com/webkubor/dsh-bloom-theme/commit/bdc47d4bdd3089575e84be45111a668071f4a18b))
+
+## [0.30.4](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.3...v0.30.4) (2026-12-01)
+
+
+### 📝 Documentation
+
+* 修复 Bloom 双语首页发布门禁 ([#153](https://github.com/webkubor/dsh-bloom-theme/issues/153)) ([cceed3b](https://github.com/webkubor/dsh-bloom-theme/commit/cceed3bf5cf37f02fab896cfe23e365bf5165f6e))
+
+## [0.30.3](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.2...v0.30.3) (2026-11-30)
+
+
+### 🚀 Performance
+
+* **ui:** 降低玻璃与动效开销，安静阅读面并新增设置页配色入口 ([#146](https://github.com/webkubor/dsh-bloom-theme/issues/146)) ([2e3f512](https://github.com/webkubor/dsh-bloom-theme/commit/2e3f51268486966df2bb2f6ddc5c9dcded9bd23c))
+
 ## [0.30.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.1...v0.30.2) (2026-11-30)
 
 

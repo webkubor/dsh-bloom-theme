@@ -85,7 +85,8 @@ for (const dark of [false, true]) {
           assert.doesNotMatch(s.blur, /url\(/, key)
         } else {
           assert.match(s.blur, /blur\(3px\)/, key)
-          assert.match(s.blur, /url\(["']?#dsh-bloom-liquid-lens/, `${key}: actual lens in both schemes`)
+          assert.match(s.blur, /saturate\(1\.2\)/, key)
+          assert.doesNotMatch(s.blur, /url\(/, `${key}: liquid keeps a plain blur, no displacement lens`)
           assert.match(s.image, /linear-gradient/, key)
         }
       }
@@ -132,13 +133,16 @@ for (const dark of [false, true]) {
       assert.equal(s.blur, 'none'); assert.equal(s.image, 'none')
     }
     await select(page, 'liquid')
-    assert.match((await measure(page)).card.blur, /dsh-bloom-liquid-lens/)
+    const override = (await measure(page)).card.blur
+    assert.match(override, /blur\(3px\)/, 'explicit liquid override survives reduced transparency')
+    assert.doesNotMatch(override, /url\(/, 'liquid override uses a plain blur')
   })
 }
 
 test('auto is liquid in both schemes; switching materials leaves background alone', async t => {
   const page = await setup(t)
-  assert.match((await measure(page)).card.blur, /dsh-bloom-liquid-lens/)
+  const autoStart = (await measure(page)).card.blur
+  assert.match(autoStart, /blur\(3px\)/); assert.doesNotMatch(autoStart, /url\(/)
   for (const dark of [false, true]) {
     await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), dark)
     const bg = () => page.evaluate(() => [getComputedStyle(document.body).backgroundImage, getComputedStyle(document.body, '::before').backgroundImage])
@@ -146,7 +150,8 @@ test('auto is liquid in both schemes; switching materials leaves background alon
     for (const material of ['frosted', 'matte', 'liquid']) { await select(page, material); assert.deepEqual(await bg(), before) }
     await select(page, null)
   }
-  assert.match((await measure(page)).card.blur, /dsh-bloom-liquid-lens/)
+  const autoEnd = (await measure(page)).card.blur
+  assert.match(autoEnd, /blur\(3px\)/); assert.doesNotMatch(autoEnd, /url\(/)
 })
 
 test('dark liquid has dark token fill; matte uses scheme-specific grain', async t => {
@@ -165,7 +170,7 @@ test('dark liquid has dark token fill; matte uses scheme-specific grain', async 
     return [...ctx.getImageData(0,0,1,1).data].slice(0,3)
   })
   assert.ok(Math.max(...fill)<120, `dark liquid fill must remain dark: ${fill}`)
-  assert.match(dark.card.blur, /dsh-bloom-liquid-lens/)
+  assert.match(dark.card.blur, /blur\(3px\)/); assert.doesNotMatch(dark.card.blur, /url\(/)
 })
 
 test('forced colors removes lens, grain and ambient images for all materials', async t => {

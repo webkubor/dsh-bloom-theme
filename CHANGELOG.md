@@ -13,6 +13,18 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.30.6](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.5...v0.30.6) (2026-12-04)
+
+
+### 🐛 Bug Fixes
+
+* **mobile:** keep the drawer sidebar above the mask and opaque ([#162](https://github.com/webkubor/dsh-bloom-theme/issues/162)) ([bc87085](https://github.com/webkubor/dsh-bloom-theme/commit/bc87085ec4099e444a3b1f9eb949652c58346921))
+
+
+### 📝 Documentation
+
+* **readme:** 同步设置页配色入口的已发布状态 ([87717e9](https://github.com/webkubor/dsh-bloom-theme/commit/87717e9fc1c34a9ea966bc6ec1888bbf24f4b44c))
+
 ## [0.30.5](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.4...v0.30.5) (2026-12-03)
 
 

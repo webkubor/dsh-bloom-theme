@@ -91,6 +91,28 @@ ${ROOT} [class*="_composerSeat"] {
 html body[data-bloom-variant][data-ds-dark-theme] [class*="_frame"]:not([data-sidebar-drawer]) [class*="_sidebarCol"] {
   background: transparent;
 }
+
+/* 窄屏抽屉（<768px）是宿主画在遮罩上的浮层：absolute + z-index:71，底下压着
+   z-index:70 的 .drawerMask。玻璃层会把它改回 relative、清空底色，并把 z-index
+   压到 0 —— 侧栏于是整块落到遮罩下面：文字和聊天叠成半透明（看不清），点击和
+   滑动也都被遮罩吃掉。抽屉期间整块退回宿主自己的组合，桌面宽屏不受影响。 */
+${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  grid-area: auto;
+  z-index: 71;
+  background-color: var(--dsw-specific-sidebar-fill, #14171a);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.08), 8px 0 32px -10px rgba(0, 0, 0, 0.45);
+}
+${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"]::before {
+  content: none;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 @media (prefers-reduced-transparency: reduce) {
   ${ROOT}:not([data-bloom-glass]) {
     --bloom-surface-filter: none;

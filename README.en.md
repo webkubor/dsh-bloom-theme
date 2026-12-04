@@ -58,9 +58,8 @@ If DSH Web is already running, restart it as prompted after installation. Each p
 
 ## Make it yours
 
-- Open **Settings → Bloom** to adjust glass materials, light and dark backgrounds, and motion. **About Bloom** shows the loaded version.
-- Once inside a conversation, use the theme button in the top bar to change the palette and light/dark mode.
-- **The candidate fix in this worktree** also adds **Settings → Bloom → Palette**, so blank conversations have a palette selector. This addition is not released yet; the npm command above installs the official release.
+- Open **Settings → Bloom** to adjust the palette, glass materials, light and dark backgrounds, and motion. **About Bloom** shows the loaded version.
+- Once inside a conversation, use the theme button in the top bar to change the palette and light/dark mode. A blank conversation has no top-bar button, so use **Settings → Bloom → Palette** there.
 
 For local development and candidate-package validation, follow [Contributing](CONTRIBUTING.md) and [Bloom Web validation](skills/bloom-web-ui/SKILL.md). Use an isolated test profile to check candidate behaviour.
 

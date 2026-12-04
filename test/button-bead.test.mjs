@@ -56,7 +56,8 @@ test('send control is a readable glass bead across materials and adapts to contr
     assert.ok(result.background.every(v=>v>210),`${material}: bead should be pale, got ${result.background}`)
     assert.ok(ratio(result.foreground,result.background)>=3,`${material}: icon contrast ${ratio(result.foreground,result.background)}`)
     assert.match(result.image,/radial-gradient/)
-    assert.match(result.filter,/dsh-bloom-liquid-lens/,'bead refracts the backdrop')
+    assert.match(result.filter,/blur\(2px\)/,`${material}: bead keeps a plain backdrop blur`)
+    assert.doesNotMatch(result.filter,/url\(/,`${material}: bead no longer refracts through the displacement lens`)
     assert.match(result.rimMask,/linear-gradient/,'bead rim uses a thin masked reflection')
   }
   const colors=[]

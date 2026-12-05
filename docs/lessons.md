@@ -98,6 +98,7 @@
 - **根因**：宿主顶栏容器限制了高度并裁剪溢出。
 - **规范解法**：
   1. `conversation.session.header.corner` 仅作为占位与定位锚点（Anchor）（#113：不占对话标题前的 leading 座——用户嫌主题色选项放在对话标题名字前面碍眼；leading 座是历史实现，645a6ab 曾因菜单越界回退过，placeMenu 夹取补齐后回迁）。
+     > **本条已过时（2026-11-21 `c834aee` 起）**：corner 是 **single** slot，宿主的右侧栏按钮已占用它，插件再注册会抛 `single slot "conversation.session.header.corner" already has a registration at priority 0`，触发器还会把那个按钮挤出可视区（#142 / #143）。现在的锚点是 `conversation.session.header.utilities`（**list** slot）。上面这段保留作历史，别照它改回去。
   2. 菜单主体与全屏星辉层挂入顶层的 `shell.overlay` Slot。
   3. 通过 `ResizeObserver` 与 `requestAnimationFrame` 实时对齐锚点坐标，完美逃逸裁剪。
 - **索引**：`src/ui.ts`、`src/switcher.ts` `mountSwitcher()`。
@@ -292,6 +293,12 @@
 - **现象**：把首页图片与视频提前指向尚未创建的版本 tag，导致线上 README 图片和视频同时失效；随后只用原始 MP4 地址，虽返回 200，却没有在 README 内提供播放器。
 - **规范**：使用已发布且文件名带完整版本的稳定媒体地址，发布前后都在真实 GitHub README 打开核验。图片必须实际渲染；主演示必须用 GitHub 支持的附件视频直接嵌入并实际播放，保留可播放的图床原画质备用链接。HTTP 200 与文件签名不能替代页面渲染和播放验收。
 
+### 发布素材与 UI 验收（2026-11-19）
+
+- **现象**：v0.28.0 演示录到了真实工作台、会话、终端和面板，菜单还会出现由重复 aria-label 生成的宿主 tooltip；AI 又把“代码通过”当成“页面好看”，导致用户必须自己反复截图、刷新桌面并发现错位。
+- **根因**：流程规则允许用户阻塞式 UI 确认门，却没有强制隔离 Web、逐帧目视、引用前回读真实文件。这些不是单个组件 bug，而是 AI 指令与 skill 的缺口。
+- **规范**：Web 是唯一迭代与公开取材入口。干净 `DSH_HOME`、中性示例会话、无真实项目/消息/终端/凭据是素材前置条件；正常菜单、滚动、hover/focus、响应式和录屏逐帧网格必须由 Agent 目视验收。README、PR、Issue、release note 引用版本/链接/状态前回读真实文件与远端。公开素材泄露真实面板一律撤回重制，不能通过裁剪或模糊掩盖来源。
+
 ### [LES-41] 用户让你解决的是可见结果
 - **现象**：把“提供视频”当作“放一个文件链接”，忽略读者要在 README 中直接播放的标准；把自检通过当作读者体验通过。
-- **规范**：先读 `cs flow opensource` 和 `cs rule open_source_project_baseline`，对照用户重点审视完整页面；每次发布前后都实看中英文 README、逐项核验徽章与图片，在页面内点播放，保留必要的社区入口。已有工具与规则不能代替这些动作。
+- **规范**：对照用户重点审视完整页面；每次发布前后都实看中英文 README、逐项核验徽章与图片，在页面内点播放，保留必要的社区入口。已有工具与规则不能代替这些动作。

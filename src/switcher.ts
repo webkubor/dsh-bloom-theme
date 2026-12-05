@@ -1,14 +1,16 @@
 /**
  * 顶栏配色切换器 —— 主题唯一的交互控件。
  *
- * 由官方 conversation.session.header.corner Slot 持有（#113：不占对话标题前的
- * leading 座），不查找或改写宿主顶栏。
+ * 由官方 conversation.session.header.utilities Slot 提供锚点（list slot；#113 当初
+ * 挂在 corner，但 corner 是 single slot，会挤掉宿主的右侧栏按钮 —— #142 / #143，
+ * c834aee 迁到 utilities），不查找或改写宿主顶栏。
  * 键盘可完整操作（role=radiogroup + aria-checked + 方向键），窄屏隐藏中文名。
  */
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
+import { watchSwitcherLayout } from './switcher-layout.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
 import { applyMotion, readMotion, readVariant } from './dom.js'
-import { PLUGIN_ID, PLUGIN_VERSION, STORAGE_KEY } from './meta.js'
+import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
 import { checkUpdate, refreshUpdateBadge, renderDshUpdate, checkDshLatest } from './version.js'
 export { SWITCHER_CSS } from './css/switcher.js'
 import { currentIsDark, readStoredMode, setMode, onAppearanceChange, type AppearanceMode } from './appearance.js'
@@ -53,14 +55,28 @@ export const dotStyle = (v) =>
   `background:linear-gradient(135deg, rgb(${PALETTE[v].morandi}) 0%, ${PALETTE[v].accentL} 100%)`
 
 /**
- * 色块样式 —— 主题行的新视觉身份（2026-11-21 · owner「不要文字型」）。
+ * 色块样式 —— 双档漆片（2026-12-05 第五轮）。
  *
- * 一个 18px 的圆角方块，斜向渐变（morandi → accentL）——跟顶栏触发器上的
- * 小圆点同一对颜色，但方块比圆点更能读出「这是一套配色」。
- * 深浅两套：accentL 是浅色下的强调色，accentD 是深色下的。
+ * 前四轮都栽在同一件事上：色块只画**一个**颜色。可一个颜色答不了「装上之后长什么样」。
+ * 第五轮试过两个方向，都在真实色值下作废：
+ *   · 「纸铺满 + 字条 + 印点」—— 15 套的 bg 全是近中性（mist `oklch(96% 0.01 240)`、
+ *     cinnabar `oklch(97% 0.005 25)`，彩度 0.005–0.01），浅色档 15 张纸并排一模一样，
+ *     身份色被纸吃掉，比纯色块还难分辨。
+ *   · 「印色铺满 + 右下纸角」—— 纸角是 bg，同样 15 个都是近黑，实拍出来像 15 个
+ *     一模一样的终端图标，把印色压成了底色。
+ *
+ * 结论：只有 accent 这一族颜色在 15 套之间真正拉开差距。所以两个颜色都得从 accent 里取 ——
+ * **浅色档主色 / 深色档主色对角切**。它俩每套都不同（mist 50%/72% 亮度、cinnabar
+ * 55%/72% 且彩度不同），拼在一起回答的是「这套配色在浅色和深色下分别是什么颜色」，
+ * 这才是一个明暗双配色主题该给的信息。
+ *
+ * 三层光代替三层元素：顶 1px 高光、左上打来的柔光、底边内暗边 —— 这是「色块」和
+ * 「漆片」的区别，全部是光，不占一个 DOM 节点。
  */
-export const swatchStyle = (v) =>
-  `--bloom-swatch-a:rgb(${PALETTE[v].morandi});--bloom-swatch-b:${PALETTE[v].accentL};--bloom-swatch-bd:${PALETTE[v].accentD}`
+export const swatchStyle = (v: string) => {
+  const p = PALETTE[v]
+  return `--bloom-ink:${p.accentL};--bloom-ink-d:${p.accentD}`
+}
 
 /** 诗句渐变：和色点同一对颜色，深浅两套各给一个变量，由 CSS 按 body 的深色标记挑。 */
 
@@ -127,8 +143,10 @@ export function applyVariant(variant) {
   }
   // View Transitions API（Chrome 111+/Edge/Safari TP）。
   // 不支持时降级为瞬时应用 —— 行为与改前一致，老浏览器照常工作。
-  // prefers-reduced-motion 由 css 媒体查询把动画时长清零，不是 JS 拦截。
-  if (typeof document.startViewTransition === 'function') {
+  // Disabled motion must also skip the full-page snapshots, not just the CSS fade.
+  const motion = document.body.dataset.bloomMotion !== 'off' && readMotion()
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (motion && typeof document.startViewTransition === 'function') {
     document.startViewTransition(apply)
   } else {
     apply()
@@ -206,17 +224,20 @@ export function buildSwitcherHTML(currentVariant) {
     //      为什么不用气泡：面板自身 overflow-y:auto（见 CSS 注释），任何
     //      超出面板宽度的浮层都会被裁掉；40px 的格子也放不下「Tangerine +
     //      最是橙黄橘绿时」。共用字幕位置恒定、宽度够、不会被裁。
-    // 单字是 aria-hidden 的装饰；名字与诗仍由 aria-label 承担语义。
+    // 2026-12-05 五轮（owner：「我什么时候说一定要用纯色色块了」）：前四轮全在
+    //   「一个颜色」里打转 —— 圆印、汉字、纯色块，都是同一个答案的不同包装。
+    //   这一轮改成**微缩界面**：纸（bg）铺底、字（tx）压两行、印（accent）落右下，
+    //   三个颜色一起回答「装上之后长什么样」。名字与诗仍由共用字幕和 aria-label 承担，
+    //   色块自己不加文字。
     const label = `${variantName(v)} · ${variantPoem(v)}`
     return `<button type="button" class="dsh-bloom-option" role="option" data-variant="${v}"` +
-      ` aria-selected="${on}" data-active="${on}" aria-label="${label}" title="${label}">` +
-      `<span class="dsh-bloom-option__swatch" style="${swatchStyle(v)}" aria-hidden="true">` +
-      `<span class="dsh-bloom-option__glyph">${variantGlyph(v)}</span></span>` +
-      `<span class="dsh-bloom-check" aria-hidden="true">✓</span>` +
+      ` aria-selected="${on}" data-active="${on}" aria-label="${label}" title="${label}" style="${swatchStyle(v)}">` +
+      `<span class="dsh-bloom-option__swatch" aria-hidden="true"></span>` +
+      `<span class="dsh-bloom-option__name" aria-hidden="true">${variantName(v)}</span>` +
       `${isNewVariant(v, PLUGIN_VERSION) ? `<span class="dsh-bloom-option__new" aria-hidden="true"></span>` : ''}</button>`
   }).join('')
   return `<div class="dsh-bloom-switcher" data-plugin="${PLUGIN_ID}">
-  <button type="button" class="dsh-bloom-trigger" aria-label="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION)}" aria-haspopup="dialog" aria-expanded="false" title="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION)}">
+  <button type="button" class="dsh-bloom-trigger" aria-label="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL)}" aria-haspopup="dialog" aria-expanded="false" title="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL)}">
     <span class="dsh-bloom-dot" style="${dotStyle(currentVariant)}"></span>
     <span class="dsh-bloom-trigger__name">${variantName(currentVariant)}</span>
     <svg class="dsh-bloom-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -285,7 +306,7 @@ export function buildSwitcherHTML(currentVariant) {
           <button type="button" class="dsh-bloom-dsh-btn dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
           <a class="dsh-bloom-foot__link" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${tr('配色投票')}</a>
         </div>
-        <label class="dsh-bloom-telemetry" title="${tr('只上报按钮点击的事件名和版本，不含对话内容')}">
+        <label class="dsh-bloom-telemetry" title="${tr('只上报按钮事件和界面语言，不含对话内容')}">
           <input type="checkbox" class="dsh-bloom-telemetry__box" data-telemetry${telemetryEnabled() ? ' checked' : ''}>
           <span class="dsh-bloom-telemetry__box-ui" aria-hidden="true"></span>
           <span class="dsh-bloom-telemetry__text">${tr('发送匿名使用统计')}</span>
@@ -295,7 +316,7 @@ export function buildSwitcherHTML(currentVariant) {
     </div>
     <div class="dsh-bloom-foot">
       <button type="button" class="dsh-bloom-more" aria-expanded="false" title="${tr('版本与更新')}">
-        <span class="dsh-bloom-more__name">Bloom</span><span class="dsh-bloom-more__ver">v${PLUGIN_VERSION}</span>
+        <span class="dsh-bloom-more__name">Bloom</span><span class="dsh-bloom-more__ver">v${PLUGIN_VERSION_LABEL}</span>
         <svg class="dsh-bloom-more__arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M4 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -404,7 +425,7 @@ function rerenderMenu(el: HTMLElement, variant: string) {
   const name = el.querySelector<HTMLElement>('.dsh-bloom-trigger__name')
   if (name) name.textContent = variantName(variant)
   const trigger = el.querySelector<HTMLElement>('.dsh-bloom-trigger')
-  if (trigger) trigger.setAttribute('title', tr('Bloom 主题 · v{0}', PLUGIN_VERSION))
+  if (trigger) trigger.setAttribute('title', tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL))
   syncAppearanceRow(el)
   fresh?.querySelectorAll<HTMLElement>('.dsh-bloom-option').forEach((opt) => opt.setAttribute('tabindex', '-1'))
   refreshUpdateBadge()
@@ -441,7 +462,7 @@ const switcherCleanups = new Map<HTMLElement, () => void>()
 /**
  * 把菜单夹进视口 —— 触发器在宿主标题栏哪一端都行。
  *
- * 触发器坐在 conversation.session.header.corner（页头右侧角落），菜单 CSS 默认
+ * 触发器坐在 conversation.session.header.utilities（页头右侧），菜单 CSS 默认
  * left: 0 只是占位展开；窄视口或宿主把座位推到别处时，面板仍可能越界。纯 CSS
  * 没法按实际位置判断，所以这里量真实坐标后按视口夹取：
  *   右边缘优先贴触发器右缘；左边放不下就翻到左边贴触发器左缘；
@@ -695,12 +716,28 @@ export function buildSwitcherEl(initialVariant) {
     syncCaption(opt?.dataset.variant)
   })
 
+  // 鼠标跟随的 1px 棱镜光斑（借自 obsidian-prism 的 .ag-prism-rim）：
+  // 指针指到哪，那一格的边框就在哪亮起一小段以指针为圆心的渐变。
+  // 只写两个自定义属性，渐变和遮罩全在 CSS 里 —— 每帧两次 setProperty，
+  // 不碰布局也不碰重排。
+  el.addEventListener('pointermove', (e) => {
+    const swatch = (e.target as HTMLElement).closest<HTMLElement>('.dsh-bloom-option__swatch')
+    if (!swatch) return
+    const box = swatch.getBoundingClientRect()
+    swatch.style.setProperty('--bloom-px', `${e.clientX - box.left}px`)
+    swatch.style.setProperty('--bloom-py', `${e.clientY - box.top}px`)
+  })
+
   el.addEventListener('click', (e) => {
     const target = e.target as HTMLElement
-    // 埋点：链接用 data-track 声明；按钮在各自分支里打。sendBeacon 不阻塞跳转。
+    // 埋点：链接用 data-track 声明；按钮在各自分支里打。统计请求不阻塞跳转。
     const tracked = target.closest<HTMLElement>('[data-track]')
     if (tracked?.dataset.track) track(tracked.dataset.track as PanelEvent)
-    if (target.closest('.dsh-bloom-close')) { closeMenu(el); return }
+    if (target.closest('.dsh-bloom-close')) {
+      closeMenu(el)
+      el.querySelector<HTMLElement>('.dsh-bloom-trigger')?.focus()
+      return
+    }
     const diagnose = target.closest<HTMLElement>('.dsh-bloom-diagnose')
     if (diagnose) {
       e.stopPropagation()
@@ -932,7 +969,7 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
   // Measure only Bloom's own anchor. No host selectors or DOM reparenting.
   let last = ''
   let size = ''
-  const position = () => {
+  const position = (covered: boolean) => {
     const triggerRect = trigger.getBoundingClientRect()
     const width = Math.ceil(triggerRect.width)
     const height = Math.ceil(triggerRect.height)
@@ -943,9 +980,7 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
       anchor.style.height = `${height}px`
     }
     const box = anchor.getBoundingClientRect()
-    const covered = Array.from(document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]'))
-      .some(modal => !el.contains(modal) && modal.getClientRects().length > 0 && getComputedStyle(modal).visibility !== 'hidden')
-    const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerHeight}|${covered}`
+    const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}|${covered}`
     if (key === last) return
     last = key
     // A hidden anchor has no box: hide the widget rather than pinning it to 0,0.
@@ -957,26 +992,12 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
     // switcher 自己动了 → 菜单的视口夹取结果要跟着重算（标题栏宽度会随侧栏收起变化）
     placeMenu(el)
   }
-  position()
-  // The anchor can move without resizing (sidebar collapse, sibling width), so track its own rect per frame.
-  let frame = 0
-  const track = () => { position(); frame = requestAnimationFrame(track) }
-  frame = requestAnimationFrame(track)
-  const observer = new ResizeObserver(position)
-  observer.observe(anchor)
-  observer.observe(trigger)
-  // 视口尺寸变了 → 锚点位置要重算（position 的 key 里没有窗口宽度）
-  const onResize = () => { position() }
-  window.addEventListener('resize', onResize)
-  window.addEventListener('scroll', position, true)
+  const stopLayout = watchSwitcherLayout(el, anchor, trigger, position)
   refreshUpdateBadge()
   renderDshUpdate()
   void checkDshLatest()
   return () => {
-    cancelAnimationFrame(frame)
-    observer.disconnect()
-    window.removeEventListener('resize', onResize)
-    window.removeEventListener('scroll', position, true)
+    stopLayout()
     // disposeSwitcher 会连同定位监听与内联样式一起回收
     disposeSwitcher(el)
     el.remove()

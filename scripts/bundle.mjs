@@ -49,7 +49,12 @@ function readChangelog() {
 }
 
 const options = {
-  define: { __BLOOM_CHANGELOG__: JSON.stringify(readChangelog()) },
+  // BLOOM_PREVIEW=1 让 UI 上的版本号带 -preview 后缀：本地 link: 装的版本号跟 npm
+  // 发布版一模一样，没这个标记分不出是线上版还是本机预览（见 src/meta.ts）。
+  define: {
+    __BLOOM_CHANGELOG__: JSON.stringify(readChangelog()),
+    __BLOOM_PREVIEW__: JSON.stringify(process.env.BLOOM_PREVIEW || ''),
+  },
   entryPoints: [resolve(root, 'src/client.ts')],
   outfile: resolve(root, 'lib/client.js'),
   bundle: true,

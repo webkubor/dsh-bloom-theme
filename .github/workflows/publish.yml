@@ -44,8 +44,7 @@ jobs:
           npm run check
 
       # 发版门禁只挂在 `package.json#scripts.prepublishOnly` 上（npm publish 一定执行它），
-      # 所以本地 / CI / `cs kyvault run … -- npm publish` 走的是同一条路径、同一个脚本
-      # （真源 CortexOS/scripts/release-gate/prepublish-gate.mjs，各仓一份拷贝）。
+      # 所以本地与 CI 走的是同一条路径、同一个脚本
       #
       # 2026-09-26：这里原先硬编码了 need 数组，而数组里**没有 assets** —— README 里
       # 11 张相对路径截图因此从没进过 tarball，npm 页面上一直是坏图，CI 却全绿。

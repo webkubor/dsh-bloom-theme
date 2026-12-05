@@ -127,37 +127,62 @@ test('light composer hover keeps a single edge (no host border on top of the liq
   assert.ok(!(s.border && s.insetRing), `doubled edge: border ${s.borderColor} + ${s.shadow}`)
 })
 
-test('reduced motion stops light typing glow; light never uses the dark sweep', async t => {
+test('reduced motion stops the silk halo; light and dark share one rule', async t => {
   const page = await setup(t)
   await page.evaluate(() => document.body.setAttribute('data-bloom-typing', 'true'))
   const anim = () => page.evaluate(() => getComputedStyle(document.getElementById('card'), '::after').animationName)
-  assert.notEqual(await anim(), 'dsh-bloom-typing-sweep', 'light typing must not sweep')
+  // 2026-12-05：整块扫光（-sweep）与浅色专用呼吸（-breath）两条规则合并成一条
+  // 1px 边缘流光，深浅共用。原来「浅色不能扫」是因为整块扫光在浅底上是脏色块；
+  // 现在只画 1px 边缘，没有这个问题，分支也就没有存在的理由了。
+  assert.equal(await anim(), 'dsh-bloom-halo-drift', 'typing runs the silk halo')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   assert.equal(await anim(), 'none')
 })
 
-test('light typing animation never starts while idle and stops after input ends', async t => {
+test('light typing halo never starts while idle and stops after input ends', async t => {
   const page = await setup(t)
   const state = () => page.evaluate(() => {
     const cs = getComputedStyle(document.getElementById('card'), '::after')
-    return { animation: cs.animationName, opacity: Number(cs.opacity) }
+    return { playState: cs.animationPlayState, opacity: Number(cs.opacity) }
   })
   for (const material of ['frosted', 'matte', 'liquid']) {
     await page.evaluate(value => document.body.dataset.bloomGlass = value, material)
-    assert.deepEqual(await state(), { animation: 'none', opacity: 0 }, `${material}: idle`)
+    assert.deepEqual(await state(), { playState: 'paused', opacity: 0 }, `${material}: idle`)
     await page.evaluate(() => document.body.dataset.bloomTyping = 'true')
-    assert.equal((await state()).animation, 'dsh-bloom-typing-breath')
+    assert.equal((await state()).playState, 'running', `${material}: typing runs`)
     await page.evaluate(() => delete document.body.dataset.bloomTyping)
     await page.waitForTimeout(400)
-    assert.deepEqual(await state(), { animation: 'none', opacity: 0 }, `${material}: stopped`)
+    assert.deepEqual(await state(), { playState: 'paused', opacity: 0 }, `${material}: stopped`)
   }
 })
 
-test('dark typing keeps its sweep', async t => {
+test('dark typing runs the same silk halo', async t => {
   const page = await setup(t, { dark: true })
   await page.evaluate(() => document.body.setAttribute('data-bloom-typing', 'true'))
   const name = await page.evaluate(() => getComputedStyle(document.getElementById('card'), '::after').animationName)
-  assert.match(name, /dsh-bloom-typing-sweep/)
+  assert.equal(name, 'dsh-bloom-halo-drift')
+})
+
+test('silk halo paints a 1px edge, not a filled wash', async t => {
+  const page = await setup(t)
+  await page.evaluate(() => document.body.setAttribute('data-bloom-typing', 'true'))
+  const s = await page.evaluate(() => {
+    const cs = getComputedStyle(document.getElementById('card'), '::after')
+    return {
+      padding: cs.paddingTop,
+      // mask 是简写：图层在 mask-image，content-box 落在 mask-clip / mask-origin 两个
+      // 长属性里，读 mask-image 是拿不到它的。
+      layers: (cs.maskImage || cs.webkitMaskImage || '').split(/,\s*(?=linear|radial|conic)/).length,
+      clip: cs.maskClip || cs.webkitMaskClip || '',
+      composite: cs.maskComposite || cs.webkitMaskComposite || '',
+    }
+  })
+  // 只画边框的判据：1px padding + 两层遮罩 + content-box 裁剪 + exclude/xor 合成。
+  // 少了任何一样，conic-gradient 就会铺满整张卡片，退回「脏色块」。
+  assert.equal(s.padding, '1px', 'halo reserves a 1px ring')
+  assert.equal(s.layers, 2, 'halo needs two mask layers to subtract one from the other')
+  assert.match(s.clip, /content-box/, 'halo clips the inner layer to the content box')
+  assert.match(s.composite, /exclude|xor/, 'halo subtracts the content box from the padding box')
 })
 
 test('selected palette has one keyboard focus edge and no pointer focus frame', async t => {

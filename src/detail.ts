@@ -46,6 +46,14 @@ const ICON = {
   feedback: '<path d="M2.8 5.4a1.8 1.8 0 0 1 1.8-1.8h6.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8H7.4L4.6 13V11H4.6a1.8 1.8 0 0 1-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
 } as const
 
+/** 材质档的图标与文案。off 是性能兜底档，不是「另一种玻璃」——文案直说关闭。 */
+const GLASS_ICON: Record<GlassMaterial, keyof typeof ICON> = {
+  frosted: 'glass', matte: 'matte', liquid: 'liquid', off: 'solid',
+}
+const GLASS_LABEL: Record<GlassMaterial, string> = {
+  frosted: '毛玻璃', matte: '磨砂玻璃', liquid: '液态玻璃', off: '关闭玻璃',
+}
+
 /** 描边图标 HTML（统一 16×16 视口、1.4 线宽）。 */
 function icon(name: keyof typeof ICON, cls = 'dsh-bloom-row__icon'): string {
   return `<svg class="${cls}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`
@@ -115,7 +123,7 @@ import {
 } from './starlight.js'
 import { tr } from './lang.js'
 import { setTelemetryEnabled, track, type PanelEvent } from './track.js'
-import { PLUGIN_VERSION } from './meta.js'
+import { PLUGIN_VERSION, PLUGIN_VERSION_LABEL } from './meta.js'
 
 export const AMBIENCE_LABELS: Record<string, string> = {
   diagonal: '对角漫染', galaxy: '漫天星辰', corner: '角落微光',
@@ -145,10 +153,10 @@ export function buildDetailRowsHTML(): string {
   /* 质感：图标三选一（文字只进 title / aria-label）。
      与面板其余单选行保持同一套 radiogroup 语义：role=radio + aria-checked。 */
   const glassChoices = GLASS_MODES.map((mode) => {
-    const ic = mode === 'frosted' ? 'glass' : mode === 'matte' ? 'matte' : 'liquid'
-    const label = tr(mode === 'frosted' ? '毛玻璃' : mode === 'matte' ? '磨砂玻璃' : '液态玻璃')
+    const ic = GLASS_ICON[mode]
+    const label = tr(GLASS_LABEL[mode])
     const on = mode === readGlassMode()
-    return `<button type="button" class="dsh-bloom-icon-choice" data-glass="${mode}" role="radio" aria-checked="${on}" data-active="${on}" title="${label}" aria-label="${label}">${icon(ic, 'dsh-bloom-icon-choice__icon')}</button>`
+    return `<button type="button" class="dsh-bloom-icon-choice" data-glass="${mode}" role="radio" aria-checked="${on}" data-active="${on}" title="${label}" aria-label="${label}">${icon(ic, 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${label}</span></button>`
   }).join('')
 
   /* 背景氛围：两行（浅色 / 深色），每行四个图标，每个预设一个专属图形。 */
@@ -156,7 +164,7 @@ export function buildDetailRowsHTML(): string {
     const current = readAmbience(scheme)
     const buttons = AMBIENCE_PRESETS[scheme].map((preset) => {
       const label = tr(AMBIENCE_LABELS[preset])
-      return `<button type="button" class="dsh-bloom-icon-choice" data-preset="${preset}" role="radio" aria-checked="${preset === current}" data-active="${preset === current}" title="${label}" aria-label="${label}">${icon(AMBIENCE_ICONS[preset], 'dsh-bloom-icon-choice__icon')}</button>`
+      return `<button type="button" class="dsh-bloom-icon-choice" data-preset="${preset}" role="radio" aria-checked="${preset === current}" data-active="${preset === current}" title="${label}" aria-label="${label}">${icon(AMBIENCE_ICONS[preset], 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${label}</span></button>`
     }).join('')
     const hint = scheme === 'dark' ? tr('深色背景') : tr('浅色背景')
     return `<div class="dsh-bloom-ambience" data-scheme="${scheme}" role="radiogroup" aria-label="${hint}">${buttons}</div>`
@@ -179,25 +187,25 @@ export function buildDetailRowsHTML(): string {
     ${groupTitle(tr('流星'), ' data-meteor-group')}
     <div class="dsh-bloom-group__body" data-meteor-group>
       ${row('meteor', tr('颜色'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('流星颜色')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-color="solid" role="radio" aria-checked="${meteorColor === 'solid'}" data-active="${meteorColor === 'solid'}" title="${tr('纯色')}" aria-label="${tr('纯色')}">${icon('solid', 'dsh-bloom-icon-choice__icon')}</button>
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-color="colorful" role="radio" aria-checked="${meteorColor === 'colorful'}" data-active="${meteorColor === 'colorful'}" title="${tr('彩色')}" aria-label="${tr('彩色')}">${icon('colorful', 'dsh-bloom-icon-choice__icon')}</button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-color="solid" role="radio" aria-checked="${meteorColor === 'solid'}" data-active="${meteorColor === 'solid'}" title="${tr('纯色')}" aria-label="${tr('纯色')}">${icon('solid', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('纯色')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-color="colorful" role="radio" aria-checked="${meteorColor === 'colorful'}" data-active="${meteorColor === 'colorful'}" title="${tr('彩色')}" aria-label="${tr('彩色')}">${icon('colorful', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('彩色')}</span></button>
       </span>`, ' data-meteor-row="color"')}
       ${row('meteor', tr('密度'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('流星密度')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-density="sparse" role="radio" aria-checked="${meteorDensity === 'sparse'}" data-active="${meteorDensity === 'sparse'}" title="${tr('稀疏')}" aria-label="${tr('稀疏')}">${icon('sparse', 'dsh-bloom-icon-choice__icon')}</button>
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-density="standard" role="radio" aria-checked="${meteorDensity === 'standard'}" data-active="${meteorDensity === 'standard'}" title="${tr('标准')}" aria-label="${tr('标准')}">${icon('standard', 'dsh-bloom-icon-choice__icon')}</button>
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-density="dense" role="radio" aria-checked="${meteorDensity === 'dense'}" data-active="${meteorDensity === 'dense'}" title="${tr('密集')}" aria-label="${tr('密集')}">${icon('dense', 'dsh-bloom-icon-choice__icon')}</button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-density="sparse" role="radio" aria-checked="${meteorDensity === 'sparse'}" data-active="${meteorDensity === 'sparse'}" title="${tr('稀疏')}" aria-label="${tr('稀疏')}">${icon('sparse', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('稀疏')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-density="standard" role="radio" aria-checked="${meteorDensity === 'standard'}" data-active="${meteorDensity === 'standard'}" title="${tr('标准')}" aria-label="${tr('标准')}">${icon('standard', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-density="dense" role="radio" aria-checked="${meteorDensity === 'dense'}" data-active="${meteorDensity === 'dense'}" title="${tr('密集')}" aria-label="${tr('密集')}">${icon('dense', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('密集')}</span></button>
       </span>`, ' data-meteor-row="density"')}
       ${row('meteor', tr('速度'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('流星速度')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-speed="slow" role="radio" aria-checked="${meteorSpeed === 'slow'}" data-active="${meteorSpeed === 'slow'}" title="${tr('慢')}" aria-label="${tr('慢')}">${icon('slow', 'dsh-bloom-icon-choice__icon')}</button>
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-speed="standard" role="radio" aria-checked="${meteorSpeed === 'standard'}" data-active="${meteorSpeed === 'standard'}" title="${tr('标准')}" aria-label="${tr('标准')}">${icon('standard', 'dsh-bloom-icon-choice__icon')}</button>
-        <button type="button" class="dsh-bloom-icon-choice" data-meteor-speed="fast" role="radio" aria-checked="${meteorSpeed === 'fast'}" data-active="${meteorSpeed === 'fast'}" title="${tr('快')}" aria-label="${tr('快')}">${icon('fast', 'dsh-bloom-icon-choice__icon')}</button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-speed="slow" role="radio" aria-checked="${meteorSpeed === 'slow'}" data-active="${meteorSpeed === 'slow'}" title="${tr('慢')}" aria-label="${tr('慢')}">${icon('slow', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('慢')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-speed="standard" role="radio" aria-checked="${meteorSpeed === 'standard'}" data-active="${meteorSpeed === 'standard'}" title="${tr('标准')}" aria-label="${tr('标准')}">${icon('standard', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-meteor-speed="fast" role="radio" aria-checked="${meteorSpeed === 'fast'}" data-active="${meteorSpeed === 'fast'}" title="${tr('快')}" aria-label="${tr('快')}">${icon('fast', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('快')}</span></button>
       </span>`, ' data-meteor-row="speed"')}
     </div>
     ${groupTitle(tr('动效'))}
     <div class="dsh-bloom-group__body">
       ${row('motion', tr('动效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('动效')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-motion="on" role="radio" aria-checked="${motionOn}" data-active="${motionOn}" title="${tr('开启')}" aria-label="${tr('开启')}">${icon('motion', 'dsh-bloom-icon-choice__icon')}</button>
-        <button type="button" class="dsh-bloom-icon-choice" data-motion="off" role="radio" aria-checked="${!motionOn}" data-active="${!motionOn}" title="${tr('停用')}" aria-label="${tr('停用')}">${icon('motionOff', 'dsh-bloom-icon-choice__icon')}</button>
+        <button type="button" class="dsh-bloom-icon-choice" data-motion="on" role="radio" aria-checked="${motionOn}" data-active="${motionOn}" title="${tr('开启')}" aria-label="${tr('开启')}">${icon('motion', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-motion="off" role="radio" aria-checked="${!motionOn}" data-active="${!motionOn}" title="${tr('停用')}" aria-label="${tr('停用')}">${icon('motionOff', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
       </span>`)}
       ${row('rotation', tr('自动换色'), `<select class="dsh-bloom-rotation__select" aria-label="${tr('自动换色')}">${rotationOptions}</select>`)}
     </div>
@@ -221,7 +229,7 @@ function buildAboutHTML(): string {
     `<a class="dsh-bloom-about__link" href="${href}" target="_blank" rel="noopener noreferrer">${label}<span class="dsh-bloom-about__ext" aria-hidden="true">↗</span></a>`
   return `${groupTitle(tr('关于 Bloom'))}
     <div class="dsh-bloom-group__body">
-      ${row('about', tr('版本'), `<span class="dsh-bloom-about__ver">v${PLUGIN_VERSION}</span>`)}
+      ${row('about', tr('版本'), `<span class="dsh-bloom-about__ver">v${PLUGIN_VERSION_LABEL}</span>`)}
       ${row('changelog', tr('更新日志'), link(`${REPO_URL}/releases`, tr('查看更新日志')))}
       ${row('repo', tr('源码仓库'), link(REPO_URL, 'GitHub'))}
       ${row('feedback', tr('反馈问题'), link(`${REPO_URL}/issues/new`, tr('提交问题')))}

@@ -1,4 +1,4 @@
-/** One material recipe for the four content-bearing shell surfaces. */
+/** One material system, with quiet navigation and a raised input plane. */
 const ROOT = 'html body[data-bloom-variant]:is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme]))'
 const HOSTS = [
   '[class*="_sidebarCol"]',
@@ -15,28 +15,31 @@ const grain = (light: boolean) => {
 
 export const SURFACES_CSS = `
 ${ROOT} {
-  --bloom-surface-filter: blur(3px) url("#dsh-bloom-liquid-lens") saturate(1.2);
-  --bloom-surface-fill: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 25%, transparent);
+  /* 纯模糊：SVG 位移图不要进 backdrop-filter，见 liquid.ts 的性能说明 */
+  --bloom-surface-filter: blur(3px) saturate(1.2);
+  --bloom-surface-opacity: 78%;
   --bloom-surface-edge: inset 0 0 0 1px color-mix(in oklch, var(--dsw-alias-label-primary, #222) 12%, transparent);
-  --bloom-surface-image: radial-gradient(120% 85% at 12% -28%, rgba(255,255,255,.28), transparent 65%), linear-gradient(150deg, rgba(255,255,255,.10), transparent 32%, transparent 75%, rgba(255,255,255,.06));
+  --bloom-surface-image: radial-gradient(120% 85% at 12% -28%, rgba(255,255,255,.14), transparent 65%), linear-gradient(150deg, rgba(255,255,255,.05), transparent 32%, transparent 75%, rgba(255,255,255,.025));
 }
 ${ROOT}[data-ds-dark-theme] {
-  --bloom-surface-image: radial-gradient(120% 85% at 12% -28%, rgba(255,255,255,.16), transparent 65%), linear-gradient(150deg, rgba(255,255,255,.06), transparent 32%, transparent 75%, rgba(255,255,255,.04));
+  --bloom-surface-image: radial-gradient(120% 85% at 12% -28%, rgba(255,255,255,.08), transparent 65%), linear-gradient(150deg, rgba(255,255,255,.025), transparent 32%, transparent 75%, rgba(255,255,255,.02));
 }
 ${ROOT}[data-bloom-glass="frosted"] {
   --bloom-surface-filter: blur(24px) saturate(1.15);
-  --bloom-surface-fill: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 58%, transparent);
+  --bloom-surface-opacity: 88%;
   --bloom-surface-edge: inset 0 0 0 1px color-mix(in oklch, var(--dsw-alias-label-primary, #222) 16%, transparent);
   --bloom-surface-image: none;
 }
 ${ROOT}[data-bloom-glass="matte"] {
-  --bloom-surface-filter: blur(12px) saturate(1.02);
-  --bloom-surface-fill: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 48%, transparent);
+  --bloom-surface-filter: blur(8px) saturate(1.02);
+  --bloom-surface-opacity: 96%;
   --bloom-surface-edge: inset 0 0 0 1px color-mix(in oklch, var(--dsw-alias-label-primary, #222) 8%, transparent);
   --bloom-surface-image: ${grain(true)};
 }
 ${ROOT}[data-bloom-glass="matte"][data-ds-dark-theme] { --bloom-surface-image: ${grain(false)}; }
 ${scope()} {
+  --bloom-surface-plane: var(--dsw-alias-bg-layer-1, #fff);
+  --bloom-surface-shadow: 0 4px 10px rgba(0,0,0,.03), 0 16px 40px rgba(0,0,0,.07);
   position: relative;
   z-index: 0;
   background: transparent;
@@ -46,6 +49,18 @@ ${scope()} {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+${ROOT} [class*="_sidebarCol"] {
+  --bloom-surface-plane: var(--dsw-specific-sidebar-fill);
+  --bloom-surface-shadow: 0 1px 0 rgba(0,0,0,.02);
+}
+${ROOT} header[class*="_header"] {
+  --bloom-surface-plane: var(--dsw-alias-bg-base);
+  --bloom-surface-shadow: 0 0 0 transparent;
+}
+${ROOT}[data-ds-dark-theme] div[class*="_composer"] div[class*="_card"],
+${ROOT}[data-ds-dark-theme] [class*="_composerSeat"] [class*="_dock"] > [class*="_bar"] {
+  --bloom-surface-shadow: 0 4px 12px rgba(0,0,0,.16), 0 20px 48px rgba(0,0,0,.22);
+}
 ${scope('::before')} {
   content: '';
   position: absolute;
@@ -54,9 +69,9 @@ ${scope('::before')} {
   pointer-events: none;
   border: 0;
   border-radius: inherit;
-  background-color: var(--bloom-surface-fill);
+  background-color: color-mix(in oklch, var(--bloom-surface-plane) var(--bloom-surface-opacity), transparent);
   background-image: var(--bloom-surface-image);
-  box-shadow: var(--bloom-surface-edge);
+  box-shadow: var(--bloom-surface-edge), var(--bloom-surface-shadow);
   backdrop-filter: var(--bloom-surface-filter);
   -webkit-backdrop-filter: var(--bloom-surface-filter);
 }
@@ -77,17 +92,39 @@ ${ROOT} [class*="_composerSeat"] {
 html body[data-bloom-variant][data-ds-dark-theme] [class*="_frame"]:not([data-sidebar-drawer]) [class*="_sidebarCol"] {
   background: transparent;
 }
+
+/* 窄屏抽屉（<768px）是宿主画在遮罩上的浮层：absolute + z-index:71，底下压着
+   z-index:70 的 .drawerMask。玻璃层会把它改回 relative、清空底色，并把 z-index
+   压到 0 —— 侧栏于是整块落到遮罩下面：文字和聊天叠成半透明（看不清），点击和
+   滑动也都被遮罩吃掉。抽屉期间整块退回宿主自己的组合，桌面宽屏不受影响。 */
+${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  grid-area: auto;
+  z-index: 71;
+  background-color: var(--dsw-specific-sidebar-fill, #14171a);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.08), 8px 0 32px -10px rgba(0, 0, 0, 0.45);
+}
+${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"]::before {
+  content: none;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 @media (prefers-reduced-transparency: reduce) {
   ${ROOT}:not([data-bloom-glass]) {
     --bloom-surface-filter: none;
-    --bloom-surface-fill: var(--dsw-alias-bg-layer-1, #fff);
+    --bloom-surface-opacity: 100%;
     --bloom-surface-image: none;
   }
 }
 @media (prefers-contrast: more), (forced-colors: active), print {
   ${ROOT}:is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme])) {
     --bloom-surface-filter: none;
-    --bloom-surface-fill: var(--dsw-alias-bg-layer-1, #fff);
+    --bloom-surface-opacity: 100%;
     --bloom-surface-image: none;
   }
 }

@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          # 用 personal PAT（cs vault: secret://github/personal-pat，仓库 secret 名 PR_PAT），
+          # 用 personal PAT（仓库 secret 名 PR_PAT），
           # 而不是默认 GITHUB_TOKEN —— 后者要仓库额外勾
           # "Allow GitHub Actions to create and approve pull requests" 才开得了 PR，
           # 少这一步整条链路就不动。

@@ -2,11 +2,6 @@
 /**
  * prepublish-gate —— 发版前的机械门禁（四条契约）
  *
- * 🔴 这个文件是**拷贝**，真源在 CortexOS：
- *      CortexOS/scripts/release-gate/prepublish-gate.mjs
- *    同步检查：`node $CORTEXOS_ROOT/scripts/check-release-gate-sync.mjs`
- *    改逻辑请改真源，然后跑同步脚本把各仓拷一遍 —— 不要在各仓就地改。
- *
  * 为什么是门禁而不是文档：2026-09-26 一天里给 dsh-llm-hub 发了 1.5.0/1.5.1/1.5.2/1.5.3
  * 四个版本号，用户可感知的变化只有 1.5.0 一个；同一轮还漏了 bloom-theme 的 assets
  * （README 引用 11 个相对路径截图、tarball 里 0 个 → npm 页面上全是坏图；那 11 张合计
@@ -47,15 +42,14 @@ const errors = []
 
 // ── 契约 0 产品定位（业务拦截，先于一切机械检查）─────────────────────────
 // 上 npm 是产品定位决策：得有人说清「给谁用、为什么非 npm 不可」。
-// 判据只有一个 —— owner 维护的台账 npm-products.json（真源在 CortexOS，
-// 由 check-release-gate-sync --fix 分发到本目录）。不在台账里 = 没被批准成 npm 产品。
+// 只允许维护者在本仓台账中批准的包发布。
 // 不设逃生舱：能被环境变量绕过的定位拦截等于没有。要上 npm，去台账登记（owner 拍板）。
 // 2026-11-04 起因：facet（排版工具）、reel-kit（视频合成工具）被 agent 当 npm 包去发版。
 {
   const ledgerPath = join(here, 'npm-products.json')
   if (!existsSync(ledgerPath)) {
     console.error(`[prepublish-gate] ✖ 契约 0 产品定位: 缺台账 scripts/npm-products.json`)
-    console.error(`  → 在 CortexOS 跑 node scripts/check-release-gate-sync.mjs --fix 分发台账；不要手写一份`)
+    console.error(`  → 从版本控制恢复 scripts/npm-products.json`)
     process.exit(1)
   }
   const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8'))
@@ -69,7 +63,7 @@ const errors = []
   if (!ledger.products?.[pkg.name]) {
     console.error(`[prepublish-gate] ✖ 契约 0 产品定位: ${pkg.name} 不在 npm 产品台账里，拒绝发布`)
     console.error(`  → 上 npm 是产品定位决策，不是发版流程能顺手做的。先问 owner：给谁用？为什么非 npm 不可？`)
-    console.error(`  → owner 同意后在 CortexOS scripts/release-gate/npm-products.json 的 products 里登记，再 --fix 分发`)
+    console.error(`  → 经维护者批准后更新 scripts/npm-products.json 的 products`)
     console.error(`  → agent 不得为了过门禁自行登记`)
     process.exit(1)
   }

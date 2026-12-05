@@ -1,20 +1,17 @@
 /**
  * 顶栏主题切换器与外观菜单样式。
- * 路由：DSH 会话页头部 conversation.session.header.corner。
+ * 路由：conversation.session.header.utilities 提供锚点，shell.overlay 承载控件。
  */
 export const SWITCHER_CSS = `
-/* The Slot anchor is an empty shell; the host's corner seat positions it (#113).
-   The old leading-clearance translateX tuck served only the leading seat — at the
-   trailing corner it would push the widget rightward, so it is removed. */
+/* The host positions our empty anchor among the header utilities.
+   Native corner controls keep their own slot (#142/#143). */
 .dsh-bloom-slot { display: inline-block; flex: none; }
 .dsh-bloom-overlay { pointer-events: none; }
 .dsh-bloom-overlay #dsh-bloom-update-banner { pointer-events: auto; }
 .dsh-bloom-switcher[data-slotted="true"] { --bloom-menu-max-h: calc(100vh - 24px); position: fixed; pointer-events: auto; z-index: 80; }
-/* The trigger sits in the host header's corner seat (trailing side). left: 0 is
-   only the pre-measure placeholder; placeMenu() in src/switcher.ts measures the
-   real viewport on open and right-aligns / clamps the panel, so it always stays
-   fully on screen — without that clamp the corner seat overflows the right edge
-   (the 860b5a5-era regression that forced the 645a6ab revert). */
+/* The overlay trigger follows only Bloom's own utilities anchor. left: 0 is
+   the menu's pre-measure placeholder; placeMenu() measures the viewport on open
+   and right-aligns / clamps the panel to keep its controls on screen. */
 .dsh-bloom-switcher[data-slotted="true"] .dsh-bloom-menu { left: 0; right: auto; max-width: calc(100vw - 96px); max-height: var(--bloom-menu-max-h, calc(100vh - 24px)); overflow-y: auto; overscroll-behavior: contain; }
 .dsh-bloom-switcher {
   position: relative;
@@ -181,14 +178,16 @@ export const SWITCHER_CSS = `
      label 28 + 版本号 63 + 状态 chip 62 + 两个按钮 92 + 5×gap 30 = 275，
      加左右 padding 28 ≈ 303 —— 236px 时 flex 把没有 nowrap 的状态 chip
      压到 min-content（1 字宽），「版本未知」被折成竖排字（owner 2026-09-14
-     实拍反馈「下面怎么就变窄了」）。宽度按最宽内容实算留出余量。 */
-  min-width: 312px;
+     实拍反馈「下面怎么就变窄了」）。宽度按最宽内容实算留出余量。
+     v0.31.0: 312 → 340。色块从 40px 长到 52px 后要装下「字条 + 印点」，
+     格子太窄字条会顶到印点上；340px 时每格约 58px，留出右侧 8px 的印点位。 */
+  min-width: 340px;
   padding: 0 0 6px;
   border-radius: 12px;
   border: 1px solid var(--bloom-hairline, rgba(0,0,0,0.08));
-  background: color-mix(in oklch, var(--dsw-alias-bg-layer-2, #fff), transparent 12%);
-  backdrop-filter: blur(18px) saturate(1.3);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  background: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff), transparent 6%);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
   box-shadow:
     inset 0 1px 0 rgba(var(--bloom-morandi), 0.14),
     var(--bloom-shadow);
@@ -211,58 +210,25 @@ export const SWITCHER_CSS = `
  * 同一个元素第二次显示时，animation 已经处于结束态，浏览器不会重播，
  * 表现就是「第一次打开有动画，后面几次都是硬弹出来」。 */
 .dsh-bloom-menu { transform-origin: top right; }
-/* 面板入场动画：12px 弹性位移与微缩放回弹 */
+/* A single short entrance keeps every option immediately available. */
 @keyframes bloom-menu-in {
-  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  from { opacity: 0; transform: translateY(-4px) scale(0.99); }
   to { opacity: 1; transform: none; }
 }
 .dsh-bloom-menu.is-entering {
-  animation: bloom-menu-in 320ms var(--bloom-ease-back, cubic-bezier(0.34,1.56,0.64,1));
+  animation: bloom-menu-in 140ms var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
 }
 
-/* 逐行错峰滑入 —— whale-widget / wallpaper-engine 那种「有产品感」的关键手法：
-   不是整块一起淡入，而是条列依次落位，观感上是一次有节奏的展开而不是一次闪烁。
-   纯 CSS 实现（nth-child 给延迟），不需要 rAF、不需要 JS 量高度。
-
-   animation-fill-mode: backwards 是必须的：延迟期间元素要先停在起始态（透明），
-   否则会出现「先整块亮一下、再逐行重播」的鬼影。 */
-@keyframes bloom-row-in {
-  from { opacity: 0; transform: translateY(-7px); }
-  to { opacity: 1; transform: none; }
-}
-.dsh-bloom-menu.is-entering .dsh-bloom-option,
-.dsh-bloom-menu.is-entering .dsh-bloom-section,
-.dsh-bloom-menu.is-entering .dsh-bloom-appearance {
-  animation: bloom-row-in 240ms var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1)) backwards;
-}
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(1) { animation-delay: 30ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(2) { animation-delay: 42ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(3) { animation-delay: 54ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(4) { animation-delay: 66ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(5) { animation-delay: 78ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(6) { animation-delay: 90ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(7) { animation-delay: 102ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(8) { animation-delay: 114ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(9) { animation-delay: 126ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(10) { animation-delay: 138ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(11) { animation-delay: 150ms; }
-.dsh-bloom-menu.is-entering .dsh-bloom-option:nth-child(12) { animation-delay: 162ms; }
-/* 色块之后的区段跟着最后一档走，形成「一行一行落下来、再整体收尾」的节奏 */
-.dsh-bloom-menu.is-entering .dsh-bloom-section,
-.dsh-bloom-menu.is-entering .dsh-bloom-appearance { animation-delay: 174ms; }
-
-/* 「版本与更新」展开：同框上下滑动（对齐 whale-widget 的做法）。
- * 不用 display:none 硬切 —— 高度用 grid-template-rows 0fr→1fr 过渡，
- * 容器高度自然撑开，内部内容整块 translateY 滑入，末段带一点回弹。 */
+/* Expanded version details use one short, non-elastic transition. */
 .dsh-bloom-more-body {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transform: translateY(-4px);
   transition:
-    grid-template-rows var(--bloom-dur-slow, 280ms) var(--bloom-ease-back, cubic-bezier(0.34,1.56,0.64,1)),
+    grid-template-rows var(--bloom-dur-slow, 180ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1)),
     opacity var(--bloom-dur, 200ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1)),
-    transform var(--bloom-dur-slow, 280ms) var(--bloom-ease-back, cubic-bezier(0.34,1.56,0.64,1));
+    transform var(--bloom-dur-slow, 180ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
 }
 .dsh-bloom-more-body > * { min-height: 0; overflow: hidden; }
 .dsh-bloom-more-body[data-open="true"] {
@@ -281,7 +247,7 @@ export const SWITCHER_CSS = `
   padding: 7px 14px;
   color: var(--dsw-alias-label-secondary, #555);
 }
-.dsh-bloom-rotation__select {
+:is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select) {
   font: inherit;
   color: var(--dsw-alias-label-primary, #222);
   background: var(--dsw-alias-bg-layer-2, #fff);
@@ -292,7 +258,7 @@ export const SWITCHER_CSS = `
   width: 112px;
   box-sizing: border-box;
 }
-.dsh-bloom-rotation__select:focus-visible {
+:is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select):focus-visible {
   outline: 2px solid var(--bloom-accent, #34698c);
   outline-offset: 2px;
 }
@@ -340,84 +306,160 @@ export const SWITCHER_CSS = `
 }
 .dsh-bloom-options {
   display: grid;
-  /* 色板网格：6 列 —— 15 个配色一屏放下，面板高度从 744px 降到 ~230px。
+  /* 5 列 × 3 行：15 套配色正好排满，没有落单的一行（6 列会剩 3 个）。
+     格子从 ~43px 长到 ~58px（v0.31.0 跟着 312→340 一起放大），装得下字条与印点。
      变体名与诗句留在 aria-label / title（悬停可见）。 */
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
   /* 15 个配色一起完整展开，不给列表加内层滚动条 —— 菜单本体已有
      max-height + overflow-y: auto（见上面 slotted 规则），超出视口时
      整个菜单一起滚动，配色区不会单独被切成小窗。 */
   padding: 0 12px;
 }
 .dsh-bloom-option {
-  /* 纯色板：一个圆角色块，无文字。 */
+  /* 色块 + 名称：名字直接印在色块下方，不用 hover 也能一眼认出是哪套配色。
+     2026-12-05 owner 实看纯色块后：「现在不行」—— 15 个色块光堆着没有任何文字，
+     扫视时认不出是哪个，只能一个个 hover 看字幕。 */
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
   width: 100%;
-  aspect-ratio: 1;
   flex: none;
   box-sizing: border-box;
-  /* 按钮的 UA 默认内边距（1px 6px）会把色块挤小一圈 —— 清掉，
-     让色块正好铺满整格，格与格之间只留 gap 的 6px。 */
   padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #999);
+  font: inherit;
+  cursor: pointer;
 }
-.dsh-bloom-menu[lang="en"] .dsh-bloom-option {
-  grid-template-columns: none;
+/* 名称：跟色块一起构成「这是什么配色」的答案。选中时跟着色块一起提亮。 */
+.dsh-bloom-option__name {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
 }
-/* 色块：整格铺满，圆角方块（斜向渐变 morandi → accent）。
-   深色下换成 accentD —— 浅色用的 accentL 太深，在深底上糊掉。
-   2026-11-21（owner「颜色块也可以做得好看一点」「有点单薄」）：二段渐变改成
-   三段（莫兰迪 → 主色 → 压深主色），体积感交给 inset 高光/暗角和外投影，
-   不叠白色渐变层 —— 那层会把色块最浅的一端洗成纸白（对比度掉到 1.02:1）。 */
+.dsh-bloom-option:hover .dsh-bloom-option__name { color: var(--dsw-alias-label-secondary, #777); }
+.dsh-bloom-option[data-active="true"] .dsh-bloom-option__name {
+  color: var(--dsw-alias-label-primary, #222);
+  font-weight: 600;
+}
+/* 漆面印色 + 纸角：这一格回答「这套配色是什么颜色、装上之后在哪读字」。
+   印色铺满 —— 它是 15 套之间唯一真正拉开差距的颜色（bg 全是近中性，彩度 0.005–0.01，
+   铺满只会让 15 格长得一样）。纸角占右下 52%×46%，露出该配色的底色与文字色。
+   三层光代替三层元素：顶 1px 高光、左上打来的柔光、底边内暗边 ——
+   这是「色块」和「漆片」的区别，全部是光，不占一个 DOM 节点。 */
 .dsh-bloom-option__swatch {
   position: relative;
   width: 100%;
-  height: 100%;
-  border-radius: 9px;
-  background: linear-gradient(150deg,
-    var(--bloom-swatch-a, #aab6c4) 0%,
-    var(--bloom-swatch-b, #6b8f71) 52%,
-    color-mix(in oklch, var(--bloom-swatch-b, #6b8f71) 84%, black) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.34),
-    inset 0 -2px 5px -1px rgba(0,0,0,.26),
-    inset 0 0 0 1px rgba(0,0,0,.08),
-    0 2px 6px -2px rgba(0,0,0,.28);
-  transition: transform var(--bloom-dur-fast, 130ms) var(--bloom-ease, cubic-bezier(0.2,0.8,0.2,1));
+  height: 52px;
+  border-radius: 12px;
   overflow: hidden;
-}
-body[data-ds-dark-theme] .dsh-bloom-option__swatch {
-  background: linear-gradient(150deg,
-    var(--bloom-swatch-a, #aab6c4) 0%,
-    var(--bloom-swatch-bd, #6b8f71) 52%,
-    color-mix(in oklch, var(--bloom-swatch-bd, #6b8f71) 82%, black) 100%);
+  /* 左上 = 浅色档主色，右下 = 深色档主色，135° 对角切。
+     两半都取自 accent —— 15 套之间只有这一族颜色真正拉开差距（bg 全是近中性）。
+     拼在一起回答「这套配色在浅色和深色下分别是什么颜色」，这才是明暗双配色主题该给的信息。 */
+  background-color: var(--bloom-ink, #6b8f71);
+  background-image:
+    radial-gradient(124% 132% at 16% 0%, color-mix(in oklch, var(--bloom-ink, #6b8f71) 72%, white) 0%, transparent 58%),
+    linear-gradient(135deg, transparent 0 50%, var(--bloom-ink-d, #6b8f71) 50% 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.16),
-    inset 0 -2px 5px -1px rgba(0,0,0,.42),
-    inset 0 0 0 1px rgba(255,255,255,.10),
-    0 2px 6px -2px rgba(0,0,0,.45);
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink, #6b8f71) 58%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 74%, black);
+  transition:
+    transform var(--bloom-dur, 200ms) var(--bloom-ease-spring, cubic-bezier(0.22, 1.08, 0.36, 1)),
+    box-shadow var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
-/* 色块上的国风单字（黛/朱/桃/天…）—— owner 2026-11-21「是不是可以有一两个字，
-   比如国风的字，用两个字代表颜色」。压在色块正中，白色 + 轻微投影，
-   深浅两套色块上都读得出。 */
-.dsh-bloom-option__glyph {
+/* 深色宿主上**主色必须是深色档**：accentL（亮度 50–55%）压在深面板上只有 2.7–2.9:1，
+   过不了 1.4.11。所以深色下铺底的一半换成 accentD，对角那一半换成 accentL ——
+   两半还是同一对颜色，只是谁当底跟着面板走。 */
+body[data-ds-dark-theme] .dsh-bloom-option__swatch {
+  background-color: var(--bloom-ink-d, #6b8f71);
+  background-image:
+    radial-gradient(124% 132% at 16% 0%, color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 70%, white) 0%, transparent 58%),
+    linear-gradient(135deg, transparent 0 50%, var(--bloom-ink, #6b8f71) 50% 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 55%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 78%, black);
+}
+
+/* ── 借自 obsidian-prism 的两件光学效果 ──────────────────────────
+   两条都只用「padding:1px + mask-composite: exclude」把渐变裁成 1px 边框，
+   圆角天然跟着 border-radius 走，不需要额外元素。 */
+
+/* ① 鼠标跟随的棱镜光斑（.ag-prism-rim）：以指针为圆心的径向渐变打在边框上，
+   核是提亮的一小点，向外褪成该配色的印色。指针坐标由 switcher.ts 写进
+   --bloom-px / --bloom-py；没写过时落在 -99px，等于不可见。 */
+.dsh-bloom-option__swatch::before {
+  content: '';
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
-  color: rgba(255,255,255,.94);
-  text-shadow: 0 1px 2px rgba(0,0,0,.32);
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
   pointer-events: none;
-  user-select: none;
+  opacity: 0;
+  background: radial-gradient(
+    48px circle at var(--bloom-px, -99px) var(--bloom-py, -99px),
+    color-mix(in oklch, var(--bloom-ink, #6b8f71) 55%, white) 0%,
+    var(--bloom-ink, #6b8f71) 40%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 180ms var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
-.dsh-bloom-option__glyph { transition: opacity var(--bloom-dur-fast, 130ms) var(--bloom-ease, cubic-bezier(0.2,0.8,0.2,1)); }
+.dsh-bloom-option:hover .dsh-bloom-option__swatch::before { opacity: 1; }
+
+/* ② 选中态的 1px 丝绸流光（.st-chat-unified-vessel::after）：一段锥形渐变沿边缘
+   缓慢单向游走，7.5s 一圈。prism 原文写着「绝非 RGB 跑马灯」—— 慢、单向、只亮
+   一小段弧，所以是丝绸不是霓虹。--bloom-halo-angle 要靠 @property 注册才能插值，
+   不支持时渐变停在 0deg，流光退化成一道静止的弧，不影响可读性。 */
+.dsh-bloom-option__swatch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--bloom-halo-angle, 0deg),
+    transparent 0deg,
+    transparent 188deg,
+    color-mix(in oklch, var(--bloom-ink, #6b8f71) 82%, transparent) 262deg,
+    color-mix(in oklch, var(--bloom-ink, #6b8f71) 40%, transparent) 322deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 320ms var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: dsh-bloom-halo-drift 7.5s linear infinite;
+  animation-play-state: paused;
+}
+.dsh-bloom-option[data-active="true"] .dsh-bloom-option__swatch::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+/* 减动效：流光停在起始角，只留一道静止的弧 —— 选中态仍要读得出来，
+   但不该有人因为一道转圈的边框头晕。 */
+@media (prefers-reduced-motion: reduce) {
+  .dsh-bloom-option__swatch::after { animation: none; }
+  .dsh-bloom-option:hover .dsh-bloom-option__swatch { transform: none; }
+}
 /* 共用配色字幕：网格下方一行「名字 · 诗」，hover/focus 某个色块时更新。
    2026-11-21（owner「横版色块浮动上去是不是应该有这个颜色的描述」）：
    原先是色块内浮层，但 40px 格子放不下名字，文字缩成 "Tan…"；
@@ -439,61 +481,43 @@ body[data-ds-dark-theme] .dsh-bloom-option__swatch {
 .dsh-bloom-caption__name { font-weight: 600; white-space: nowrap; }
 .dsh-bloom-caption__poem { color: var(--dsw-alias-label-secondary, #777); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dsh-bloom-caption:empty { display: none; }
-.dsh-bloom-option {
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--dsw-alias-label-primary, #222);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.dsh-bloom-option:hover { background: rgba(var(--bloom-morandi), 0.14); }
-/* 悬停时色块微微浮起 —— 触觉反馈，不动布局 */
-.dsh-bloom-option:hover .dsh-bloom-option__swatch { transform: scale(1.08); }
-/* [LES-30] */
+/* 悬停：整格抬起 2px，纸角往左上探出一点 —— 弹簧曲线（prism 的 .ag-spring-ease，
+   0.22 / 1.08 / 0.36 会冲过 1 再回落，比 ease-out 有肉感）。
+   不做整格 scale：15 格的网格里缩放会让相邻格跟着抖。 */
+.dsh-bloom-option:hover .dsh-bloom-option__swatch { transform: translateY(-2px); }
+/* 键盘焦点：印色内描边，压在纸面的留白里。
+   这里只覆盖 outline-offset —— 全局 :focus-visible 的 outline 颜色带 !important
+   （见 component.ts），颜色得走 --dsw-focus-ring-color 这条通道；
+   forced-colors 下 html :focus-visible 的 Highlight !important 仍然赢，
+   鼠标点击则被 input-modality=pointer 那条压成透明。 */
 .dsh-bloom-option:focus-visible {
-  --dsw-focus-ring-color: color-mix(in oklch, var(--bloom-accent, #34698c) 62%, transparent);
-  outline: 2px solid var(--dsw-focus-ring-color);
-  outline-offset: -2px;
-  background: rgba(var(--bloom-morandi), 0.14);
+  --dsw-focus-ring-color: var(--bloom-ink, #6b8f71);
+  outline-offset: -4px;
 }
-/* 选中态：色块外一圈柔的内描边 + 抬升。当前变体的名字已经在面板头部
-   显示，这里只需要「这一格被选中」的边界感。 */
-.dsh-bloom-option[data-active="true"] {
-  background: rgba(var(--bloom-morandi), 0.12);
+body[data-ds-dark-theme] .dsh-bloom-option:focus-visible {
+  --dsw-focus-ring-color: var(--bloom-ink-d, #6b8f71);
 }
+/* 选中态：双环 —— 2px 面板色缝 + 2px 印色环。
+   为什么不用右下角 ✓ 徽点：右下角已经站着印点（发送键），徽点压上去必然重叠。
+   macOS / Figma / Linear 的色板也都是 ring-only。缝用面板色（--dsw-alias-bg-layer-1），
+   环用该配色自己的印色 —— 「哪一格被选中」和「选中的是什么颜色」一眼都读得出。 */
 .dsh-bloom-option[data-active="true"] .dsh-bloom-option__swatch {
   box-shadow:
-    inset 0 0 0 1.5px color-mix(in oklch, var(--bloom-accent, #34698c) 70%, transparent),
-    0 0 0 2px color-mix(in oklch, var(--bloom-accent, #34698c) 22%, transparent),
-    0 2px 6px -2px rgba(0,0,0,.28);
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink, #6b8f71) 58%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 74%, black),
+    0 0 0 2px var(--dsw-alias-bg-layer-1, #fff),
+    0 0 0 4px var(--bloom-ink, #6b8f71);
 }
-.dsh-bloom-option[data-active="true"]:focus-visible {
-  --dsw-focus-ring-color: color-mix(in oklch, var(--bloom-accent, #34698c) 78%, transparent);
-  box-shadow: none;
+body[data-ds-dark-theme] .dsh-bloom-option[data-active="true"] .dsh-bloom-option__swatch {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 55%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 78%, black),
+    0 0 0 2px var(--dsw-alias-bg-layer-1, #1c1c1e),
+    0 0 0 4px var(--bloom-ink-d, #6b8f71);
 }
-/* 选中勾：色块右下角的小圆点（不用 ✓ 文字，字形在不同字号下不稳定） */
-.dsh-bloom-check {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--bloom-accent, #34698c);
-  color: #fff;
-  font-size: 8px;
-  line-height: 13px;
-  text-align: center;
-  opacity: 0;
-  transform: scale(.6);
-  transition: opacity var(--bloom-dur-fast, 130ms) var(--bloom-ease, cubic-bezier(0.2,0.8,0.2,1)), transform var(--bloom-dur-fast, 130ms) var(--bloom-ease, cubic-bezier(0.2,0.8,0.2,1));
-  box-shadow: 0 1px 3px -1px rgba(0,0,0,.4);
-}
-.dsh-bloom-option[data-active="true"] .dsh-bloom-check { opacity: 1; transform: scale(1); }
-/* 「新」标记：本版新上的配色 —— 色块右上角一个小圆点（文字太重，不占地方） */
+/* 「新」标记：本版新上的配色 —— 纸面右上角一个小圆点（文字太重，不占地方） */
 .dsh-bloom-option__new {
   position: absolute;
   top: 4px;
@@ -504,14 +528,6 @@ body[data-ds-dark-theme] .dsh-bloom-option__swatch {
   background: var(--bloom-accent, #6b8f71);
   box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 70%, transparent);
 }
-.dsh-bloom-check {
-  width: 12px;
-  text-align: center;
-  opacity: 0;
-  color: var(--dsw-alias-brand-primary, #4a90e2);
-  font-weight: 700;
-}
-.dsh-bloom-option[data-active="true"] .dsh-bloom-check { opacity: 1; }
 
 /* v0.5.0：氛围区（壁纸 / 玻璃 toggle / 主题包控件）已移除，菜单只保留变体列表。 */
 
@@ -678,12 +694,14 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
+  /* 宽度自适应（#155）：图标旁要放文字，原来固定 30px 放不下。
+     min-width 保住纯图标时的点击区，padding 给文字留呼吸。 */
+  gap: 5px;
   height: 28px;
   min-width: 30px;
   border: 0;
   border-radius: 7px;
-  padding: 0;
+  padding: 0 8px;
   background: transparent;
   color: var(--dsw-alias-label-tertiary, #999);
   cursor: pointer;
@@ -704,7 +722,16 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -2px;
 }
-.dsh-bloom-icon-choice__icon { width: 15px; height: 15px; display: block; }
+.dsh-bloom-icon-choice__icon { width: 15px; height: 15px; display: block; flex: none; }
+/* 图标旁的文字（#155）：原先文字只进 title / aria-label，Electron / Win32 经常
+   不出原生 tooltip，宿主自己的提示走带 portal 的 Tooltip 组件 —— 结果就是
+   「鼠标放上去不显示文字，看图标根本看不出来是啥」。 */
+.dsh-bloom-icon-choice__label {
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  color: inherit;
+}
 @media (prefers-reduced-motion: reduce) { .dsh-bloom-icon-choice { transition: none; } }
 
 /* 氛围两行（浅色 / 深色）：每行三个图标，上下排 */
@@ -724,7 +751,7 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group[dat
 body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__body[data-meteor-group] { display: block; }
 
 /* 自动换色下拉：跟卡片右对齐 */
-.dsh-bloom-row .dsh-bloom-rotation__select {
+.dsh-bloom-row :is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select) {
   appearance: none;
   min-height: 28px;
   padding: 4px 26px 4px 10px;
@@ -739,7 +766,7 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
   font-size: 12px;
   cursor: pointer;
 }
-.dsh-bloom-row .dsh-bloom-rotation__select:focus-visible {
+.dsh-bloom-row :is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select):focus-visible {
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -1px;
 }

@@ -8,8 +8,15 @@ const CONTENT = ['div[class*="_bubble"]', 'div[class*="_dock"]:has(> [class*="_p
 const DOCK_PANES = ['[class*="_composerSeat"] [class*="_dock"] > [class*="_bar"]::before', '[class*="_composerSeat"] [class*="_dock"] > [class*="_preview"]::before']
 const SURFACES = [...PANES, ...FLOATING, ...CONTENT, ...DOCK_PANES]
 const DECOR = ['body[data-bloom-variant="aurora"]::before', 'body[data-bloom-variant="aurora"]::after', 'body[data-bloom-variant="cinnabar"]::after', '.dsh-bloom-sparkles']
+/** 同一批装饰层在「关闭玻璃」档下的选择器：body 上多带一个 data-bloom-glass="solid"。 */
+const DECOR_SOLID = DECOR.map(d =>
+  d.startsWith('body[')
+    ? d.replace(/^(body\[data-bloom-variant="[a-z]+"\])/, '$1[data-bloom-glass="solid"]')
+    : `body[data-bloom-glass="solid"] ${d}`
+)
 const ROOT = 'html body[data-bloom-variant]'
 const ROOT_ALL = ROOT + ':is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme]))'
+const ROOT_SOLID = ROOT + '[data-bloom-glass="solid"]:is([data-ds-dark-theme],:not([data-ds-dark-theme]))'
 const LIGHT = ':not([data-ds-dark-theme])'
 const DARK = '[data-ds-dark-theme]'
 
@@ -20,13 +27,13 @@ function grain(dark: boolean): string {
 
 function diffuseSurfaces(s: string, matte: boolean, dark: boolean): string {
   const layer = String.raw`var(--dsw-alias-bg-layer-1, ${dark ? '#17202b' : '#fff'})`
-  const blur = matte ? 'blur(12px) saturate(1.02)' : 'blur(24px) saturate(1.15)'
+  const blur = matte ? 'blur(8px) saturate(1.02)' : 'blur(24px) saturate(1.15)'
   const tint = matte ? '38%' : '58%'
   const edge = matte
     ? 'inset 0 1px 0 color-mix(in oklch, var(--dsw-alias-label-primary, #222) 7%, transparent), 0 4px 14px -10px rgba(0,0,0,.18)'
     : `inset 0 1px 0 rgba(255,255,255,${dark ? '.16' : '.62'}), 0 8px 24px -18px rgba(0,0,0,.2)`
   return `
-${s} { --bloom-glass-blur: ${matte ? '12px' : '24px'}; }
+${s} { --bloom-glass-blur: ${matte ? '8px' : '24px'}; }
 ${scope(s, SHELLS)} {
   position: relative;
   background: transparent;
@@ -81,7 +88,8 @@ ${s} div[class*="_composer"] div[class*="_card"]:has(:focus-visible) {
 `
 }
 
-// Solid is an accessibility fallback, never a user-selectable material.
+// Solid is both an accessibility fallback and a user-selectable performance tier (#146 / #158):
+// it drops every backdrop-filter, the fog/ambience layers and the animated decorations.
 const solidSurfaces = (s: string) => `
 ${scope(s, [...SURFACES, ...SHELLS])} {
   backdrop-filter: none !important;
@@ -114,6 +122,15 @@ ${liquidSurfaces(ROOT + ':not([data-bloom-glass])' + DARK, true)}
 @media (prefers-reduced-transparency: reduce) {
 ${solidSurfaces(ROOT + ':not([data-bloom-glass]):is([data-ds-dark-theme],:not([data-ds-dark-theme]))')}
 }
+/* 用户显式选「关闭玻璃」：不受系统偏好影响，装饰层与雾/氛围一并关掉。 */
+${solidSurfaces(ROOT_SOLID)}
+${ROOT_SOLID} {
+  --bloom-ambience: none;
+  --bloom-fog-glaze: none;
+  --bloom-fog-mask: none;
+  background-image: none !important;
+}
+html ${DECOR_SOLID.join(',\n  html ')} { display: none !important; }
 @media (prefers-contrast: more), (forced-colors: active) {
 ${solidSurfaces(ROOT_ALL)}
   ${ROOT_ALL} {
@@ -131,7 +148,6 @@ ${solidSurfaces(ROOT_ALL)}
   html body[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::after { display: none !important; }
   .dsh-bloom-option[data-active="true"],
   .dsh-bloom-appearance__btn[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .dsh-bloom-check { color: Highlight; }
   .dsh-bloom-telemetry__box-ui { forced-color-adjust: none; background: Canvas; border: 1px solid ButtonText; }
   .dsh-bloom-telemetry__box-ui::after { forced-color-adjust: none; background: ButtonText; }
   .dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui { background: Highlight; border-color: Highlight; }
@@ -144,7 +160,7 @@ html[data-input-modality="pointer"] body :focus-visible:not(:read-write) {
 }
 @media (pointer: coarse) {
   .dsh-bloom-option, .dsh-bloom-appearance__btn, .dsh-bloom-dsh-btn,
-  .dsh-bloom-foot__link, .dsh-bloom-rotation__select { min-height: 44px; }
+  .dsh-bloom-foot__link, .dsh-bloom-rotation__select, .dsh-bloom-palette__select { min-height: 44px; }
 }
 body[data-bloom-variant] {
   accent-color: var(--bloom-accent);

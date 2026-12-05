@@ -8,7 +8,18 @@ const { outputFiles } = await build({
   stdin: {
     contents: `import './test/slot-fixture.mjs'; import './src/client.ts';
       import { buildDetailEl } from './src/detail.ts';
-      window.fixture = { buildDetailEl };
+      import { createBloomSettings } from './src/settings.ts';
+      import { applyVariant } from './src/switcher.ts';
+      import * as React from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { flushSync } from 'react-dom';
+      window.fixture = { buildDetailEl, applyVariant, mountSettings() {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const root = createRoot(host);
+        flushSync(() => root.render(React.createElement(createBloomSettings(React))));
+        window.unmountSettings = () => { flushSync(() => root.unmount()); host.remove(); };
+      } };
       const services = { slots: window.fixtureSlots };
       const pending = [];
       window.__events = window.__events ?? {};
@@ -174,6 +185,35 @@ test('Bloom settings are styled before the conversation header mounts', async (t
   assert.ok(result.iconWidth > 0 && result.iconWidth <= 24, `unexpected settings icon width: ${result.iconWidth}`)
 })
 
+test('settings can change every palette without a conversation header and follow later palette changes', async (t) => {
+  const page = await setupPage(t)
+  await page.evaluate(() => {
+    const register = window.fixtureSlots.register.bind(window.fixtureSlots)
+    window.fixtureSlots.register = (options, component) => register(
+      options, options.name === 'conversation.session.header.utilities' ? () => null : component,
+    )
+    window.applyModule(window.mockLocale, window.mockTheme)
+    window.fixture.mountSettings()
+  })
+  assert.equal(await page.locator('.dsh-bloom-trigger').count(), 0, 'host blank page has no utilities anchor')
+  const choice = page.getByRole('combobox', { name: '配色', exact: true })
+  assert.equal(await choice.count(), 1, 'settings provide an independently reachable palette control')
+  const variants = await choice.locator('option').evaluateAll(options => options.map(option => option.value))
+  assert.equal(variants.length, 15)
+  for (const variant of variants) {
+    await choice.selectOption(variant)
+    await page.waitForFunction(value => document.body.dataset.bloomVariant === value, variant)
+  }
+  await page.evaluate(() => window.fixture.applyVariant('aurora'))
+  await page.waitForFunction(() => document.querySelector('.dsh-bloom-palette__select').value === 'aurora')
+  await page.evaluate(() => {
+    window.mockLocale.active = 'en'
+    window.dispatchEvent(new Event('dsh-bloom-lang-change'))
+  })
+  assert.equal(await page.getByRole('combobox', { name: 'Palette', exact: true }).inputValue(), 'aurora', 'language rebuild keeps the selected palette')
+  await page.evaluate(() => window.unmountSettings())
+})
+
 test('switcher and decorations render only through declared React Slots and survive remount', async (t) => {
   const page = await setupPage(t)
   await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
@@ -197,14 +237,14 @@ test('switcher and decorations render only through declared React Slots and surv
 
   await page.click('.dsh-bloom-trigger')
   assert.equal(await page.locator('.dsh-bloom-menu').evaluate(el => el.hidden), false, 'remounted switcher is interactive')
-  // 2026-11-21：变体列表改成纯色板网格 —— 文字（名字 + 诗句）进了 aria-label，
-  // DOM 里不再有 .dsh-bloom-option__en 节点。这里查色板本身：非零尺寸 + 渐变两端。
+  // 2026-12-05：色块回到纯色（owner 实看「像豆一样，很丑」后去掉圆印与汉字）。
+  // 这里查色板本身：非零尺寸 + 真的涂了该配色的颜色（不是 transparent / none）。
   const swatches = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-option__swatch')].map(p => {
-    const r = p.getBoundingClientRect(); return { w: r.width, h: r.height, stops: getComputedStyle(p).backgroundImage }
+    const r = p.getBoundingClientRect(); return { w: r.width, h: r.height, fill: getComputedStyle(p).backgroundColor }
   }))
   assert.ok(swatches.length > 0, 'swatch grid rendered after remount')
   assert.ok(swatches.every(p => p.w > 0 && p.h > 0), 'every swatch has a real box after remount')
-  assert.ok(swatches.every(p => /gradient/.test(p.stops)), 'every swatch paints its palette gradient after remount')
+  assert.ok(swatches.every(p => p.fill && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(p.fill)), 'every swatch paints its palette colour after remount')
   const labels = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-option')].map(o => o.getAttribute('aria-label') ?? ''))
   assert.ok(labels.every(l => l.includes('·')), 'every swatch still names its variant and poem for screen readers')
   await page.mouse.click(5, 700)
@@ -341,6 +381,20 @@ const activeInfo = page => page.evaluate(() => {
     menuHidden: document.querySelector('.dsh-bloom-menu').hidden }
 })
 
+test('keyboard activation of the close button restores focus to the trigger', async (t) => {
+  const page = await setupPage(t)
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  await page.focus('.dsh-bloom-trigger')
+  await page.keyboard.press('Enter')
+  await page.focus('.dsh-bloom-close')
+  await page.keyboard.press('Enter')
+  const closed = await activeInfo(page)
+  assert.ok(closed.menuHidden, 'close button hides the palette')
+  assert.ok(closed.isTrigger, 'keyboard focus returns to the visible trigger')
+  await page.keyboard.press('Enter')
+  assert.equal((await activeInfo(page)).menuHidden, false, 'Enter can reopen from the restored focus')
+})
+
 test('keyboard alone reaches and operates glass and rotation controls; Tab closes only at the boundary', async (t) => {
   const page = await setupPage(t)
   await page.setViewportSize({ width: 1000, height: 900 })
@@ -366,7 +420,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   const last = visited.at(-1)
   assert.ok(last.isTrigger && last.menuHidden, `Tab past the last stop closes and returns focus to the trigger (${JSON.stringify(last)})`)
   const glassStops = visited.filter(v => v.glass).map(v => v.glass)
-  assert.deepEqual(glassStops, ['frosted', 'matte', 'liquid'], `all glass choices are Tab stops (${JSON.stringify(visited.map(v => v.label))})`)
+  assert.deepEqual(glassStops, ['frosted', 'matte', 'liquid', 'off'], `all glass choices are Tab stops (${JSON.stringify(visited.map(v => v.label))})`)
   assert.ok(visited.some(v => v.select), 'rotation select is a Tab stop')
   // Opening focuses the active palette row; controls before it in DOM order (the close button) are
   // reached with Shift+Tab. Together the two walks must cover every visible focusable control once.
@@ -534,9 +588,10 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     darkBackground: document.body.dataset.bloomAmbienceDark,
   }))
   await open()
-  // 质感三选一：2026-11-21 设置页改版后文字进了 aria-label，按标签断言。
+  // 质感四选一：2026-11-21 设置页改版后文字进了 aria-label，按标签断言。
+  // 2026-12-05 新增「关闭玻璃」性能档（#146/#158）。
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-glass]').evaluateAll(
-    els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃'])
+    els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃', '关闭玻璃'])
   await menu.locator('[data-mode="light"]').click()
   await page.locator('.dsh-bloom-detail [data-glass="matte"]').click()
   await page.locator('.dsh-bloom-detail [data-scheme="light"] [data-preset="wash"]').click()

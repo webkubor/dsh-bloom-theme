@@ -72,6 +72,9 @@ for (const dark of [false, true]) {
       }))
       materialStyles[material] = states
       assert.equal(new Set(states.map(s => s.variable)).size, 1, material)
+      assert.equal(new Set(states.map(s => s.fill)).size, 3, `${material}: navigation, header and input have distinct planes`)
+      assert.equal(states[2].fill, states[3].fill, `${material}: composer card and dock share the input plane`)
+      assert.notEqual(states[0].paneShadow, states[2].paneShadow, `${material}: input has more depth than navigation`)
       for (const s of states) {
         if (material === 'matte') assert.match(s.image, /data:image\/svg\+xml/, `${s.selector} grain`)
         else if (material === 'liquid') {

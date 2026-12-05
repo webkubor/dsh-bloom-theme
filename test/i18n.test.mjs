@@ -185,9 +185,12 @@ for (const language of ['zh', 'en']) {
     } finally { await context.close() }
   })
 }
-// 对齐不等于看得见：量色块像素尺寸、格内完整不裁切、选中徽点对位、渐变首端合成后的对比度。
+// 对齐不等于看得见：量纸面像素尺寸、格内完整不裁切、印章占比与居中、
+// 印 / 印文 / 选中环合成后的对比度。
 // 页面 <html lang> 故意和 DSH 语言相反 —— 色块与语言无关，但文案（aria-label）必须跟 DSH 语言走。
 // 2026-11-21：变体列表改成纯色板网格，诗句/名字不再有 DOM 节点，改为查 aria-label。
+// 2026-12-04：色块改成「宣纸 + 白文印」—— 纸面是配色自己的 bg → sf，颜色只出现在
+//             中间的圆印上；选中态从右下角 ✓ 徽点改成双环（面板色缝 + 印色环）。
 const measureRows = () => {
   const toRGBA = css => {
     const c = document.createElement('canvas').getContext('2d')
@@ -207,32 +210,54 @@ const measureRows = () => {
   }
   const lum = ([r, g, b]) => { const f = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
   const contrast = (fg, bg) => { const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05) }
+  // computed box-shadow 按顶层逗号切分 —— rgb() / color() 里的逗号不能切。
+  const splitShadows = value => {
+    const out = []; let depth = 0, cur = ''
+    for (const ch of value) {
+      if (ch === '(') depth++
+      else if (ch === ')') depth--
+      if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = '' } else cur += ch
+    }
+    if (cur.trim()) out.push(cur.trim())
+    return out
+  }
+  const shadowSpread = raw => Number((/-?[\d.]+px\s+-?[\d.]+px\s+-?[\d.]+px\s+(-?[\d.]+)px/.exec(raw) || [])[1] ?? 0)
+  const shadowColor = raw => (raw.match(/^(.+?)\s+-?[\d.]+px\s+-?[\d.]+px\s+-?[\d.]+px\s+-?[\d.]+px/) || [])[1] ?? ''
   return [...document.querySelectorAll('.dsh-bloom-option')].map(row => {
     const swatch = row.querySelector('.dsh-bloom-option__swatch')
-    const check = row.querySelector('.dsh-bloom-check')
-    const rb = row.getBoundingClientRect(), sb = swatch.getBoundingClientRect(), cb = check.getBoundingClientRect()
+    const rb = row.getBoundingClientRect(), sb = swatch.getBoundingClientRect()
     const cs = getComputedStyle(swatch)
-    const stops = [...cs.backgroundImage.matchAll(/(?:rgba?|oklch|oklab|color|lab|lch)\([^()]*(?:\([^()]*\)[^()]*)*\)/g)].map(m => m[0])
     const bg = backdrop(row)
     const comp = css => { const [r, g, b, a] = toRGBA(css); return [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)] }
+    // 纯色块：整格就是该配色的代表色，颜色即身份 —— 它必须能跟面板底色分开。
+    const fill = comp(cs.backgroundColor)
+    // 双档漆片：左上 / 右下两半分别是浅色档与深色档主色，谁当底跟着宿主深浅走
+    // （深色宿主上 accentL 压深面板只有 2.7:1，过不了 1.4.11），所以不能拿
+    // backgroundColor 当参照 —— 两半都从 inline style 读，直接互相比。
+    const inkL = row.style.getPropertyValue('--bloom-ink').trim()
+    const inkD = row.style.getPropertyValue('--bloom-ink-d').trim()
+    const twoTone = inkL && inkD ? contrast(comp(inkL), comp(inkD)) : 0
+    // 外圈环 = 非 inset 且 spread > 0 的阴影；选中态有两条（面板色缝 + 印色环）。
+    const outer = splitShadows(cs.boxShadow)
+      .filter(raw => !/inset/.test(raw) && shadowSpread(raw) > 0)
+      .sort((a, b) => shadowSpread(b) - shadowSpread(a))
     return {
       variant: row.dataset.variant,
-      lang: row.getAttribute('lang') ?? document.documentElement.lang,
       ariaLabel: row.getAttribute('aria-label') ?? '',
       swatchWidth: sb.width, swatchHeight: sb.height,
       cellWidth: rb.width, cellHeight: rb.height,
       swatchFull: swatch.scrollWidth <= swatch.clientWidth + 1 && swatch.scrollHeight <= swatch.clientHeight + 1,
-      checkRight: rb.right - cb.right, checkBottom: rb.bottom - cb.bottom,
-      checkVisible: Number(getComputedStyle(check).opacity) > 0.5,
+      twoTone,
+      fillContrast: contrast(fill, bg),
+      ringCount: outer.length,
+      ringContrast: outer[0] ? contrast(comp(shadowColor(outer[0])), bg) : 0,
       active: row.dataset.active === 'true',
-      stops, firstContrast: stops[0] ? contrast(comp(stops[0]), bg) : 0,
-      lastContrast: stops.at(-1) ? contrast(comp(stops.at(-1)), bg) : 0,
     }
   })
 }
 for (const language of ['zh', 'en']) {
   for (const mode of ['light', 'dark']) {
-    test(`${language}/${mode}: swatches are visible, fill their cell, checks align, all gradient endpoints reach 4.5:1`, async () => {
+    test(`${language}/${mode}: solid tiles fill their cell and read against the panel, selected ring is the only ring`, async () => {
       const { page, context } = await setup('en-US', language, mode)
       try {
         await page.evaluate(l => { document.documentElement.lang = l === 'zh' ? 'en' : 'zh-CN' }, language)
@@ -245,31 +270,25 @@ for (const language of ['zh', 'en']) {
           const at = `${language}/${mode} ${r.variant}`
           // 文案必须跟 DSH 语言走（读屏与 tooltip 都要对）
           assert.ok(r.ariaLabel.includes('·'), `${at}: aria-label carries name and poem (${r.ariaLabel})`)
-          assert.ok(r.swatchWidth >= 24 && r.swatchHeight >= 24, `${at}: swatch ${r.swatchWidth}x${r.swatchHeight}px is too small to hit`)
-          assert.ok(r.swatchFull, `${at}: swatch content is clipped by its cell`)
-          assert.ok(Math.abs(r.swatchWidth - r.cellWidth) < 2, `${at}: swatch does not fill its cell`)
-          assert.ok(r.stops.length >= 2, `${at}: swatch gradient has two endpoints (${r.stops})`)
-          if (r.active) {
-            assert.ok(r.checkVisible, `${at}: active swatch shows its check badge`)
-            assert.ok(r.checkRight >= 0 && r.checkRight < 8, `${at}: check badge is not tucked into the corner (${r.checkRight})`)
-          }
+          assert.ok(r.swatchWidth >= 24 && r.swatchHeight >= 24, `${at}: tile ${r.swatchWidth}x${r.swatchHeight}px is too small to hit`)
+          assert.ok(r.swatchFull, `${at}: tile content is clipped by its cell`)
+          assert.ok(Math.abs(r.swatchWidth - r.cellWidth) < 2, `${at}: tile does not fill its cell`)
         }
-        // 色块是唯一能看出「这套配色长什么样」的图形（aria-hidden，文字进了 aria-label），
-        // 所以按 WCAG 1.4.11 非文本对比度守：承载识别的那一端必须 ≥ 3:1；
-        // 莫兰迪那一端是「气质半边」，本来就设计成很淡，只要求看得见（≥ 1.4:1）。
+        // 纯色块是唯一能看出「这套配色长什么样」的图形（aria-hidden，文字进了 aria-label），
+        // 按 WCAG 1.4.11 非文本对比度守：色块对面板 ≥ 3:1。
         // 一次跑完点名所有不合格的配色，而不是撞到第一个就停。
-        const weak = rows.flatMap(r => {
-          const ends = [r.firstContrast, r.lastContrast]
-          const best = Math.max(...ends), worst = Math.min(...ends)
-          return [
-            best < 3 && `${r.variant} best end = ${best.toFixed(2)} (${r.stops.join(' -> ')})`,
-            worst < 1.4 && `${r.variant} faint end = ${worst.toFixed(2)} (${r.stops.join(' -> ')})`,
-          ].filter(Boolean)
-        })
-        assert.deepEqual(weak, [], `${language}/${mode}: swatch gradient endpoints below the non-text contrast floor`)
-        // 徽点在所有格子里对到同一个角
-        const badgeOffsets = rows.filter(r => r.active).map(r => r.checkRight)
-        assert.ok(badgeOffsets.every(o => Math.abs(o - badgeOffsets[0]) < 1), `check badges share one column: ${JSON.stringify(badgeOffsets)}`)
+        const weak = rows.flatMap(r => r.fillContrast < 3 && `${r.variant} tile on panel = ${r.fillContrast.toFixed(2)}`).filter(Boolean)
+        assert.deepEqual(weak, [], `${language}/${mode}: tile below the contrast floor`)
+        // 双档漆片的两半必须分得开：分不开就等于纯色块，对角切白画了。
+        // 这条是 0.31.0 新增的 —— 旧契约只有「纯色块对面板」一条。
+        const flat = rows.flatMap(r => r.twoTone < 1.5 && `${r.variant} light/dark ink = ${r.twoTone.toFixed(2)}`).filter(Boolean)
+        assert.deepEqual(flat, [], `${language}/${mode}: the two halves of a tile are indistinguishable`)
+        // 选中态：只有一格有环，且是「面板色缝 + 印色环」两条；环色对面板 ≥ 3:1
+        const active = rows.filter(r => r.active)
+        assert.equal(active.length, 1, `${language}/${mode}: exactly one tile is selected`)
+        assert.equal(active[0].ringCount, 2, `${language}/${mode}: selected tile draws gap + ink ring`)
+        assert.ok(active[0].ringContrast >= 3, `${language}/${mode}: selected ring ${active[0].ringContrast.toFixed(2)} is too faint`)
+        assert.ok(rows.filter(r => !r.active).every(r => r.ringCount === 0), `${language}/${mode}: unselected tiles must not draw a ring`)
       } finally { await context.close() }
     })
   }

@@ -12,6 +12,19 @@
  * DSH 改版导致失配时，效果只会「退回纯色」——不会错位或不可用，属安全降级。
  */
 export const COMPONENT_CSS = `
+/* 丝绸流光的转角变量（输入框边缘与配色卡选中态共用）。
+   必须注册成 <angle> 才能在 keyframes 里插值 —— 未注册的自定义属性只会整值跳变，
+   动画就成了每秒一次的硬切。不支持 @property 的内核上渐变停在 initial-value，
+   流光退化成一道静止的弧，不影响可读性。 */
+@property --bloom-halo-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes dsh-bloom-halo-drift {
+  from { --bloom-halo-angle: 0deg; }
+  to { --bloom-halo-angle: 360deg; }
+}
 /* [LES-10][LES-30] */
 body[data-bloom-variant] { --dsw-focus-ring-color: var(--bloom-accent); background-color: var(--dsw-alias-bg-base) !important; }
 
@@ -238,56 +251,58 @@ div[class*="_card"]:has(pre):hover {
 }
 
 
-/* ── 输入时的呼吸光（打字中）─────────────────────────────────
+/* ── 输入框的 1px 丝绸流光（聚焦 / 打字）──────────────────────
    2026-11-04 owner：输入过程中要有一个渐变光效。
-   实现：卡片伪元素上一层 accent 渐变；body[data-bloom-typing="true"] 时
-   开启一道横向扫过的光带（background-position 从 120% 扫到 -20%），
-   颜色用 color-mix 跟 --bloom-typing 联动，所以「渐变」既是位置渐变也是浓度渐变。
-   reduced-motion 下光带停在中点，不做位移动画。 */
+   2026-12-05 重做（借自 obsidian-prism 的 .st-chat-unified-vessel::after）：
+   原来是**整块**渐变在卡片上横向扫过。浅色档当场被 owner 判为「脏色块」，
+   于是又补了一条 [LES-21] 浅色专用规则 —— 两条规则、两个 keyframes，
+   维护成本换来的却是一个不够好的效果。
+
+   prism 的做法是只画 1px 边缘：padding:1px + mask-composite: exclude 把
+   conic-gradient 裁成一道边框，圆角天然跟着 border-radius 走。
+   「空气级 1px 丝绸微流光，仅聚焦时沿外沿淡入并缓慢单向游走，绝非 RGB 跑马灯」
+   —— 慢（7.5s/圈）、单向、只亮一小段弧，所以是丝绸不是霓虹。
+   深浅两档共用同一条规则，不再需要 [LES-21] 那个浅色分支。 */
 div[class*="_composer"] div[class*="_card"]::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit;
-  pointer-events: none; opacity: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    color-mix(in oklch, var(--bloom-accent, #6b8f71) 34%, transparent) 42%,
-    color-mix(in oklch, var(--bloom-accent, #6b8f71) 16%, transparent) 58%,
-    transparent 100%
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--bloom-halo-angle, 0deg),
+    transparent 0deg,
+    transparent 196deg,
+    color-mix(in oklch, var(--bloom-accent, #6b8f71) 78%, transparent) 266deg,
+    color-mix(in oklch, var(--bloom-accent, #6b8f71) 36%, transparent) 324deg,
+    transparent 360deg
   );
-  background-size: 260% 100%;
-  background-position: 120% 0;
-  transition: opacity .35s ease;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 360ms var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: dsh-bloom-halo-drift 7.5s linear infinite;
+  animation-play-state: paused;
 }
+/* 聚焦：淡入并开始游走。这是「你在跟它说话」的信号，不是装饰。 */
+div[class*="_composer"] div[class*="_card"]:focus-within::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+/* 打字：同一道弧提速到 2.4s 并整体提亮 —— 保留「打字有反应」的语义，
+   但反馈落在边缘，不占输入区的可读面积。 */
 body[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::after {
   opacity: 1;
-  animation: dsh-bloom-typing-sweep 1.9s var(--bloom-ease, ease) infinite;
+  animation-duration: 2.4s;
+  animation-play-state: running;
+  filter: brightness(1.18) saturate(1.1);
 }
-@keyframes dsh-bloom-typing-sweep {
-  0%   { background-position: 120% 0; }
-  55%  { background-position: -20% 0; }
-  100% { background-position: -20% 0; }
-}
-/* [LES-21] 浅色打字光：左上角呼吸光晕，不做横向扫光（扫光带是深色的流星，浅色上是脏色块） */
-body[data-bloom-variant]:not([data-ds-dark-theme]) div[class*="_composer"] div[class*="_card"]::after {
-  background: radial-gradient(130% 150% at 16% 0%,
-    color-mix(in oklch, var(--bloom-accent, #6b8f71) 9%, transparent) 0%,
-    color-mix(in oklch, var(--bloom-accent, #6b8f71) 4%, transparent) 36%,
-    transparent 70%);
-  background-size: 100% 100%;
-  animation: none;
-}
-body[data-bloom-variant]:not([data-ds-dark-theme])[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::after {
-  animation: dsh-bloom-typing-breath 2.8s var(--bloom-ease, ease) infinite;
-}
-@keyframes dsh-bloom-typing-breath {
-  0%, 100% { opacity: .5; }
-  50%      { opacity: 1; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  body[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::after {
-    animation: none; background-position: 50% 0;
-  }
+  div[class*="_composer"] div[class*="_card"]::after { animation: none; }
 }
 
 /* 输入卡片：整个界面的视觉主角，给足纸感。
@@ -688,6 +703,14 @@ ol[data-bloom-think-body] {
 body {
   --bloom-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --bloom-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 弹簧：会冲过 1 再回落（1.08 的那一下）。只给「抬起 / 探出」这类有质量感的位移用，
+     淡入淡出仍走 ease-out —— 透明度上回弹会闪一下。
+     曲线取自 obsidian-prism 的 --ag-spring-sidebar-ease。 */
+  --bloom-ease-spring: cubic-bezier(0.22, 1.08, 0.36, 1);
+  /* 鼠标跟随光斑的指针坐标（相对色块左上角）。由 switcher.ts 的 pointermove 写入；
+     没写过时落在屏幕外，等于不可见 —— 这样初始态不需要额外的 opacity 兜底。 */
+  --bloom-px: -99px;
+  --bloom-py: -99px;
   /* Keep the legacy token name; expanded content now settles without overshoot. */
   --bloom-ease-back: var(--bloom-ease-out);
   --bloom-dur-fast: 120ms;

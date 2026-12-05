@@ -178,8 +178,10 @@ export const SWITCHER_CSS = `
      label 28 + 版本号 63 + 状态 chip 62 + 两个按钮 92 + 5×gap 30 = 275，
      加左右 padding 28 ≈ 303 —— 236px 时 flex 把没有 nowrap 的状态 chip
      压到 min-content（1 字宽），「版本未知」被折成竖排字（owner 2026-09-14
-     实拍反馈「下面怎么就变窄了」）。宽度按最宽内容实算留出余量。 */
-  min-width: 312px;
+     实拍反馈「下面怎么就变窄了」）。宽度按最宽内容实算留出余量。
+     v0.31.0: 312 → 340。色块从 40px 长到 52px 后要装下「字条 + 印点」，
+     格子太窄字条会顶到印点上；340px 时每格约 58px，留出右侧 8px 的印点位。 */
+  min-width: 340px;
   padding: 0 0 6px;
   border-radius: 12px;
   border: 1px solid var(--bloom-hairline, rgba(0,0,0,0.08));
@@ -305,7 +307,7 @@ export const SWITCHER_CSS = `
 .dsh-bloom-options {
   display: grid;
   /* 5 列 × 3 行：15 套配色正好排满，没有落单的一行（6 列会剩 3 个）。
-     格子从 ~43px 长到 ~51px，印文跟着放大一档。
+     格子从 ~43px 长到 ~58px（v0.31.0 跟着 312→340 一起放大），装得下字条与印点。
      变体名与诗句留在 aria-label / title（悬停可见）。 */
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
@@ -349,24 +351,114 @@ export const SWITCHER_CSS = `
   color: var(--dsw-alias-label-primary, #222);
   font-weight: 600;
 }
-/* 纸：这一格回答「这套配色铺开是什么样子」——用配色自己的 bg → sf
-   （面板底色 → 第一层面色），不是装饰性渐变。15 套的纸都是近中性，
-   所以 15 格并排是安静的；颜色只出现在中间那枚印上。
-   纸边是一圈同色系的极淡描边：浅纸压在浅面板上（对比度 ~1.02:1）时仍要有边界。 */
+/* 漆面印色 + 纸角：这一格回答「这套配色是什么颜色、装上之后在哪读字」。
+   印色铺满 —— 它是 15 套之间唯一真正拉开差距的颜色（bg 全是近中性，彩度 0.005–0.01，
+   铺满只会让 15 格长得一样）。纸角占右下 52%×46%，露出该配色的底色与文字色。
+   三层光代替三层元素：顶 1px 高光、左上打来的柔光、底边内暗边 ——
+   这是「色块」和「漆片」的区别，全部是光，不占一个 DOM 节点。 */
 .dsh-bloom-option__swatch {
   position: relative;
   width: 100%;
-  height: 40px;
-  border-radius: 10px;
-  /* 纯色：这一格就是该配色的代表色本身。没有纸面、没有印章、没有汉字 ——
-     颜色即身份，一眼看色块就知道是什么配色。 */
-  background: var(--bloom-ink, #6b8f71);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 30%, transparent);
-  transition: box-shadow var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  /* 左上 = 浅色档主色，右下 = 深色档主色，135° 对角切。
+     两半都取自 accent —— 15 套之间只有这一族颜色真正拉开差距（bg 全是近中性）。
+     拼在一起回答「这套配色在浅色和深色下分别是什么颜色」，这才是明暗双配色主题该给的信息。 */
+  background-color: var(--bloom-ink, #6b8f71);
+  background-image:
+    radial-gradient(124% 132% at 16% 0%, color-mix(in oklch, var(--bloom-ink, #6b8f71) 72%, white) 0%, transparent 58%),
+    linear-gradient(135deg, transparent 0 50%, var(--bloom-ink-d, #6b8f71) 50% 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink, #6b8f71) 58%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 74%, black);
+  transition:
+    transform var(--bloom-dur, 200ms) var(--bloom-ease-spring, cubic-bezier(0.22, 1.08, 0.36, 1)),
+    box-shadow var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
+/* 深色宿主上**主色必须是深色档**：accentL（亮度 50–55%）压在深面板上只有 2.7–2.9:1，
+   过不了 1.4.11。所以深色下铺底的一半换成 accentD，对角那一半换成 accentL ——
+   两半还是同一对颜色，只是谁当底跟着面板走。 */
 body[data-ds-dark-theme] .dsh-bloom-option__swatch {
-  background: var(--bloom-ink-d, #6b8f71);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 42%, transparent);
+  background-color: var(--bloom-ink-d, #6b8f71);
+  background-image:
+    radial-gradient(124% 132% at 16% 0%, color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 70%, white) 0%, transparent 58%),
+    linear-gradient(135deg, transparent 0 50%, var(--bloom-ink, #6b8f71) 50% 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 55%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 78%, black);
+}
+
+/* ── 借自 obsidian-prism 的两件光学效果 ──────────────────────────
+   两条都只用「padding:1px + mask-composite: exclude」把渐变裁成 1px 边框，
+   圆角天然跟着 border-radius 走，不需要额外元素。 */
+
+/* ① 鼠标跟随的棱镜光斑（.ag-prism-rim）：以指针为圆心的径向渐变打在边框上，
+   核是提亮的一小点，向外褪成该配色的印色。指针坐标由 switcher.ts 写进
+   --bloom-px / --bloom-py；没写过时落在 -99px，等于不可见。 */
+.dsh-bloom-option__swatch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    48px circle at var(--bloom-px, -99px) var(--bloom-py, -99px),
+    color-mix(in oklch, var(--bloom-ink, #6b8f71) 55%, white) 0%,
+    var(--bloom-ink, #6b8f71) 40%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 180ms var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.dsh-bloom-option:hover .dsh-bloom-option__swatch::before { opacity: 1; }
+
+/* ② 选中态的 1px 丝绸流光（.st-chat-unified-vessel::after）：一段锥形渐变沿边缘
+   缓慢单向游走，7.5s 一圈。prism 原文写着「绝非 RGB 跑马灯」—— 慢、单向、只亮
+   一小段弧，所以是丝绸不是霓虹。--bloom-halo-angle 要靠 @property 注册才能插值，
+   不支持时渐变停在 0deg，流光退化成一道静止的弧，不影响可读性。 */
+.dsh-bloom-option__swatch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--bloom-halo-angle, 0deg),
+    transparent 0deg,
+    transparent 188deg,
+    color-mix(in oklch, var(--bloom-ink, #6b8f71) 82%, transparent) 262deg,
+    color-mix(in oklch, var(--bloom-ink, #6b8f71) 40%, transparent) 322deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 320ms var(--bloom-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: dsh-bloom-halo-drift 7.5s linear infinite;
+  animation-play-state: paused;
+}
+.dsh-bloom-option[data-active="true"] .dsh-bloom-option__swatch::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+/* 减动效：流光停在起始角，只留一道静止的弧 —— 选中态仍要读得出来，
+   但不该有人因为一道转圈的边框头晕。 */
+@media (prefers-reduced-motion: reduce) {
+  .dsh-bloom-option__swatch::after { animation: none; }
+  .dsh-bloom-option:hover .dsh-bloom-option__swatch { transform: none; }
 }
 /* 共用配色字幕：网格下方一行「名字 · 诗」，hover/focus 某个色块时更新。
    2026-11-21（owner「横版色块浮动上去是不是应该有这个颜色的描述」）：
@@ -389,15 +481,11 @@ body[data-ds-dark-theme] .dsh-bloom-option__swatch {
 .dsh-bloom-caption__name { font-weight: 600; white-space: nowrap; }
 .dsh-bloom-caption__poem { color: var(--dsw-alias-label-secondary, #777); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dsh-bloom-caption:empty { display: none; }
-/* 悬停：整格描边加深 —— 触觉反馈，不动布局。
-   不做整格 scale：15 格的网格里缩放会让相邻格跟着抖，还会和选中环互相挤压。 */
-.dsh-bloom-option:hover .dsh-bloom-option__swatch {
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 44%, transparent);
-}
-body[data-ds-dark-theme] .dsh-bloom-option:hover .dsh-bloom-option__swatch {
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 58%, transparent);
-}
-/* 键盘焦点：印色内描边，压在纸面的留白里（印只占中间 58%，四周都是纸）。
+/* 悬停：整格抬起 2px，纸角往左上探出一点 —— 弹簧曲线（prism 的 .ag-spring-ease，
+   0.22 / 1.08 / 0.36 会冲过 1 再回落，比 ease-out 有肉感）。
+   不做整格 scale：15 格的网格里缩放会让相邻格跟着抖。 */
+.dsh-bloom-option:hover .dsh-bloom-option__swatch { transform: translateY(-2px); }
+/* 键盘焦点：印色内描边，压在纸面的留白里。
    这里只覆盖 outline-offset —— 全局 :focus-visible 的 outline 颜色带 !important
    （见 component.ts），颜色得走 --dsw-focus-ring-color 这条通道；
    forced-colors 下 html :focus-visible 的 Highlight !important 仍然赢，
@@ -410,20 +498,22 @@ body[data-ds-dark-theme] .dsh-bloom-option:focus-visible {
   --dsw-focus-ring-color: var(--bloom-ink-d, #6b8f71);
 }
 /* 选中态：双环 —— 2px 面板色缝 + 2px 印色环。
-   为什么不用右下角 ✓ 徽点：圆印直径占格宽 58%，徽点（13px）在几何上必然
-   和它重叠（圆心距 < 半径和），压上去就是一团；macOS / Figma / Linear 的
-   色板也都是 ring-only。缝用面板色（--dsw-alias-bg-layer-1），环用该配色
-   自己的印色 —— 「哪一格被选中」和「选中的是什么颜色」一眼都读得出。
-   当前变体的名字已经在面板头部显示，这里只需要边界感。 */
+   为什么不用右下角 ✓ 徽点：右下角已经站着印点（发送键），徽点压上去必然重叠。
+   macOS / Figma / Linear 的色板也都是 ring-only。缝用面板色（--dsw-alias-bg-layer-1），
+   环用该配色自己的印色 —— 「哪一格被选中」和「选中的是什么颜色」一眼都读得出。 */
 .dsh-bloom-option[data-active="true"] .dsh-bloom-option__swatch {
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 16%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink, #6b8f71) 58%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 74%, black),
     0 0 0 2px var(--dsw-alias-bg-layer-1, #fff),
     0 0 0 4px var(--bloom-ink, #6b8f71);
 }
 body[data-ds-dark-theme] .dsh-bloom-option[data-active="true"] .dsh-bloom-option__swatch {
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 30%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 55%, white),
+    inset 0 -12px 20px -13px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 60%, black),
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 78%, black),
     0 0 0 2px var(--dsw-alias-bg-layer-1, #1c1c1e),
     0 0 0 4px var(--bloom-ink-d, #6b8f71);
 }

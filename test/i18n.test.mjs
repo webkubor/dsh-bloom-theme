@@ -231,6 +231,12 @@ const measureRows = () => {
     const comp = css => { const [r, g, b, a] = toRGBA(css); return [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)] }
     // 纯色块：整格就是该配色的代表色，颜色即身份 —— 它必须能跟面板底色分开。
     const fill = comp(cs.backgroundColor)
+    // 双档漆片：左上 / 右下两半分别是浅色档与深色档主色，谁当底跟着宿主深浅走
+    // （深色宿主上 accentL 压深面板只有 2.7:1，过不了 1.4.11），所以不能拿
+    // backgroundColor 当参照 —— 两半都从 inline style 读，直接互相比。
+    const inkL = row.style.getPropertyValue('--bloom-ink').trim()
+    const inkD = row.style.getPropertyValue('--bloom-ink-d').trim()
+    const twoTone = inkL && inkD ? contrast(comp(inkL), comp(inkD)) : 0
     // 外圈环 = 非 inset 且 spread > 0 的阴影；选中态有两条（面板色缝 + 印色环）。
     const outer = splitShadows(cs.boxShadow)
       .filter(raw => !/inset/.test(raw) && shadowSpread(raw) > 0)
@@ -241,6 +247,7 @@ const measureRows = () => {
       swatchWidth: sb.width, swatchHeight: sb.height,
       cellWidth: rb.width, cellHeight: rb.height,
       swatchFull: swatch.scrollWidth <= swatch.clientWidth + 1 && swatch.scrollHeight <= swatch.clientHeight + 1,
+      twoTone,
       fillContrast: contrast(fill, bg),
       ringCount: outer.length,
       ringContrast: outer[0] ? contrast(comp(shadowColor(outer[0])), bg) : 0,
@@ -272,6 +279,10 @@ for (const language of ['zh', 'en']) {
         // 一次跑完点名所有不合格的配色，而不是撞到第一个就停。
         const weak = rows.flatMap(r => r.fillContrast < 3 && `${r.variant} tile on panel = ${r.fillContrast.toFixed(2)}`).filter(Boolean)
         assert.deepEqual(weak, [], `${language}/${mode}: tile below the contrast floor`)
+        // 双档漆片的两半必须分得开：分不开就等于纯色块，对角切白画了。
+        // 这条是 0.31.0 新增的 —— 旧契约只有「纯色块对面板」一条。
+        const flat = rows.flatMap(r => r.twoTone < 1.5 && `${r.variant} light/dark ink = ${r.twoTone.toFixed(2)}`).filter(Boolean)
+        assert.deepEqual(flat, [], `${language}/${mode}: the two halves of a tile are indistinguishable`)
         // 选中态：只有一格有环，且是「面板色缝 + 印色环」两条；环色对面板 ≥ 3:1
         const active = rows.filter(r => r.active)
         assert.equal(active.length, 1, `${language}/${mode}: exactly one tile is selected`)

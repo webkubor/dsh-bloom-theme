@@ -589,12 +589,14 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
+  /* 宽度自适应（#155）：图标旁要放文字，原来固定 30px 放不下。
+     min-width 保住纯图标时的点击区，padding 给文字留呼吸。 */
+  gap: 5px;
   height: 28px;
   min-width: 30px;
   border: 0;
   border-radius: 7px;
-  padding: 0;
+  padding: 0 8px;
   background: transparent;
   color: var(--dsw-alias-label-tertiary, #999);
   cursor: pointer;
@@ -615,7 +617,16 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -2px;
 }
-.dsh-bloom-icon-choice__icon { width: 15px; height: 15px; display: block; }
+.dsh-bloom-icon-choice__icon { width: 15px; height: 15px; display: block; flex: none; }
+/* 图标旁的文字（#155）：原先文字只进 title / aria-label，Electron / Win32 经常
+   不出原生 tooltip，宿主自己的提示走带 portal 的 Tooltip 组件 —— 结果就是
+   「鼠标放上去不显示文字，看图标根本看不出来是啥」。 */
+.dsh-bloom-icon-choice__label {
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  color: inherit;
+}
 @media (prefers-reduced-motion: reduce) { .dsh-bloom-icon-choice { transition: none; } }
 
 /* 氛围两行（浅色 / 深色）：每行三个图标，上下排 */

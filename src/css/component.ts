@@ -388,7 +388,13 @@ code {
 .md-code-block {
   border: 1px solid var(--bloom-hairline);
   box-shadow: var(--bloom-shadow-sm);
-  overflow: hidden;
+  /* 必须是 clip，不能是 hidden（#156）：宿主的复制按钮是 position: sticky; top: 0
+     （CodeBlock.module.css 的 .bannerWrap，宿主自己在那儿写了「overflow:hidden on
+     .block would kill the sticky banner」）。overflow: hidden 会把代码块变成一个
+     滚动容器 —— 哪怕它从不滚动 —— sticky 的 top: 0 就改成相对代码块自身，页面一滚
+     复制按钮就跟着滚走，只在顶端能看见。clip 同样裁掉圆角外的溢出，但不创建滚动
+     容器，sticky 照常吸顶。表格那边（下方 §表格）早就是 clip，同一套理由。 */
+  overflow: clip;
 }
 .md-code-block pre,
 pre.shiki {

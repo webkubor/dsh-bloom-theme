@@ -1,8 +1,9 @@
 /**
  * 顶栏配色切换器 —— 主题唯一的交互控件。
  *
- * 由官方 conversation.session.header.corner Slot 持有（#113：不占对话标题前的
- * leading 座），不查找或改写宿主顶栏。
+ * 由官方 conversation.session.header.utilities Slot 提供锚点（list slot；#113 当初
+ * 挂在 corner，但 corner 是 single slot，会挤掉宿主的右侧栏按钮 —— #142 / #143，
+ * c834aee 迁到 utilities），不查找或改写宿主顶栏。
  * 键盘可完整操作（role=radiogroup + aria-checked + 方向键），窄屏隐藏中文名。
  */
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
@@ -459,7 +460,7 @@ const switcherCleanups = new Map<HTMLElement, () => void>()
 /**
  * 把菜单夹进视口 —— 触发器在宿主标题栏哪一端都行。
  *
- * 触发器坐在 conversation.session.header.corner（页头右侧角落），菜单 CSS 默认
+ * 触发器坐在 conversation.session.header.utilities（页头右侧），菜单 CSS 默认
  * left: 0 只是占位展开；窄视口或宿主把座位推到别处时，面板仍可能越界。纯 CSS
  * 没法按实际位置判断，所以这里量真实坐标后按视口夹取：
  *   右边缘优先贴触发器右缘；左边放不下就翻到左边贴触发器左缘；

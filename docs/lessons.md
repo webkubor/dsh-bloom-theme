@@ -98,6 +98,7 @@
 - **根因**：宿主顶栏容器限制了高度并裁剪溢出。
 - **规范解法**：
   1. `conversation.session.header.corner` 仅作为占位与定位锚点（Anchor）（#113：不占对话标题前的 leading 座——用户嫌主题色选项放在对话标题名字前面碍眼；leading 座是历史实现，645a6ab 曾因菜单越界回退过，placeMenu 夹取补齐后回迁）。
+     > **本条已过时（2026-11-21 `c834aee` 起）**：corner 是 **single** slot，宿主的右侧栏按钮已占用它，插件再注册会抛 `single slot "conversation.session.header.corner" already has a registration at priority 0`，触发器还会把那个按钮挤出可视区（#142 / #143）。现在的锚点是 `conversation.session.header.utilities`（**list** slot）。上面这段保留作历史，别照它改回去。
   2. 菜单主体与全屏星辉层挂入顶层的 `shell.overlay` Slot。
   3. 通过 `ResizeObserver` 与 `requestAnimationFrame` 实时对齐锚点坐标，完美逃逸裁剪。
 - **索引**：`src/ui.ts`、`src/switcher.ts` `mountSwitcher()`。

@@ -462,7 +462,17 @@ cssBlocks.length === 0
 // CSSMediaRule，【动效】开关按下去没反应）。两条块各自需要 animation/transition
 // 两条 !important（对手是 837-855 那批带 !important 的入场动画，特异度低也压不住），
 // 因此 +2。已确认无可删项：其它 16 处都注明了「宿主也在用 !important」的硬约束。
-const IMPORTANT_BUDGET = { 'component.ts': 18, 'glass.ts': 4, 'background.ts': 3, 'switcher.ts': 1, 'adaptive.ts': 18, 'button.ts': 0, 'surfaces.ts': 0 }
+// component.ts 18 → 21（2026-12-05）：【动效】开关补漏 6 个常驻动画选择器（#146/#158）。
+// 星点粒子（.dsh-bloom-sparkles > i，270 个各自一层合成层）、流星（b.s-met，双层
+// drop-shadow 滤镜）、deep-dive-spectrum（动 background-position，重绘属性不走合成器）、
+// text-shimmer 与 live-breathe 原本都不在开关列表里 —— 用户把【动效】关掉后它们照跑。
+// animation/transition 各一条 !important（对手是 837-855 那批带 !important 的入场动画），
+// 外加摘掉 filter / will-change 的两条：动画停了但滤镜和合成层还留着等于白关。
+// adaptive.ts 18 → 20（2026-12-05）：新增用户可选的「关闭玻璃」档（#146/#158）。
+// +2 是 ROOT_SOLID 的 background-image 与装饰层 display: none —— 与已有 18 处里
+// 「降级里的 backdrop-filter」同一类理由：对手是 Bloom 自己的毛玻璃与背景层规则，
+// 不压住则「关闭」形同虚设。solidSurfaces 本身复用，预算不重复计。
+const IMPORTANT_BUDGET = { 'component.ts': 21, 'glass.ts': 4, 'background.ts': 3, 'switcher.ts': 1, 'adaptive.ts': 20, 'button.ts': 0, 'surfaces.ts': 0 }
 const overBudget = []
 for (const f of SRC.filter((x) => /\/css\//.test(x.path))) {
   const name = f.path.split('/').pop()

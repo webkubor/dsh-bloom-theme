@@ -420,7 +420,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   const last = visited.at(-1)
   assert.ok(last.isTrigger && last.menuHidden, `Tab past the last stop closes and returns focus to the trigger (${JSON.stringify(last)})`)
   const glassStops = visited.filter(v => v.glass).map(v => v.glass)
-  assert.deepEqual(glassStops, ['frosted', 'matte', 'liquid'], `all glass choices are Tab stops (${JSON.stringify(visited.map(v => v.label))})`)
+  assert.deepEqual(glassStops, ['frosted', 'matte', 'liquid', 'off'], `all glass choices are Tab stops (${JSON.stringify(visited.map(v => v.label))})`)
   assert.ok(visited.some(v => v.select), 'rotation select is a Tab stop')
   // Opening focuses the active palette row; controls before it in DOM order (the close button) are
   // reached with Shift+Tab. Together the two walks must cover every visible focusable control once.
@@ -588,9 +588,10 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     darkBackground: document.body.dataset.bloomAmbienceDark,
   }))
   await open()
-  // 质感三选一：2026-11-21 设置页改版后文字进了 aria-label，按标签断言。
+  // 质感四选一：2026-11-21 设置页改版后文字进了 aria-label，按标签断言。
+  // 2026-12-05 新增「关闭玻璃」性能档（#146/#158）。
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-glass]').evaluateAll(
-    els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃'])
+    els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃', '关闭玻璃'])
   await menu.locator('[data-mode="light"]').click()
   await page.locator('.dsh-bloom-detail [data-glass="matte"]').click()
   await page.locator('.dsh-bloom-detail [data-scheme="light"] [data-preset="wash"]').click()

@@ -46,6 +46,14 @@ const ICON = {
   feedback: '<path d="M2.8 5.4a1.8 1.8 0 0 1 1.8-1.8h6.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8H7.4L4.6 13V11H4.6a1.8 1.8 0 0 1-1.8-1.8z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
 } as const
 
+/** 材质档的图标与文案。off 是性能兜底档，不是「另一种玻璃」——文案直说关闭。 */
+const GLASS_ICON: Record<GlassMaterial, keyof typeof ICON> = {
+  frosted: 'glass', matte: 'matte', liquid: 'liquid', off: 'solid',
+}
+const GLASS_LABEL: Record<GlassMaterial, string> = {
+  frosted: '毛玻璃', matte: '磨砂玻璃', liquid: '液态玻璃', off: '关闭玻璃',
+}
+
 /** 描边图标 HTML（统一 16×16 视口、1.4 线宽）。 */
 function icon(name: keyof typeof ICON, cls = 'dsh-bloom-row__icon'): string {
   return `<svg class="${cls}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`
@@ -145,8 +153,8 @@ export function buildDetailRowsHTML(): string {
   /* 质感：图标三选一（文字只进 title / aria-label）。
      与面板其余单选行保持同一套 radiogroup 语义：role=radio + aria-checked。 */
   const glassChoices = GLASS_MODES.map((mode) => {
-    const ic = mode === 'frosted' ? 'glass' : mode === 'matte' ? 'matte' : 'liquid'
-    const label = tr(mode === 'frosted' ? '毛玻璃' : mode === 'matte' ? '磨砂玻璃' : '液态玻璃')
+    const ic = GLASS_ICON[mode]
+    const label = tr(GLASS_LABEL[mode])
     const on = mode === readGlassMode()
     return `<button type="button" class="dsh-bloom-icon-choice" data-glass="${mode}" role="radio" aria-checked="${on}" data-active="${on}" title="${label}" aria-label="${label}">${icon(ic, 'dsh-bloom-icon-choice__icon')}</button>`
   }).join('')

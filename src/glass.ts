@@ -1,17 +1,23 @@
 /** 玻璃材质偏好、旧值迁移与无障碍降级。 */
 import { STORAGE_KEY } from './meta.js'
 
-/** 用户可选的三种材质。 */
-export type GlassMaterial = 'frosted' | 'matte' | 'liquid'
+/** 用户可选的四种材质；off 是「关掉玻璃」，性能兜底档。 */
+export type GlassMaterial = 'frosted' | 'matte' | 'liquid' | 'off'
 /** auto 是「让 Bloom 挑」的默认档；深浅一致解析成液态玻璃。 */
 export type GlassMode = 'auto' | GlassMaterial
-/** solid 只用于系统无障碍降级，不是用户选项。 */
-export type EffectiveGlassMode = GlassMaterial | 'solid'
+/**
+ * 生效材质。用户选 off 与系统无障碍降级都落到 solid，共用同一套 CSS。
+ *
+ * ⚠️ 不用 `solid` 当用户选项：它 2026-11-07（d56e2a1）之前是真实的旧选项，
+ * 之后迁移到 frosted。重新启用同名值会让那批老存档从 frosted 变成「全关」，
+ * 是行为倒退。off 是新值，CSS 侧仍写 data-bloom-glass="solid"。
+ */
+export type EffectiveGlassMode = 'frosted' | 'matte' | 'liquid' | 'solid'
 
 const KEY = `${STORAGE_KEY}-glass-mode`
 
-/** 面板选项：毛玻璃、磨砂玻璃、液态玻璃。 */
-export const GLASS_MODES: GlassMaterial[] = ['frosted', 'matte', 'liquid']
+/** 面板选项：毛玻璃、磨砂玻璃、液态玻璃、关闭玻璃。 */
+export const GLASS_MODES: GlassMaterial[] = ['frosted', 'matte', 'liquid', 'off']
 
 let cached: GlassMode | undefined
 let needsMigration = false
@@ -20,7 +26,8 @@ function normalizeGlassMode(value: unknown): GlassMode {
   switch (value) {
     case 'frosted':
     case 'matte':
-    case 'liquid': return value
+    case 'liquid':
+    case 'off': return value
     case 'glass': return 'liquid'
     case 'soft': return 'matte'
     case 'solid': return 'frosted'
@@ -46,13 +53,13 @@ export function writeGlassMode(mode: GlassMode): void {
   applyGlassMode()
 }
 
-/** 显式材质写入 body；auto 留给 CSS 按媒体查询解析。 */
+/** 显式材质写入 body；auto 留给 CSS 按媒体查询解析。off 落成 CSS 认的 solid。 */
 export function applyGlassMode(): void {
   const mode = readGlassMode()
   if (mode === 'auto') {
     document.body.removeAttribute('data-bloom-glass')
   } else {
-    document.body.setAttribute('data-bloom-glass', mode)
+    document.body.setAttribute('data-bloom-glass', mode === 'off' ? 'solid' : mode)
   }
 }
 
@@ -76,6 +83,7 @@ function matchesMedia(query: string): boolean {
 export function effectiveGlassMode(): EffectiveGlassMode {
   if (matchesMedia('(forced-colors: active)') || matchesMedia('(prefers-contrast: more)')) return 'solid'
   const mode = readGlassMode()
+  if (mode === 'off') return 'solid'
   if (mode !== 'auto') return mode
   if (systemPrefersReducedTransparency()) return 'solid'
   return 'liquid'

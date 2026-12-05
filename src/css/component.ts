@@ -942,11 +942,27 @@ body[data-bloom-motion="off"] div:is([class*="_toolRow"], [class*="_toolChanges"
 body[data-bloom-motion="off"] div[class*="_scrollBody"] > div[class*="_card"],
 body[data-bloom-motion="off"] button[class*="_newSession"],
 body[data-bloom-motion="off"] [class*="_scrollBody"]:not(:has(div[class*="_bubble"]))::before,
+/* 常驻动画补漏（2026-12-05，#146/#158）：下面这些原本不在动效开关里，
+   用户把「动效」关掉后它们照跑 —— 星点粒子每层一个合成层、流星带双层 drop-shadow
+   滤镜、deep-dive-spectrum 动的是 background-position（重绘属性，不走合成器）。 */
+body[data-bloom-motion="off"] .dsh-bloom-sparkles > i,
+body[data-bloom-motion="off"] .dsh-bloom-sparkles > b.s-met,
+body[data-bloom-motion="off"] [class*="_turnStatus"]:not([class*="_turnStatusClock"]),
+body[data-bloom-motion="off"] [class*="_turnStatusClock"],
+body[data-bloom-motion="off"] [data-text-shimmer],
+body[data-bloom-motion="off"] button:has(> [data-text-shimmer]) [data-step-process-icon],
 html:has(body[data-bloom-motion="off"])::view-transition-old(root),
 html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
   animation: none !important;
   transition: none !important;
 }
+/* 动效关掉后流星与粒子仍留着 filter / will-change，会白占合成层；一并摘掉。 */
+body[data-bloom-motion="off"] .dsh-bloom-sparkles > i,
+body[data-bloom-motion="off"] .dsh-bloom-sparkles > b.s-met {
+  filter: none !important;
+  will-change: auto !important;
+}
+body[data-bloom-motion="off"] [data-text-shimmer] { filter: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   [class*="_sidebarCol"] [role="treeitem"],

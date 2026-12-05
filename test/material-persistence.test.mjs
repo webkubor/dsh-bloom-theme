@@ -71,9 +71,35 @@ function setup({ saved, store = new Map(), dark = false, failures = {}, noMedia 
   }
 }
 
-test('only the three canonical materials are user choices', () => {
+test('user choices are the three materials plus the performance off tier', () => {
   const { api } = setup()
-  assert.deepEqual(Array.from(api.GLASS_MODES), MATERIALS)
+  assert.deepEqual(Array.from(api.GLASS_MODES), [...MATERIALS, 'off'])
+})
+
+test('off is the performance tier: persists as off, takes effect as solid', () => {
+  const store = new Map()
+  const f = setup({ store })
+  f.api.writeGlassMode('off')
+  // 存的是用户选的 off，body 上写的是 CSS 认的 solid（与无障碍降级共用一套规则）。
+  assert.equal(f.api.readGlassMode(), 'off')
+  assert.equal(store.get(KEY), 'off')
+  assert.equal(f.attributes.get('data-bloom-glass'), 'solid')
+  assert.equal(f.api.effectiveGlassMode(), 'solid')
+
+  // 系统要求降低透明度时仍然是 solid —— off 已经是最省的档，不该再变。
+  f.setMedia(REDUCED, true)
+  assert.equal(f.api.effectiveGlassMode(), 'solid')
+  assert.equal(f.attributes.get('data-bloom-glass'), 'solid')
+})
+
+test('off survives a scheme change untouched', () => {
+  const f = setup({ saved: 'off' })
+  const release = f.api.initGlassMode()
+  assert.equal(f.api.effectiveGlassMode(), 'solid')
+  f.attributes.set('data-ds-dark-theme', '')
+  assert.equal(f.api.effectiveGlassMode(), 'solid')
+  assert.equal(f.attributes.get('data-bloom-glass'), 'solid')
+  release()
 })
 
 for (const [legacy, canonical] of [['glass', 'liquid'], ['soft', 'matte'], ['solid', 'frosted']]) {

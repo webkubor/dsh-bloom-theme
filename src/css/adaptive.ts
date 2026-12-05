@@ -8,8 +8,15 @@ const CONTENT = ['div[class*="_bubble"]', 'div[class*="_dock"]:has(> [class*="_p
 const DOCK_PANES = ['[class*="_composerSeat"] [class*="_dock"] > [class*="_bar"]::before', '[class*="_composerSeat"] [class*="_dock"] > [class*="_preview"]::before']
 const SURFACES = [...PANES, ...FLOATING, ...CONTENT, ...DOCK_PANES]
 const DECOR = ['body[data-bloom-variant="aurora"]::before', 'body[data-bloom-variant="aurora"]::after', 'body[data-bloom-variant="cinnabar"]::after', '.dsh-bloom-sparkles']
+/** 同一批装饰层在「关闭玻璃」档下的选择器：body 上多带一个 data-bloom-glass="solid"。 */
+const DECOR_SOLID = DECOR.map(d =>
+  d.startsWith('body[')
+    ? d.replace(/^(body\[data-bloom-variant="[a-z]+"\])/, '$1[data-bloom-glass="solid"]')
+    : `body[data-bloom-glass="solid"] ${d}`
+)
 const ROOT = 'html body[data-bloom-variant]'
 const ROOT_ALL = ROOT + ':is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme]))'
+const ROOT_SOLID = ROOT + '[data-bloom-glass="solid"]:is([data-ds-dark-theme],:not([data-ds-dark-theme]))'
 const LIGHT = ':not([data-ds-dark-theme])'
 const DARK = '[data-ds-dark-theme]'
 
@@ -81,7 +88,8 @@ ${s} div[class*="_composer"] div[class*="_card"]:has(:focus-visible) {
 `
 }
 
-// Solid is an accessibility fallback, never a user-selectable material.
+// Solid is both an accessibility fallback and a user-selectable performance tier (#146 / #158):
+// it drops every backdrop-filter, the fog/ambience layers and the animated decorations.
 const solidSurfaces = (s: string) => `
 ${scope(s, [...SURFACES, ...SHELLS])} {
   backdrop-filter: none !important;
@@ -114,6 +122,15 @@ ${liquidSurfaces(ROOT + ':not([data-bloom-glass])' + DARK, true)}
 @media (prefers-reduced-transparency: reduce) {
 ${solidSurfaces(ROOT + ':not([data-bloom-glass]):is([data-ds-dark-theme],:not([data-ds-dark-theme]))')}
 }
+/* 用户显式选「关闭玻璃」：不受系统偏好影响，装饰层与雾/氛围一并关掉。 */
+${solidSurfaces(ROOT_SOLID)}
+${ROOT_SOLID} {
+  --bloom-ambience: none;
+  --bloom-fog-glaze: none;
+  --bloom-fog-mask: none;
+  background-image: none !important;
+}
+html ${DECOR_SOLID.join(',\n  html ')} { display: none !important; }
 @media (prefers-contrast: more), (forced-colors: active) {
 ${solidSurfaces(ROOT_ALL)}
   ${ROOT_ALL} {

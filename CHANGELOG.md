@@ -13,6 +13,34 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.31.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.7...v0.31.0) (2026-12-05)
+
+
+### ✨ Features
+
+* **detail:** 设置页图标选项旁加可见文字（[#155](https://github.com/webkubor/dsh-bloom-theme/issues/155)） ([5ff5c21](https://github.com/webkubor/dsh-bloom-theme/commit/5ff5c211287f5884a583fb61aa3fd2810fd0b6dc))
+* **glass:** 新增「关闭玻璃」性能档，补齐动效开关漏掉的常驻动画 ([0c12c0b](https://github.com/webkubor/dsh-bloom-theme/commit/0c12c0bc1b00a729c21f2ec1f6a21ae3c47da507))
+* **theme:** 配色色块改为宣纸白文印 ([#165](https://github.com/webkubor/dsh-bloom-theme/issues/165)) ([adbba80](https://github.com/webkubor/dsh-bloom-theme/commit/adbba80ce78183e5555dec9a053bea776fcc2ad2))
+* **ui:** 配色色块改双档漆片，输入框光效改 1px 丝绸流光 ([3c9f6a5](https://github.com/webkubor/dsh-bloom-theme/commit/3c9f6a5af26f8005967868e410adcc4f21fd83a3))
+* 本地预览构建的版本号带 -preview 标记 ([7e8be00](https://github.com/webkubor/dsh-bloom-theme/commit/7e8be006509592d381e7c507c5fd2454f8625719))
+
+
+### 🐛 Bug Fixes
+
+* **background:** 浅色输入框区域改不透明底，去掉那层 backdrop-filter ([23b3a77](https://github.com/webkubor/dsh-bloom-theme/commit/23b3a7790d90df20ae5444995a1b7c8b61f3eae6))
+* **component:** 代码块改用 overflow: clip，保住复制按钮的 sticky ([578f9c1](https://github.com/webkubor/dsh-bloom-theme/commit/578f9c1abef6b0f7141dce4965dded005a5a6807))
+
+
+### 📝 Documentation
+
+* 修正 corner 座位注释，标注 lessons.md 那条已过时 ([4a39806](https://github.com/webkubor/dsh-bloom-theme/commit/4a39806528296d6665978685c379ee5d714a204d))
+
+
+### 🧱 重构
+
+* **theme:** 配色色块加名称，色条取代方块，选中态双重提示 ([d8a0648](https://github.com/webkubor/dsh-bloom-theme/commit/d8a064879d0bbe1db2b3d1b384a3cba99f6ab1c9))
+* **theme:** 配色色块改回纯色，去掉圆印与汉字 ([5d60278](https://github.com/webkubor/dsh-bloom-theme/commit/5d60278035f5395feee9e4d10f48f8141493fcc7))
+
 ## [0.30.7](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.6...v0.30.7) (2026-12-04)
 
 

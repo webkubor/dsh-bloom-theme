@@ -237,14 +237,14 @@ test('switcher and decorations render only through declared React Slots and surv
 
   await page.click('.dsh-bloom-trigger')
   assert.equal(await page.locator('.dsh-bloom-menu').evaluate(el => el.hidden), false, 'remounted switcher is interactive')
-  // 2026-11-21：变体列表改成纯色板网格 —— 文字（名字 + 诗句）进了 aria-label，
-  // DOM 里不再有 .dsh-bloom-option__en 节点。这里查色板本身：非零尺寸 + 渐变两端。
+  // 2026-12-05：色块回到纯色（owner 实看「像豆一样，很丑」后去掉圆印与汉字）。
+  // 这里查色板本身：非零尺寸 + 真的涂了该配色的颜色（不是 transparent / none）。
   const swatches = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-option__swatch')].map(p => {
-    const r = p.getBoundingClientRect(); return { w: r.width, h: r.height, stops: getComputedStyle(p).backgroundImage }
+    const r = p.getBoundingClientRect(); return { w: r.width, h: r.height, fill: getComputedStyle(p).backgroundColor }
   }))
   assert.ok(swatches.length > 0, 'swatch grid rendered after remount')
   assert.ok(swatches.every(p => p.w > 0 && p.h > 0), 'every swatch has a real box after remount')
-  assert.ok(swatches.every(p => /gradient/.test(p.stops)), 'every swatch paints its palette gradient after remount')
+  assert.ok(swatches.every(p => p.fill && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(p.fill)), 'every swatch paints its palette colour after remount')
   const labels = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-option')].map(o => o.getAttribute('aria-label') ?? ''))
   assert.ok(labels.every(l => l.includes('·')), 'every swatch still names its variant and poem for screen readers')
   await page.mouse.click(5, 700)

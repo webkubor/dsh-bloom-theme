@@ -340,49 +340,19 @@ export const SWITCHER_CSS = `
    纸边是一圈同色系的极淡描边：浅纸压在浅面板上（对比度 ~1.02:1）时仍要有边界。 */
 .dsh-bloom-option__swatch {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
   height: 100%;
   border-radius: 12px;
-  background: linear-gradient(180deg, var(--bloom-paper, #f7f7f7) 0%, var(--bloom-paper-2, #f1f1f1) 100%);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 16%, transparent);
+  /* 纯色：这一格就是该配色的代表色本身。没有纸面、没有印章、没有汉字 ——
+     颜色即身份，一眼看色块就知道是什么配色。 */
+  background: var(--bloom-ink, #6b8f71);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 30%, transparent);
   transition: box-shadow var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
-  overflow: hidden;
 }
 body[data-ds-dark-theme] .dsh-bloom-option__swatch {
-  background: linear-gradient(180deg, var(--bloom-paper-d, #1e1e20) 0%, var(--bloom-paper-2-d, #262628) 100%);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 30%, transparent);
+  background: var(--bloom-ink-d, #6b8f71);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 42%, transparent);
 }
-/* 印：这一格的身份。accent 平涂的圆，直径 = 格宽的 58%。
-   accent 是可读轨，只出现在这一处小面积上 —— 正是 palette.ts 文件头写的
-   「可读轨做文字、按钮填充、边框」那一档，用作小面积填充合规；
-   绝不再拿它铺满整格（那会把朱砂/桃夭刷成荧光糖块）。 */
-.dsh-bloom-option__seal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 58%;
-  height: 58%;
-  border-radius: 50%;
-  background: var(--bloom-ink, #6b8f71);
-  transition: transform var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
-}
-body[data-ds-dark-theme] .dsh-bloom-option__seal { background: var(--bloom-ink-d, #6b8f71); }
-/* 白文印：印文用纸色反白。字色 = 该配色的 bg，所以对比度就是既有的
-   accent × bg ≥ 4.5:1 门禁（15 变体 × 明暗 30 组全过，见 contrast.config.json），
-   不需要新色值、也不需要新的护栏。 */
-.dsh-bloom-option__glyph {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--bloom-knock, #fff);
-  pointer-events: none;
-  user-select: none;
-}
-body[data-ds-dark-theme] .dsh-bloom-option__glyph { color: var(--bloom-knock-d, #111); }
 /* 共用配色字幕：网格下方一行「名字 · 诗」，hover/focus 某个色块时更新。
    2026-11-21（owner「横版色块浮动上去是不是应该有这个颜色的描述」）：
    原先是色块内浮层，但 40px 格子放不下名字，文字缩成 "Tan…"；
@@ -404,13 +374,11 @@ body[data-ds-dark-theme] .dsh-bloom-option__glyph { color: var(--bloom-knock-d, 
 .dsh-bloom-caption__name { font-weight: 600; white-space: nowrap; }
 .dsh-bloom-caption__poem { color: var(--dsw-alias-label-secondary, #777); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dsh-bloom-caption:empty { display: none; }
-/* 悬停：印微微放大、纸边加深 —— 触觉反馈，不动布局。
-   不再整格 scale：15 格的网格里整格缩放会让相邻格跟着抖，
-   而且会和选中环互相挤压。 */
+/* 悬停：整格描边加深 —— 触觉反馈，不动布局。
+   不做整格 scale：15 格的网格里缩放会让相邻格跟着抖，还会和选中环互相挤压。 */
 .dsh-bloom-option:hover .dsh-bloom-option__swatch {
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink, #6b8f71) 44%, transparent);
 }
-.dsh-bloom-option:hover .dsh-bloom-option__seal { transform: scale(1.08); }
 body[data-ds-dark-theme] .dsh-bloom-option:hover .dsh-bloom-option__swatch {
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bloom-ink-d, #6b8f71) 58%, transparent);
 }

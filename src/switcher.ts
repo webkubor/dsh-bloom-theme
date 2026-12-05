@@ -10,7 +10,7 @@ import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js
 import { watchSwitcherLayout } from './switcher-layout.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
 import { applyMotion, readMotion, readVariant } from './dom.js'
-import { PLUGIN_ID, PLUGIN_VERSION, STORAGE_KEY } from './meta.js'
+import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
 import { checkUpdate, refreshUpdateBadge, renderDshUpdate, checkDshLatest } from './version.js'
 export { SWITCHER_CSS } from './css/switcher.js'
 import { currentIsDark, readStoredMode, setMode, onAppearanceChange, type AppearanceMode } from './appearance.js'
@@ -55,23 +55,22 @@ export const dotStyle = (v) =>
   `background:linear-gradient(135deg, rgb(${PALETTE[v].morandi}) 0%, ${PALETTE[v].accentL} 100%)`
 
 /**
- * 色块样式 —— 「宣纸 + 白文印」（2026-12-04 重做 · owner「颜色块很丑」）。
+ * 色块样式 —— 纯色块（2026-12-05 · owner 实看「像豆一样，很丑」「不是很清爽，
+ * 不是很现代」后重做）。
  *
- * 每个色块 = 一张该配色的纸（bg → sf 的极浅渐变）+ 一枚该配色的圆印（accent），
- * 印文用纸色反白。颜色只出现在印章这一处：
- *   · 不再拿可读轨（accent）铺大面积 —— 那是 palette.ts 文件头明令禁止的，
- *     朱砂 / 桃夭 / 橙黄一旦铺开就成了荧光糖块；
- *   · 纸面用该配色自己的 bg / sf，15 套的纸都是近中性，网格因此安静；
- *   · 印文反白的对比度由既有的 accent × bg ≥ 4.5:1 门禁保证（30 组全过），
- *     不需要新色值，也不需要新的对比度护栏。
+ * 色块就是该配色的代表色本身，没有纸面、没有印章、没有汉字：
+ *   · 三轮的「宣纸 + 白文印」在真实菜单里 15 枚圆印排成 3×5 就是一堆豆子，
+ *     汉字挤在 58% 的小圆里认不出是哪个配色；
+ *   · 颜色即身份 —— 一眼看色块就知道是什么配色，名字与诗交给共用字幕和 aria-label。
  *
- * 明暗两套都给变量，CSS 按 body[data-ds-dark-theme] 挑 —— 浅色菜单里看到的是
- * 浅色档的纸与印，用户在菜单里切「深色」时整格跟着换。
+ * 为什么不会变回「荧光糖块」：那次的病灶不是 accent 本身，是 accent 铺满**外加**
+ * 右下角 ✓ 徽点和圆印在几何上重叠。现在只有一层纯色 + 选中描边，没有第二个元素
+ * 抢位置。明暗两套都给变量，CSS 按 body[data-ds-dark-theme] 挑。
  */
 export const swatchStyle = (v: string) => {
   const p = PALETTE[v]
-  return `--bloom-paper:${p.bgL};--bloom-paper-2:${p.sfL};--bloom-ink:${p.accentL};--bloom-knock:${p.bgL};` +
-    `--bloom-paper-d:${p.bgD};--bloom-paper-2-d:${p.sfD};--bloom-ink-d:${p.accentD};--bloom-knock-d:${p.bgD}`
+  return `--bloom-ink:${p.accentL};--bloom-knock:${p.bgL};` +
+    `--bloom-ink-d:${p.accentD};--bloom-knock-d:${p.bgD}`
 }
 
 /** 诗句渐变：和色点同一对颜色，深浅两套各给一个变量，由 CSS 按 body 的深色标记挑。 */
@@ -220,22 +219,20 @@ export function buildSwitcherHTML(currentVariant) {
     //      为什么不用气泡：面板自身 overflow-y:auto（见 CSS 注释），任何
     //      超出面板宽度的浮层都会被裁掉；40px 的格子也放不下「Tangerine +
     //      最是橙黄橘绿时」。共用字幕位置恒定、宽度够、不会被裁。
-    // 2026-12-04 三轮（owner：「颜色块很丑」）：单字从「白字压渐变色块」改成
-    //   「白文印」——纸面（该配色的 bg/sf）上居中一枚该配色的圆印，印文用纸色
-    //   反白；选中态改成双环（纸色缝 + 印色环），去掉右下角的 ✓ 徽点（它跟
-    //   圆印在几何上必然重叠，见 CSS 注释）。样式变量挂在 button 上而不是
-    //   swatch 上，这样印章、纸边、选中环都能读到同一套。
-    // 单字与印章是 aria-hidden 的装饰；名字与诗仍由 aria-label 承担语义。
+    // 2026-12-05 四轮（owner 实看后：「像豆一样，很丑」「不是很清爽，不是很现代」
+    //   「是不是这个颜色块我不应该写文字」）：去掉圆印与汉字，色块回到**纯色**。
+    //   三轮的「宣纸 + 白文印」在真实菜单里 15 枚圆印排成 3×5，视觉上就是一堆豆子；
+    //   汉字挤在 58% 的小圆里认不出是哪个配色，纯属噪音。名字与诗本来就有共用
+    //   字幕（hover/focus 时网格下方那行）和 aria-label，色块自己不需要再承载文字。
+    //   纯色块 + 选中描边是 macOS 强调色选择器那一套：清爽、现代、颜色即身份。
     const label = `${variantName(v)} · ${variantPoem(v)}`
     return `<button type="button" class="dsh-bloom-option" role="option" data-variant="${v}"` +
       ` aria-selected="${on}" data-active="${on}" aria-label="${label}" title="${label}" style="${swatchStyle(v)}">` +
-      `<span class="dsh-bloom-option__swatch" aria-hidden="true">` +
-      `<span class="dsh-bloom-option__seal"><span class="dsh-bloom-option__glyph">${variantGlyph(v)}</span></span>` +
-      `</span>` +
+      `<span class="dsh-bloom-option__swatch" aria-hidden="true"></span>` +
       `${isNewVariant(v, PLUGIN_VERSION) ? `<span class="dsh-bloom-option__new" aria-hidden="true"></span>` : ''}</button>`
   }).join('')
   return `<div class="dsh-bloom-switcher" data-plugin="${PLUGIN_ID}">
-  <button type="button" class="dsh-bloom-trigger" aria-label="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION)}" aria-haspopup="dialog" aria-expanded="false" title="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION)}">
+  <button type="button" class="dsh-bloom-trigger" aria-label="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL)}" aria-haspopup="dialog" aria-expanded="false" title="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL)}">
     <span class="dsh-bloom-dot" style="${dotStyle(currentVariant)}"></span>
     <span class="dsh-bloom-trigger__name">${variantName(currentVariant)}</span>
     <svg class="dsh-bloom-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -314,7 +311,7 @@ export function buildSwitcherHTML(currentVariant) {
     </div>
     <div class="dsh-bloom-foot">
       <button type="button" class="dsh-bloom-more" aria-expanded="false" title="${tr('版本与更新')}">
-        <span class="dsh-bloom-more__name">Bloom</span><span class="dsh-bloom-more__ver">v${PLUGIN_VERSION}</span>
+        <span class="dsh-bloom-more__name">Bloom</span><span class="dsh-bloom-more__ver">v${PLUGIN_VERSION_LABEL}</span>
         <svg class="dsh-bloom-more__arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M4 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -423,7 +420,7 @@ function rerenderMenu(el: HTMLElement, variant: string) {
   const name = el.querySelector<HTMLElement>('.dsh-bloom-trigger__name')
   if (name) name.textContent = variantName(variant)
   const trigger = el.querySelector<HTMLElement>('.dsh-bloom-trigger')
-  if (trigger) trigger.setAttribute('title', tr('Bloom 主题 · v{0}', PLUGIN_VERSION))
+  if (trigger) trigger.setAttribute('title', tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL))
   syncAppearanceRow(el)
   fresh?.querySelectorAll<HTMLElement>('.dsh-bloom-option').forEach((opt) => opt.setAttribute('tabindex', '-1'))
   refreshUpdateBadge()

@@ -315,24 +315,39 @@ export const SWITCHER_CSS = `
   padding: 0 12px;
 }
 .dsh-bloom-option {
-  /* 纯色板：一格一张纸 + 一枚印，无文字。 */
+  /* 色块 + 名称：名字直接印在色块下方，不用 hover 也能一眼认出是哪套配色。
+     2026-12-05 owner 实看纯色块后：「现在不行」—— 15 个色块光堆着没有任何文字，
+     扫视时认不出是哪个，只能一个个 hover 看字幕。 */
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
   width: 100%;
-  aspect-ratio: 1;
   flex: none;
   box-sizing: border-box;
-  /* 按钮的 UA 默认内边距（1px 6px）会把纸面挤小一圈 —— 清掉，
-     让纸面正好铺满整格，格与格之间只留 gap 的 8px。 */
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--dsw-alias-label-primary, #222);
+  color: var(--dsw-alias-label-tertiary, #999);
   font: inherit;
   cursor: pointer;
+}
+/* 名称：跟色块一起构成「这是什么配色」的答案。选中时跟着色块一起提亮。 */
+.dsh-bloom-option__name {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
+}
+.dsh-bloom-option:hover .dsh-bloom-option__name { color: var(--dsw-alias-label-secondary, #777); }
+.dsh-bloom-option[data-active="true"] .dsh-bloom-option__name {
+  color: var(--dsw-alias-label-primary, #222);
+  font-weight: 600;
 }
 /* 纸：这一格回答「这套配色铺开是什么样子」——用配色自己的 bg → sf
    （面板底色 → 第一层面色），不是装饰性渐变。15 套的纸都是近中性，
@@ -341,8 +356,8 @@ export const SWITCHER_CSS = `
 .dsh-bloom-option__swatch {
   position: relative;
   width: 100%;
-  height: 100%;
-  border-radius: 12px;
+  height: 40px;
+  border-radius: 10px;
   /* 纯色：这一格就是该配色的代表色本身。没有纸面、没有印章、没有汉字 ——
      颜色即身份，一眼看色块就知道是什么配色。 */
   background: var(--bloom-ink, #6b8f71);

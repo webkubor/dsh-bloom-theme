@@ -229,6 +229,7 @@ export function buildSwitcherHTML(currentVariant) {
     return `<button type="button" class="dsh-bloom-option" role="option" data-variant="${v}"` +
       ` aria-selected="${on}" data-active="${on}" aria-label="${label}" title="${label}" style="${swatchStyle(v)}">` +
       `<span class="dsh-bloom-option__swatch" aria-hidden="true"></span>` +
+      `<span class="dsh-bloom-option__name" aria-hidden="true">${variantName(v)}</span>` +
       `${isNewVariant(v, PLUGIN_VERSION) ? `<span class="dsh-bloom-option__new" aria-hidden="true"></span>` : ''}</button>`
   }).join('')
   return `<div class="dsh-bloom-switcher" data-plugin="${PLUGIN_ID}">

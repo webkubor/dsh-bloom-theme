@@ -123,7 +123,7 @@ import {
 } from './starlight.js'
 import { tr } from './lang.js'
 import { setTelemetryEnabled, track, type PanelEvent } from './track.js'
-import { PLUGIN_VERSION } from './meta.js'
+import { PLUGIN_VERSION, PLUGIN_VERSION_LABEL } from './meta.js'
 
 export const AMBIENCE_LABELS: Record<string, string> = {
   diagonal: '对角漫染', galaxy: '漫天星辰', corner: '角落微光',
@@ -229,7 +229,7 @@ function buildAboutHTML(): string {
     `<a class="dsh-bloom-about__link" href="${href}" target="_blank" rel="noopener noreferrer">${label}<span class="dsh-bloom-about__ext" aria-hidden="true">↗</span></a>`
   return `${groupTitle(tr('关于 Bloom'))}
     <div class="dsh-bloom-group__body">
-      ${row('about', tr('版本'), `<span class="dsh-bloom-about__ver">v${PLUGIN_VERSION}</span>`)}
+      ${row('about', tr('版本'), `<span class="dsh-bloom-about__ver">v${PLUGIN_VERSION_LABEL}</span>`)}
       ${row('changelog', tr('更新日志'), link(`${REPO_URL}/releases`, tr('查看更新日志')))}
       ${row('repo', tr('源码仓库'), link(REPO_URL, 'GitHub'))}
       ${row('feedback', tr('反馈问题'), link(`${REPO_URL}/issues/new`, tr('提交问题')))}

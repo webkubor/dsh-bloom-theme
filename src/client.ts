@@ -46,6 +46,7 @@ import { createBloomComponents, type HostReact } from './ui.js'
 import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
+import { initHomeStudio } from './home-studio.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
@@ -696,6 +697,7 @@ window.__ModuleLoader__.load({
       registerBloomSettings(ctx as never, LOCALE_NS, React)
       ctx.effect?.(() => initTypingGlow(), 'dsh-bloom-theme: typing glow')
       ctx.effect?.(() => initAmbientRipple(), 'dsh-bloom-theme: ambient ripple')
+      ctx.effect?.(() => initHomeStudio(), 'dsh-bloom-theme: home studio')
     }
 
     return exports

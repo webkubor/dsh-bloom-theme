@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 /**
@@ -32,6 +33,134 @@ const name = 'bloom'
 
 /** 切换器读 DSH 版本用的只读端点。 */
 const DSH_VERSION_PATH = '/api/bloom/dsh-version'
+/** 开始窗口本地统计只读端点（仅返回脱敏计数与 Token 汇总）。 */
+const HOME_STATS_PATH = '/api/bloom/home-stats'
+
+interface HomeSessionStat {
+  at: number
+  project: string
+  blank: boolean
+  subagent: boolean
+  turns: number
+  steps: number
+  inTok: number
+  outTok: number
+  cacheRead: number
+  cacheWrite: number
+}
+
+interface HomeModelBucket {
+  day: string
+  model: string
+  provider: string
+  calls: number
+  total: number
+  inTok: number
+  outTok: number
+  cacheRead: number
+}
+
+let statsCache: { projMtime: number; usageMtime: number; json: string } | null = null
+
+function readMtimeMs(filePath: string): number {
+  try {
+    return existsSync(filePath) ? statSync(filePath).mtimeMs : 0
+  } catch {
+    return 0
+  }
+}
+
+function buildHomeStatsJson(): string {
+  const dshHome = process.env.DSH_HOME || join(homedir(), '.dsh')
+  const projPath = join(dshHome, 'storages/session_projcache.json')
+  const usagePath = join(dshHome, 'storages/dsh_llm_hub_usage.json')
+  const projMtime = readMtimeMs(projPath)
+  const usageMtime = readMtimeMs(usagePath)
+  if (statsCache && statsCache.projMtime === projMtime && statsCache.usageMtime === usageMtime) {
+    return statsCache.json
+  }
+
+  const sessions: HomeSessionStat[] = []
+  const projectsSet = new Set<string>()
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+
+  if (projMtime > 0) {
+    try {
+      const raw = JSON.parse(readFileSync(projPath, 'utf8'))
+      const table = raw?.tables?.sessions
+      if (table && typeof table === 'object') {
+        for (const entry of Object.values(table) as Record<string, any>[]) {
+          const rows = entry?.rows ?? {}
+          const meta = rows.sessionListMetadata?.val ?? {}
+          const stats = rows.sessionStats?.val ?? {}
+          const tok = rows.tokenUsage?.val?.totals ?? {}
+          const sub = rows.subagent?.val
+          const createdAt = num(entry?.identity?.createdAt)
+          const lastAt = num(meta?.lastPromptAt) || createdAt
+          if (lastAt <= 0) continue
+          const cwd = typeof entry?.identity?.cwd === 'string' ? entry.identity.cwd : ''
+          const project = cwd ? (basename(cwd) || 'root') : 'default'
+          projectsSet.add(project)
+          sessions.push({
+            at: lastAt,
+            project,
+            blank: meta?.blank === true || (num(stats?.turns) === 0 && num(stats?.steps) === 0),
+            subagent: Boolean(sub && typeof sub === 'object' && Object.keys(sub).length > 0),
+            turns: num(stats?.turns),
+            steps: num(stats?.steps),
+            inTok: num(tok?.uncachedInputTokens),
+            outTok: num(tok?.outputTokens),
+            cacheRead: num(tok?.cacheReadTokens),
+            cacheWrite: num(tok?.cacheWriteTokens),
+          })
+        }
+      }
+    } catch { /* ignore unreadable storage */ }
+  }
+
+  const bucketMap = new Map<string, HomeModelBucket>()
+  if (usageMtime > 0) {
+    try {
+      const raw = JSON.parse(readFileSync(usagePath, 'utf8'))
+      const records = raw?.tables?.records
+      if (records && typeof records === 'object') {
+        for (const rec of Object.values(records) as Record<string, any>[]) {
+          const at = num(rec?.at)
+          const model = typeof rec?.model === 'string' && rec.model ? rec.model : ''
+          if (at <= 0 || !model) continue
+          const d = new Date(at)
+          const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          const provider = typeof rec?.provider === 'string' ? rec.provider : ''
+          const key = `${day}\t${model}\t${provider}`
+          let bucket = bucketMap.get(key)
+          if (!bucket) {
+            bucket = { day, model, provider, calls: 0, total: 0, inTok: 0, outTok: 0, cacheRead: 0 }
+            bucketMap.set(key, bucket)
+          }
+          bucket.calls += 1
+          const inTok = num(rec?.inputTokens)
+          const outTok = num(rec?.outputTokens)
+          const cacheRead = num(rec?.cacheReadTokens)
+          const total = num(rec?.totalTokens) || (inTok + outTok + cacheRead + num(rec?.cacheWriteTokens))
+          bucket.inTok += inTok
+          bucket.outTok += outTok
+          bucket.cacheRead += cacheRead
+          bucket.total += total
+        }
+      }
+    } catch { /* ignore unreadable usage */ }
+  }
+
+  const json = JSON.stringify({
+    ok: true,
+    now: Date.now(),
+    projects: Array.from(projectsSet).sort((a, b) => a.localeCompare(b)),
+    sessions,
+    modelBuckets: Array.from(bucketMap.values()),
+  })
+  statsCache = { projMtime, usageMtime, json }
+  return json
+}
 
 /**
  * 读出宿主 DSH 的版本号。
@@ -133,6 +262,23 @@ function apply(ctx: BloomCtx) {
       response.end(body)
     }
   }, 'dsh-bloom-theme: dsh version route'))
+  ctx.effect?.(() => ctx.webServer?.register({
+    kind: 'exact',
+    path: HOME_STATS_PATH,
+    handler: (request, response) => {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        response.writeHead(405, { allow: 'GET, HEAD' })
+        response.end()
+        return
+      }
+      const body = buildHomeStatsJson()
+      response.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+      })
+      response.end(request.method === 'HEAD' ? undefined : body)
+    }
+  }, 'dsh-bloom-theme: home stats route'))
 }
 
 export const inject = ['webServer']

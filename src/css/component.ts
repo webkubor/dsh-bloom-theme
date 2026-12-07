@@ -980,9 +980,7 @@ body[data-bloom-motion="off"] [class*="_turnStatusClock"],
 body[data-bloom-motion="off"] [data-text-shimmer],
 body[data-bloom-motion="off"] .dsh-bloom-typing-spark,
 body[data-bloom-motion="off"] .dsh-bloom-typing-horizon,
-body[data-bloom-motion="off"] .dsh-bloom-ripple,
-body[data-bloom-motion="off"] .dsh-bloom-ripple::before,
-body[data-bloom-motion="off"] .dsh-bloom-ripple::after,
+body[data-bloom-motion="off"] .dsh-bloom-hs-tab,
 body[data-bloom-motion="off"] button:has(> [data-text-shimmer]) [data-step-process-icon],
 html:has(body[data-bloom-motion="off"])::view-transition-old(root),
 html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
@@ -992,8 +990,7 @@ html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
 /* 动效关掉后流星与粒子仍留着 filter / will-change，会白占合成层；一并摘掉。 */
 body[data-bloom-motion="off"] .dsh-bloom-sparkles > i,
 body[data-bloom-motion="off"] .dsh-bloom-sparkles > b.s-met,
-body[data-bloom-motion="off"] .dsh-bloom-typing-spark,
-body[data-bloom-motion="off"] .dsh-bloom-ripple {
+body[data-bloom-motion="off"] .dsh-bloom-typing-spark {
   filter: none !important;
   will-change: auto !important;
 }
@@ -1013,9 +1010,7 @@ body[data-bloom-motion="off"] [data-text-shimmer] { filter: none !important; }
   [class*="_scrollBody"]:not(:has(div[class*="_bubble"]))::before,
   .dsh-bloom-typing-spark,
   .dsh-bloom-typing-horizon,
-  .dsh-bloom-ripple,
-  .dsh-bloom-ripple::before,
-  .dsh-bloom-ripple::after,
+  .dsh-bloom-hs-tab,
   ::view-transition-old(root), ::view-transition-new(root) {
     animation: none !important;
     transition: none !important;

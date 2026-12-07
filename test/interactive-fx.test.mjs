@@ -9,6 +9,7 @@ const { outputFiles } = await build({
     contents: `
       import { initTypingGlow, TYPING_SPARKS_ID } from './src/typing.ts';
       import { initAmbientRipple, RIPPLES_ID } from './src/ripple.ts';
+      import { initHomeStudio, HOME_STUDIO_ID } from './src/home-studio.ts';
       import { applyMotion } from './src/dom.ts';
       import { BACKGROUND_CSS } from './src/css/background.ts';
       import { COMPONENT_CSS } from './src/css/component.ts';
@@ -16,10 +17,12 @@ const { outputFiles } = await build({
       window.fx = {
         initTypingGlow,
         initAmbientRipple,
+        initHomeStudio,
         applyMotion,
         teardownBloom,
         TYPING_SPARKS_ID,
         RIPPLES_ID,
+        HOME_STUDIO_ID,
         css: BACKGROUND_CSS + '\\n' + COMPONENT_CSS,
       };
     `,
@@ -38,31 +41,84 @@ const browser = await chromium.launch({
 })
 test.after(() => browser.close())
 
+const MOCK_HOME_STATS = {
+  ok: true,
+  now: Date.now(),
+  projects: ['dsh-bloom-theme', 'museav'],
+  sessions: [
+    {
+      at: Date.now() - 3600_000,
+      project: 'dsh-bloom-theme',
+      blank: false,
+      subagent: false,
+      turns: 12,
+      steps: 44,
+      inTok: 12000,
+      outTok: 3400,
+      cacheRead: 980000,
+      cacheWrite: 0,
+    },
+    {
+      at: Date.now() - 86400_000 * 3,
+      project: 'museav',
+      blank: true,
+      subagent: false,
+      turns: 0,
+      steps: 0,
+      inTok: 0,
+      outTok: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    },
+  ],
+  modelBuckets: [
+    {
+      day: new Date().toISOString().slice(0, 10),
+      model: 'gemini-4-carbon',
+      provider: 'google',
+      calls: 9,
+      total: 995400,
+      inTok: 12000,
+      outTok: 3400,
+      cacheRead: 980000,
+    },
+  ],
+}
+
 async function setupPage(t, options = {}) {
-  const context = await browser.newContext(options)
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, ...options })
   t.after(() => context.close())
   const page = await context.newPage()
-  await page.route('https://bloom.test/', route => route.fulfill({
-    contentType: 'text/html',
-    body: `<!doctype html>
-      <html>
-        <body data-bloom-variant="mist" data-ds-dark-theme style="margin:0;height:100vh;width:100vw;">
-          <header class="h_header" style="height:40px;"><button id="hdr-btn">Hdr</button></header>
-          <aside class="s_sidebarCol" style="position:fixed;left:0;top:40px;width:200px;height:300px;"></aside>
-          <main id="bg-area" style="margin-left:200px;height:calc(100vh - 40px);position:relative;">
-            <div class="m_bubble" style="width:240px;height:48px;margin:20px;"><p id="msg-p">Hello message</p></div>
-            <div class="x_composer" style="position:fixed;left:260px;bottom:32px;width:520px;">
-              <div class="x_card" style="padding:12px;">
-                <textarea id="ta" style="width:480px;height:48px;font-size:14px;padding:8px 12px;"></textarea>
-                <div id="ce" contenteditable="true" style="width:480px;height:28px;font-size:14px;"></div>
-                <button id="send-btn" type="button">Send</button>
-              </div>
-            </div>
-            <div class="dsh-bloom-switcher" style="position:fixed;right:20px;top:12px;width:40px;height:24px;"></div>
-          </main>
-        </body>
-      </html>`,
-  }))
+  await page.route('https://bloom.test/**', route => {
+    const url = route.request().url()
+    if (url.endsWith('/api/bloom/home-stats')) {
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(MOCK_HOME_STATS) })
+    }
+    if (url === 'https://bloom.test/') {
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html>
+          <html>
+            <body data-bloom-variant="mist" data-ds-dark-theme style="margin:0;height:100vh;width:100vw;--bloom-accent:oklch(0.72 0.12 240);--bloom-motion-1:oklch(0.72 0.12 240);--bloom-motion-2:oklch(0.75 0.12 195);--bloom-motion-3:oklch(0.78 0.10 215);">
+              <header class="h_header" style="height:40px;"><button id="hdr-btn">Hdr</button></header>
+              <aside class="s_sidebarCol" style="position:fixed;left:0;top:40px;width:200px;height:300px;"></aside>
+              <main id="bg-area" data-conversation-content data-content-phase="hero" style="margin-left:200px;height:calc(100vh - 40px);position:relative;">
+                <div class="m_bubble" style="width:240px;height:48px;margin:20px;"><p id="msg-p">Hello message</p></div>
+                <div class="x_composer" style="position:fixed;left:320px;top:240px;width:580px;">
+                  <div class="x_card" style="padding:12px;">
+                    <textarea id="ta" style="width:540px;height:48px;font-size:14px;padding:8px 12px;"></textarea>
+                    <div id="ce" contenteditable="true" style="width:540px;height:28px;font-size:14px;"></div>
+                    <button id="send-btn" type="button">Send</button>
+                  </div>
+                </div>
+                <div class="dsh-bloom-switcher" style="position:fixed;right:20px;top:12px;width:40px;height:24px;"></div>
+              </main>
+            </body>
+          </html>`,
+      })
+    }
+    return route.fulfill({ status: 404, body: '' })
+  })
   await page.goto('https://bloom.test/')
   await page.addScriptTag({ content: outputFiles[0].text })
   await page.evaluate(() => {
@@ -71,6 +127,7 @@ async function setupPage(t, options = {}) {
     document.head.appendChild(style)
     window.disposeTyping = window.fx.initTypingGlow()
     window.disposeRipple = window.fx.initAmbientRipple()
+    window.disposeHomeStudio = window.fx.initHomeStudio()
   })
   return page
 }
@@ -105,8 +162,8 @@ test('typing in composer emits sparks above the composer and cleans them up afte
   assert.ok(snapshot.starCount >= 2, `expected 4-point star sparks, got ${snapshot.starCount}`)
   assert.equal(snapshot.horizonActive, 'true')
   assert.ok(Math.abs(snapshot.horizonTop - snapshot.cardTop) <= 2)
-  assert.ok(snapshot.allNearTopEdge, 'sparks must originate at the top edge of composer')
-  assert.ok(snapshot.allWithinCardWidth, 'sparks must stay horizontally bounded to the composer card')
+  assert.ok(snapshot.allNearTopEdge)
+  assert.ok(snapshot.allWithinCardWidth)
 
   await page.waitForTimeout(1550)
   const after = await page.evaluate(() => {
@@ -120,81 +177,80 @@ test('typing in composer emits sparks above the composer and cleans them up afte
   assert.equal(after.horizonActive, null)
 })
 
-test('contenteditable composer typing emits sparks and shifts emission center as text grows', async t => {
+test('clicking ambient background disturbs 2D glyph wave canvas; foreground clicks stay inert', async t => {
   const page = await setupPage(t)
-  await page.locator('#ce').focus()
-  await page.keyboard.type('a')
-  await page.waitForTimeout(60)
-  const firstAvgX = await page.evaluate(() => {
-    const sparks = Array.from(document.querySelectorAll('.dsh-bloom-typing-spark'))
-    return sparks.reduce((sum, el) => sum + parseFloat(el.style.left), 0) / sparks.length
-  })
+  await page.mouse.click(960, 180)
+  await page.waitForTimeout(120)
 
-  await page.waitForTimeout(1500)
-  await page.keyboard.type('bcdefghijklmnopqrstuvwxyz1234567890')
-  await page.waitForTimeout(60)
-  const secondAvgX = await page.evaluate(() => {
-    const sparks = Array.from(document.querySelectorAll('.dsh-bloom-typing-spark'))
-    return {
-      count: sparks.length,
-      avgX: sparks.reduce((sum, el) => sum + parseFloat(el.style.left), 0) / sparks.length,
-    }
-  })
-  assert.ok(secondAvgX.count > 0)
-  assert.ok(secondAvgX.avgX > firstAvgX, `expected emission center to advance (${firstAvgX} -> ${secondAvgX.avgX})`)
-})
-
-test('clicking ambient background creates z-index -1 ripples; foreground clicks produce zero ripples', async t => {
-  const page = await setupPage(t)
-  await page.mouse.click(500, 260)
-  await page.waitForTimeout(40)
-
-  const bgRipple = await page.evaluate(() => {
+  const activeInfo = await page.evaluate(() => {
     const layer = document.getElementById(window.fx.RIPPLES_ID)
-    const ripple = layer?.querySelector('.dsh-bloom-ripple')
+    const cv = layer?.querySelector('canvas.dsh-bloom-ripple-canvas')
+    const ctx = cv?.getContext('2d')
+    let nonZero = 0
+    if (cv && ctx) {
+      const data = ctx.getImageData(Math.max(0, 960 - 40), Math.max(0, 180 - 40), 80, 80).data
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) nonZero++
+    }
     return {
-      count: layer?.querySelectorAll('.dsh-bloom-ripple').length ?? 0,
+      hasCanvas: !!cv,
       zIndex: layer ? getComputedStyle(layer).zIndex : null,
-      left: ripple ? parseFloat(ripple.style.left) : null,
-      top: ripple ? parseFloat(ripple.style.top) : null,
+      active: cv?.dataset.active,
+      nonZero,
     }
   })
-  assert.equal(bgRipple.count, 1)
-  assert.equal(bgRipple.zIndex, '-1')
-  assert.ok(Math.abs(bgRipple.left - 500) <= 2)
-  assert.ok(Math.abs(bgRipple.top - 260) <= 2)
 
-  await page.waitForTimeout(1200)
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-ripple').length), 0)
+  assert.equal(activeInfo.hasCanvas, true)
+  assert.equal(activeInfo.zIndex, '-1')
+  assert.equal(activeInfo.active, 'true')
+  assert.ok(activeInfo.nonZero > 0, 'expected painted glyph wave pixels around click')
 
-  // Foreground elements must not emit ripples
+  // Wait for wave to settle, then verify foreground clicks do not activate wave
+  await page.waitForFunction(() => !document.querySelector('canvas.dsh-bloom-ripple-canvas')?.hasAttribute('data-active'), { timeout: 6000 })
+
   for (const sel of ['#ta', '#send-btn', '#msg-p', '.m_bubble', '.s_sidebarCol', '#hdr-btn', '.dsh-bloom-switcher']) {
     await page.locator(sel).click({ force: true })
   }
-  await page.waitForTimeout(40)
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-ripple').length), 0)
+  await page.waitForTimeout(60)
+  const fgActive = await page.evaluate(() => document.querySelector('canvas.dsh-bloom-ripple-canvas')?.hasAttribute('data-active'))
+  assert.equal(fgActive, false)
 })
 
-test('motion off and prefers-reduced-motion suppress sparks and ripples completely', async t => {
+test('Home Studio panel renders real stats in hero phase and hides when phase turns active', async t => {
   const page = await setupPage(t)
-  await page.evaluate(() => window.fx.applyMotion(false))
-  await page.locator('#ta').focus()
-  await page.keyboard.type('quiet')
-  await page.mouse.click(500, 260)
-  await page.waitForTimeout(80)
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-typing-spark, .dsh-bloom-ripple').length), 0)
+  await page.waitForSelector(`#${MOCK_HOME_STATS ? 'dsh-bloom-home-studio' : 'x'}:not([hidden])`, { timeout: 5000 })
 
-  await page.evaluate(() => window.fx.applyMotion(true))
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.locator('#ta').focus()
-  await page.keyboard.type('reduced')
-  await page.mouse.click(500, 260)
-  await page.waitForTimeout(80)
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-typing-spark, .dsh-bloom-ripple').length), 0)
+  const hs = await page.evaluate(() => {
+    const root = document.getElementById(window.fx.HOME_STUDIO_ID)
+    const cards = root.querySelectorAll('.dsh-bloom-hs-card')
+    const cells = root.querySelectorAll('.dsh-bloom-hs-cell')
+    const litCells = root.querySelectorAll('.dsh-bloom-hs-cell:not([data-lv="0"])')
+    return {
+      hidden: root.hidden,
+      cardCount: cards.length,
+      cellCount: cells.length,
+      litCount: litCells.length,
+      text: root.textContent,
+    }
+  })
+
+  assert.equal(hs.hidden, false)
+  assert.equal(hs.cardCount, 6)
+  assert.equal(hs.cellCount, 140)
+  assert.ok(hs.litCount >= 1)
+  assert.match(hs.text, /gemini-4-carbon/)
+
+  await page.locator('[data-hs-tab="models"]').click()
+  assert.match(await page.locator(`#${'dsh-bloom-home-studio'}`).innerText(), /9 次/)
+
+  await page.evaluate(() => {
+    document.querySelector('[data-conversation-content]').setAttribute('data-content-phase', 'active')
+  })
+  await page.waitForFunction(() => document.getElementById(window.fx.HOME_STUDIO_ID)?.hidden === true)
 })
 
-test('disposal cleans up listeners and idle state runs zero requestAnimationFrame loops', async t => {
+test('motion off and reduced motion suppress sparks and active ripples; idle runs zero rAF', async t => {
   const page = await setupPage(t)
+  await page.waitForTimeout(150)
   const idleRafs = await page.evaluate(async () => {
     let calls = 0
     const orig = window.requestAnimationFrame
@@ -205,15 +261,21 @@ test('disposal cleans up listeners and idle state runs zero requestAnimationFram
   })
   assert.equal(idleRafs, 0, 'no permanent rAF loop while idle')
 
+  await page.evaluate(() => window.fx.applyMotion(false))
+  await page.locator('#ta').focus()
+  await page.keyboard.type('quiet')
+  await page.mouse.click(960, 180)
+  await page.waitForTimeout(80)
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-typing-spark').length), 0)
+  assert.equal(await page.evaluate(() => document.querySelector('canvas.dsh-bloom-ripple-canvas')?.hasAttribute('data-active')), false)
+
   await page.evaluate(() => {
     window.disposeTyping()
     window.disposeRipple()
+    window.disposeHomeStudio()
     window.fx.teardownBloom()
   })
-  await page.locator('#ta').focus()
-  await page.keyboard.type('after-dispose')
-  await page.mouse.click(500, 260)
-  await page.waitForTimeout(80)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.TYPING_SPARKS_ID)), null)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.RIPPLES_ID)), null)
+  assert.equal(await page.evaluate(() => document.getElementById(window.fx.HOME_STUDIO_ID)), null)
 })

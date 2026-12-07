@@ -4,6 +4,7 @@ import { buildLiquidLens } from './liquid-lens.js'
 import { buildFogDefinitions } from './fog.js'
 import { buildTypingSparksLayer } from './typing.js'
 import { buildRipplesLayer } from './ripple.js'
+import { buildHomeStudioLayer } from './home-studio.js'
 
 /** React comes from the host loader; no second React copy is bundled. */
 export interface HostReact {
@@ -44,7 +45,8 @@ export function createBloomComponents(React: HostReact, installUpdateCheck: (hos
       const fog = buildFogDefinitions(container.ownerDocument)
       const ripples = buildRipplesLayer(container.ownerDocument)
       const typingSparks = buildTypingSparksLayer(container.ownerDocument)
-      container.append(lens, fog, sparkles, ripples, typingSparks)
+      const homeStudio = buildHomeStudioLayer(container.ownerDocument)
+      container.append(lens, fog, sparkles, ripples, typingSparks, homeStudio)
       const stopUpdates = installUpdateCheck(container)
       overlay = container
       onOverlayChange.forEach((sync) => sync())
@@ -57,6 +59,7 @@ export function createBloomComponents(React: HostReact, installUpdateCheck: (hos
         fog.remove()
         ripples.remove()
         typingSparks.remove()
+        homeStudio.remove()
       }
     }, [])
     return React.createElement('div', { ref: host, className: 'dsh-bloom-overlay', 'data-bloom-slot': 'decorations' })

@@ -45,6 +45,7 @@ import { initGlassMode } from './glass.js'
 import { createBloomComponents, type HostReact } from './ui.js'
 import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
+import { initAmbientRipple } from './ripple.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
@@ -694,6 +695,7 @@ window.__ModuleLoader__.load({
       // 设置 › Bloom 外观：质感/背景/流星/自动换色/动效 从下拉迁到这里（#settings-migration）
       registerBloomSettings(ctx as never, LOCALE_NS, React)
       ctx.effect?.(() => initTypingGlow(), 'dsh-bloom-theme: typing glow')
+      ctx.effect?.(() => initAmbientRipple(), 'dsh-bloom-theme: ambient ripple')
     }
 
     return exports

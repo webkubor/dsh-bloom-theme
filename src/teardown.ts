@@ -34,7 +34,7 @@ export function teardownBloom(): void {
   delete window.__BLOOM_DEBUG__
 
   document.querySelectorAll(`style[data-plugin="${PLUGIN_ID}"]`).forEach((n) => n.remove())
-  document.querySelectorAll('.dsh-bloom-switcher, #dsh-bloom-sparkles, #dsh-bloom-starlight, #dsh-bloom-update-banner')
+  document.querySelectorAll('.dsh-bloom-switcher, #dsh-bloom-sparkles, #dsh-bloom-starlight, #dsh-bloom-ripples, #dsh-bloom-typing-sparks, #dsh-bloom-update-banner')
     .forEach((n) => n.remove())
 
   const body = document.body

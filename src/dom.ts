@@ -35,6 +35,14 @@ export function applyMotion(enabled: boolean): void {
   }
 }
 
+export function isMotionAllowed(): boolean {
+  if (!readMotion()) return false
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  }
+  return true
+}
+
 
 /**
  * 收拾裸露的 <think> 标签。

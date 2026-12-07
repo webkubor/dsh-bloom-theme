@@ -1,5 +1,6 @@
 export declare function readMotion(): boolean;
 export declare function applyMotion(enabled: boolean): void;
+export declare function isMotionAllowed(): boolean;
 /**
  * 收拾裸露的 <think> 标签。
  *

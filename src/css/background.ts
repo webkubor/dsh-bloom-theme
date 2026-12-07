@@ -272,4 +272,194 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
   body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-amb,
   body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-galaxy-edge { animation: none; opacity: .4; }
 }
+
+.dsh-bloom-ripples {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dsh-bloom-ripple {
+  position: absolute;
+  width: var(--r-size, 300px);
+  height: var(--r-size, 300px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.06);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    transparent 62%,
+    color-mix(in oklch, var(--bloom-motion-1, var(--bloom-accent, #6b8f71)), transparent 82%) 68%,
+    color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 68%) 70.5%,
+    transparent 74%
+  );
+  animation: bloom-ripple-wave 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dsh-bloom-ripple::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    transparent 56%,
+    color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent, #6b8f71)), transparent 78%) 64%,
+    transparent 70%
+  );
+  animation: bloom-ripple-echo 860ms cubic-bezier(0.16, 1, 0.3, 1) 110ms forwards;
+}
+
+.dsh-bloom-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklch, var(--bloom-motion-3, var(--bloom-accent, #6b8f71)), transparent 74%) 0%,
+    transparent 72%
+  );
+  animation: bloom-ripple-core 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body[data-ds-dark-theme] .dsh-bloom-ripple {
+  background: radial-gradient(
+    circle,
+    transparent 62%,
+    color-mix(in oklch, var(--bloom-motion-1, var(--bloom-accent, #6b8f71)) 70%, #fff 30%) 68.5%,
+    color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 58%) 71%,
+    transparent 74.5%
+  );
+}
+
+body[data-ds-dark-theme] .dsh-bloom-ripple::before {
+  background: radial-gradient(
+    circle,
+    transparent 56%,
+    color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent, #6b8f71)) 70%, #fff 30%) 64%,
+    transparent 70%
+  );
+}
+
+@keyframes bloom-ripple-wave {
+  0%   { transform: translate(-50%, -50%) scale(0.06); opacity: 0.56; }
+  45%  { opacity: 0.34; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+@keyframes bloom-ripple-echo {
+  0%   { transform: scale(0.12); opacity: 0.46; }
+  45%  { opacity: 0.24; }
+  100% { transform: scale(0.92); opacity: 0; }
+}
+
+@keyframes bloom-ripple-core {
+  0%   { transform: scale(0.25); opacity: 0.42; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+
+.dsh-bloom-typing-sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dsh-bloom-typing-horizon {
+  position: absolute;
+  height: 1px;
+  transform: translateY(-1px);
+  opacity: 0;
+  transition: opacity 280ms ease;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 38%) 30%,
+    color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent, #6b8f71)), transparent 28%) 50%,
+    color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 38%) 70%,
+    transparent 100%
+  );
+}
+
+body[data-ds-dark-theme] .dsh-bloom-typing-horizon {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--bloom-motion-1, var(--bloom-accent, #6b8f71)), #fff 35%) 24%,
+    rgba(255, 255, 255, 0.78) 50%,
+    color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent, #6b8f71)), #fff 35%) 76%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 35%);
+}
+
+.dsh-bloom-typing-horizon[data-active="true"] {
+  opacity: 0.9;
+}
+
+.dsh-bloom-typing-spark {
+  --spark-c: var(--bloom-motion-1, var(--bloom-accent, #6b8f71));
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.3);
+  will-change: transform, opacity;
+  background: color-mix(in oklch, var(--spark-c) 82%, #fff);
+  box-shadow: 0 0 var(--glow, 6px) color-mix(in oklch, var(--spark-c), transparent 25%);
+  animation: bloom-typing-spark var(--dur, 720ms) cubic-bezier(0.2, 0.85, 0.32, 1) forwards;
+}
+
+.dsh-bloom-typing-spark[data-tone="2"] {
+  --spark-c: var(--bloom-motion-2, var(--bloom-accent, #6b8f71));
+}
+
+.dsh-bloom-typing-spark[data-tone="3"] {
+  --spark-c: var(--bloom-accent, #6b8f71);
+}
+
+body[data-ds-dark-theme] .dsh-bloom-typing-spark {
+  background: #fff;
+  box-shadow: 0 0 var(--glow, 4px) rgba(255, 255, 255, 0.78);
+}
+
+body[data-ds-dark-theme] .dsh-bloom-typing-spark[data-tone] {
+  background: color-mix(in oklch, var(--spark-c) 45%, #fff);
+  box-shadow: 0 0 var(--glow, 6px) color-mix(in oklch, var(--spark-c) 85%, #fff);
+}
+
+.dsh-bloom-typing-spark.is-star {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  box-shadow: none;
+  filter: drop-shadow(0 0 4px var(--spark-c));
+}
+
+@keyframes bloom-typing-spark {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+    opacity: 0;
+  }
+  18% {
+    transform: translate(calc(-50% + var(--dx) * 0.42), calc(-50% + var(--dy) * 0.72)) scale(1.18) rotate(calc(var(--rot, 45deg) * 0.3));
+    opacity: var(--peak, 0.92);
+  }
+  56% {
+    transform: translate(calc(-50% + var(--dx) * 0.85), calc(-50% + var(--dy))) scale(1) rotate(calc(var(--rot, 45deg) * 0.75));
+    opacity: calc(var(--peak, 0.92) * 0.78);
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 12px)) scale(0.22) rotate(var(--rot, 45deg));
+    opacity: 0;
+  }
+}
 `

@@ -35,6 +35,14 @@ https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 - **Make the glass yours.** Choose liquid, frosted or matte glass. Light and dark backgrounds remember their own settings; Starry Sky brings theme-coloured stars and meteors to the night.
 - **Motion that respects your work.** Subtle typing and thinking effects follow your theme and support reduced-motion preferences.
 
+## Interactive Effects & Details
+
+- **Dark background modes (Starry sky / Code matrix / Off)**: *Starry sky* renders palette-tinted stars and meteors; *Code matrix* paints a 2D ASCII monospace glyph backdrop sampled from your active palette and emits a 2D wave-equation dispersive ripple on ambient background clicks (zero idle `rAF` loop, ignoring foreground controls).
+- **Typing sparks & top-edge horizon glow**: Typing in the composer emits starlight particles and illuminates a thin top-edge horizon glow, cleaning up automatically after animation or blur.
+- **Hero Home Studio panel**: On blank hero screens, displays local session counts, turns, total tokens, cache hit rate, top model, and a 140-day activity heatmap with *Overview / Models / Quota* tabs and project/date filters; auto-hides in active chats.
+- **Seasonal & time-of-day glass rim**: The switcher dropdown and composer card reflect the current season and time of day along their glass borders; in winter (Dec–Feb), cold silver-cyan frost rims and four-corner crystalline frost textures appear (automatically disabled under Solid glass, high contrast, or reduced transparency).
+- **Light theme ideas wanted**: Bottom of **Settings → Bloom** includes a quick link to submit light-theme palette suggestions or screenshots.
+
 ## Explore the colours
 
 | Light palettes | Dark palettes |
@@ -67,7 +75,7 @@ Like Bloom? [Leave a ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) so m
 
 <sub>Demo recorded in a pre-release DSH Web build with a redacted example session; the panel still shows v0.26.0 while the new features are demonstrated. Screenshot and recording depend on host support; if the desktop picker cannot open, use your system capture tools.</sub>
 
-[Issues](https://github.com/webkubor/dsh-bloom-theme/issues) · [Troubleshooting](docs/troubleshooting.en.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · Palette origins: [typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme)
+[Issues](https://github.com/webkubor/dsh-bloom-theme/issues) · [Troubleshooting](docs/troubleshooting.en.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · Palette origins: [typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme) · Dark interaction & frost rim inspiration: [obsidian-prism](https://github.com/RMvdesi/obsidian-prism)
 
 DSH community directories: [Awesome DSH Plugin](https://awesome-dsh-plugin.com) · [DSH Hub](https://dshhub.dev/plugins/dsh-bloom-theme)
 

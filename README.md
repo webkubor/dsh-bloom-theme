@@ -35,6 +35,14 @@ https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 - **玻璃和背景，自由搭配。** 液态、磨砂、毛玻璃三种材质；浅色水彩与深色背景分别记忆。夜晚打开「漫天星辰」，星辉与流星跟随主题色变化。
 - **细节不打扰工作。** 输入和思考时有轻柔的主题色动效；系统启用减少动态效果时，支持相应的静态处理。
 
+## 交互细节与效果说明
+
+- **深色背景互斥切换（漫天星辰 / 代码矩阵 / 不显示）**：「漫天星辰」保留星空光点与流星；「代码矩阵」铺开按当前主题色系采样的 2D ASCII 等宽字符底纹，点击空白背景可激发二维波动方程色散水波纹（自动避让按钮/气泡等前景控件，静止零 `rAF` 占用）。
+- **打字星辉与上沿流光**：在输入框键入时，沿输入框上沿弹出星辉粒子并点亮微光天际线，停手或失焦后随动画自动销毁。
+- **开始页 Home Studio 工作台**：空白会话页展示本机已保存会话数、对话轮次、Token 总量、缓存命中率、最常用模型与 140 天活跃热力图，支持「概览 / 模型 / 模型配额」切换及按项目、时间筛选，进入对话自动隐藏。
+- **季节 × 时段玻璃边缘（冬日凝霜）**：顶栏外观下拉菜单与输入框边缘随季节和昼夜变化光影；冬季（12–2 月）四缘凝出冷银霜边与四角冰晶纹理，头部显示当前季节时段胶囊（关闭玻璃、高对比或减透明模式自动退避）。
+- **浅色方案公开征集**：设置页底部提供浅色主题建议入口，欢迎推荐配色或附截图提 Feature。
+
 ## 看看颜色
 
 | 浅色配色 | 深色配色 |
@@ -67,7 +75,7 @@ dsh --profile web
 
 <sub>演示录自 DSH Web 的发行前功能构建，录制时面板仍显示 v0.26.0；使用脱敏示例会话。截图和录屏功能依宿主支持；当前桌面端若无法打开选择器，请使用系统截图或录屏工具。</sub>
 
-[问题反馈](https://github.com/webkubor/dsh-bloom-theme/issues) · [排障指南](docs/troubleshooting.md) · [更新记录](CHANGELOG.md) · [MIT License](LICENSE) · 配色灵感：[typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme)
+[问题反馈](https://github.com/webkubor/dsh-bloom-theme/issues) · [排障指南](docs/troubleshooting.md) · [更新记录](CHANGELOG.md) · [MIT License](LICENSE) · 配色灵感：[typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme) · 深色交互与玻璃边缘参考：[obsidian-prism](https://github.com/RMvdesi/obsidian-prism)
 
 DSH 社区目录：[Awesome DSH Plugin](https://awesome-dsh-plugin.com) · [DSH Hub](https://dshhub.dev/plugins/dsh-bloom-theme)
 

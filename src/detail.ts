@@ -237,7 +237,7 @@ function buildAboutHTML(): string {
       <div class="dsh-bloom-callout">
         <div class="dsh-bloom-callout__body">
           <div class="dsh-bloom-callout__title">${tr('浅色方案征集中')}</div>
-          <div class="dsh-bloom-callout__desc">${tr('深色模式已参考 obsidian-prism 升级；浅色主题还在打磨，欢迎推荐配色或附截图提 Feature。')}</div>
+          <div class="dsh-bloom-callout__desc">${tr('浅色主题质感还在打磨中，欢迎推荐配色或附截图提 Feature。')}</div>
         </div>
         ${link(`${REPO_URL}/issues/new?template=feature_request.yml`, tr('提建议 / 附图'))}
       </div>

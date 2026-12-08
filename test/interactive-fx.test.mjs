@@ -10,20 +10,24 @@ const { outputFiles } = await build({
       import { initTypingGlow, TYPING_SPARKS_ID } from './src/typing.ts';
       import { initAmbientRipple, RIPPLES_ID } from './src/ripple.ts';
       import { initHomeStudio, HOME_STUDIO_ID } from './src/home-studio.ts';
+      import { initComposerFrost, COMPOSER_FROST_ID } from './src/season.ts';
       import { applyMotion } from './src/dom.ts';
       import { BACKGROUND_CSS } from './src/css/background.ts';
       import { COMPONENT_CSS } from './src/css/component.ts';
+      import { SWITCHER_CSS } from './src/css/switcher.ts';
       import { teardownBloom } from './src/teardown.ts';
       window.fx = {
         initTypingGlow,
         initAmbientRipple,
         initHomeStudio,
+        initComposerFrost,
         applyMotion,
         teardownBloom,
         TYPING_SPARKS_ID,
         RIPPLES_ID,
         HOME_STUDIO_ID,
-        css: BACKGROUND_CSS + '\\n' + COMPONENT_CSS,
+        COMPOSER_FROST_ID,
+        css: BACKGROUND_CSS + '\\n' + COMPONENT_CSS + '\\n' + SWITCHER_CSS,
       };
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -128,6 +132,7 @@ async function setupPage(t, options = {}) {
     window.disposeTyping = window.fx.initTypingGlow()
     window.disposeRipple = window.fx.initAmbientRipple()
     window.disposeHomeStudio = window.fx.initHomeStudio()
+    window.disposeComposerFrost = window.fx.initComposerFrost()
   })
   return page
 }
@@ -311,9 +316,11 @@ test('motion off and reduced motion suppress sparks and active ripples; idle run
     window.disposeTyping()
     window.disposeRipple()
     window.disposeHomeStudio()
+    window.disposeComposerFrost()
     window.fx.teardownBloom()
   })
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.TYPING_SPARKS_ID)), null)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.RIPPLES_ID)), null)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.HOME_STUDIO_ID)), null)
+  assert.equal(await page.evaluate(() => document.getElementById(window.fx.COMPOSER_FROST_ID)), null)
 })

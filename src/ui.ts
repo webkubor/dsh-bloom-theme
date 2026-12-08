@@ -5,6 +5,7 @@ import { buildFogDefinitions } from './fog.js'
 import { buildTypingSparksLayer, TYPING_SPARKS_ID } from './typing.js'
 import { buildRipplesLayer, RIPPLES_ID } from './ripple.js'
 import { buildHomeStudioLayer, HOME_STUDIO_ID } from './home-studio.js'
+import { buildComposerFrostLayer, COMPOSER_FROST_ID } from './season.js'
 
 /** React comes from the host loader; no second React copy is bundled. */
 export interface HostReact {
@@ -46,12 +47,13 @@ export function createBloomComponents(React: HostReact, installUpdateCheck: (hos
       const ripples = buildRipplesLayer(container.ownerDocument)
       const typingSparks = buildTypingSparksLayer(container.ownerDocument)
       const homeStudio = buildHomeStudioLayer(container.ownerDocument)
-      for (const id of [RIPPLES_ID, TYPING_SPARKS_ID, HOME_STUDIO_ID]) {
+      const composerFrost = buildComposerFrostLayer(container.ownerDocument)
+      for (const id of [RIPPLES_ID, TYPING_SPARKS_ID, HOME_STUDIO_ID, COMPOSER_FROST_ID]) {
         container.ownerDocument.querySelectorAll(`#${id}`).forEach((el) => {
           if (!container.contains(el)) el.remove()
         })
       }
-      container.append(lens, fog, sparkles, ripples, typingSparks, homeStudio)
+      container.append(lens, fog, sparkles, ripples, typingSparks, homeStudio, composerFrost)
       const stopUpdates = installUpdateCheck(container)
       overlay = container
       onOverlayChange.forEach((sync) => sync())
@@ -65,6 +67,7 @@ export function createBloomComponents(React: HostReact, installUpdateCheck: (hos
         ripples.remove()
         typingSparks.remove()
         homeStudio.remove()
+        composerFrost.remove()
       }
     }, [])
     return React.createElement('div', { ref: host, className: 'dsh-bloom-overlay', 'data-bloom-slot': 'decorations' })

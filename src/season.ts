@@ -86,3 +86,140 @@ export function getSeasonSnapshot(date: Date = new Date()): SeasonSnapshot {
   const iconSVG = `<svg class="dsh-bloom-season-pill__icon" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEASON_ICON_BODY[season]}</svg>`
   return { season, daypart, label, hint, iconSVG }
 }
+
+export const COMPOSER_FROST_ID = 'dsh-bloom-composer-frost'
+let disposeComposerFrost: (() => void) | undefined
+
+export function buildComposerFrostLayer(doc: Document): HTMLElement {
+  const el = doc.createElement('div')
+  el.id = COMPOSER_FROST_ID
+  el.className = COMPOSER_FROST_ID
+  el.setAttribute('aria-hidden', 'true')
+  el.hidden = true
+  return el
+}
+
+function findComposerCard(): HTMLElement | null {
+  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return null
+  const card =
+    document.querySelector<HTMLElement>('div[class*="_composer"] div[class*="_card"]') ??
+    document.querySelector<HTMLElement>('[data-composer-seat] div[class*="_card"]')
+  if (!card) return null
+  const r = card.getBoundingClientRect()
+  if (r.width < 120 || r.height <= 0) return null
+  return card
+}
+
+export function initComposerFrost(): () => void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
+  disposeComposerFrost?.()
+
+  let disposed = false
+  let ownsLayer = false
+  let rafId = 0
+  let lastSig = ''
+  let observedCard: HTMLElement | null = null
+  let ro: ResizeObserver | null = null
+
+  const getOrCreateLayer = (): HTMLElement | null => {
+    const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${COMPOSER_FROST_ID}`))
+    const preferred = matches.find((el) => el.closest('.dsh-bloom-overlay') !== null) ?? matches[0]
+    if (preferred) {
+      for (const el of matches) {
+        if (el !== preferred) el.remove()
+      }
+      if (preferred.closest('.dsh-bloom-overlay') !== null) ownsLayer = false
+      return preferred
+    }
+    const host = document.querySelector('.dsh-bloom-overlay') ?? document.body
+    if (!host) return null
+    const created = buildComposerFrostLayer(document)
+    host.appendChild(created)
+    ownsLayer = true
+    return created
+  }
+
+  const sync = () => {
+    if (disposed) return
+    const layer = getOrCreateLayer()
+    if (!layer) return
+    const card = findComposerCard()
+    if (!card) {
+      layer.hidden = true
+      return
+    }
+    if (observedCard !== card && typeof ResizeObserver === 'function') {
+      ro?.disconnect()
+      ro = new ResizeObserver(() => scheduleSync())
+      ro.observe(card)
+      observedCard = card
+    }
+    const r = card.getBoundingClientRect()
+    const radius = window.getComputedStyle(card).borderRadius || '16px'
+    const snap = getSeasonSnapshot()
+    const sig = `${Math.round(r.left)}:${Math.round(r.top)}:${Math.round(r.width)}:${Math.round(r.height)}:${radius}:${snap.season}:${snap.daypart}`
+    if (sig !== lastSig) {
+      lastSig = sig
+      layer.style.left = `${r.left.toFixed(1)}px`
+      layer.style.top = `${r.top.toFixed(1)}px`
+      layer.style.width = `${r.width.toFixed(1)}px`
+      layer.style.height = `${r.height.toFixed(1)}px`
+      layer.style.borderRadius = radius
+      layer.dataset.bloomSeason = snap.season
+      layer.dataset.bloomDaypart = snap.daypart
+    }
+    layer.hidden = false
+  }
+
+  const scheduleSync = () => {
+    if (rafId || disposed) return
+    rafId = window.requestAnimationFrame(() => {
+      rafId = 0
+      sync()
+    })
+  }
+
+  const mo = new MutationObserver((records) => {
+    for (const rec of records) {
+      const n = rec.target
+      const el = n instanceof Element ? n : n?.parentElement
+      if (!el?.closest(`#${COMPOSER_FROST_ID}, #dsh-bloom-home-studio, #dsh-bloom-typing-sparks, #dsh-bloom-ripples, #dsh-bloom-sparkles`)) {
+        scheduleSync()
+        return
+      }
+    }
+  })
+  if (document.body) {
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-content-phase', 'hidden', 'aria-modal', 'data-bloom-season-override', 'data-bloom-daypart-override'],
+    })
+  }
+  window.addEventListener('resize', scheduleSync, { passive: true })
+  window.addEventListener('scroll', scheduleSync, { passive: true, capture: true })
+
+  sync()
+
+  const dispose = () => {
+    disposed = true
+    mo.disconnect()
+    ro?.disconnect()
+    ro = null
+    observedCard = null
+    if (rafId) {
+      window.cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+    window.removeEventListener('resize', scheduleSync)
+    window.removeEventListener('scroll', scheduleSync, true)
+    for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${COMPOSER_FROST_ID}`))) {
+      if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
+      else cur.hidden = true
+    }
+    if (disposeComposerFrost === dispose) disposeComposerFrost = undefined
+  }
+  disposeComposerFrost = dispose
+  return dispose
+}

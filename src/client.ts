@@ -47,6 +47,7 @@ import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
 import { initHomeStudio } from './home-studio.js'
+import { initComposerFrost } from './season.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
@@ -698,6 +699,7 @@ window.__ModuleLoader__.load({
       ctx.effect?.(() => initTypingGlow(), 'dsh-bloom-theme: typing glow')
       ctx.effect?.(() => initAmbientRipple(), 'dsh-bloom-theme: ambient ripple')
       ctx.effect?.(() => initHomeStudio(), 'dsh-bloom-theme: home studio')
+      ctx.effect?.(() => initComposerFrost(), 'dsh-bloom-theme: composer frost')
     }
 
     return exports

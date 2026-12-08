@@ -28,14 +28,14 @@ function winterFrostLayer(dark: boolean): string {
   const stroke = dark ? '#dcf0ff' : '#5ea6db'
   const glow = dark ? '#cfeaff' : '#ffffff'
   const hi = dark ? '#ffffff' : '#9ed4f8'
-  const topFade = dark ? 'rgba(215, 240, 255, .14)' : 'rgba(255, 255, 255, .42)'
-  const botFade = dark ? 'rgba(195, 230, 255, .10)' : 'rgba(180, 222, 250, .18)'
+  const topFade = dark ? 'rgba(215, 240, 255, .12)' : 'rgba(255, 255, 255, .40)'
+  const botFade = dark ? 'rgba(195, 230, 255, .08)' : 'rgba(180, 222, 250, .16)'
   return [
-    frostCornerSvg(stroke, glow, hi) + ' top left / 96px 96px no-repeat',
-    frostCornerSvg(stroke, glow, hi, true, false) + ' top right / 96px 96px no-repeat',
-    frostCornerSvg(stroke, glow, hi, false, true) + ' bottom left / 96px 96px no-repeat',
-    frostCornerSvg(stroke, glow, hi, true, true) + ' bottom right / 96px 96px no-repeat',
-    'linear-gradient(180deg, ' + topFade + ' 0%, transparent 18%, transparent 84%, ' + botFade + ' 100%)',
+    frostCornerSvg(stroke, glow, hi) + ' top left / 72px 72px no-repeat',
+    frostCornerSvg(stroke, glow, hi, true, false) + ' top right / 72px 72px no-repeat',
+    frostCornerSvg(stroke, glow, hi, false, true) + ' bottom left / 72px 72px no-repeat',
+    frostCornerSvg(stroke, glow, hi, true, true) + ' bottom right / 72px 72px no-repeat',
+    'linear-gradient(180deg, ' + topFade + ' 0%, transparent 16%, transparent 86%, ' + botFade + ' 100%)',
   ].join(', ')
 }
 
@@ -132,8 +132,7 @@ export const SWITCHER_CSS = `
   align-items: center;
   gap: 8px;
   padding: 12px 14px 10px;
-  /* 使用柔和微阴影替代硬边框分割，形成平滑过渡 */
-  box-shadow: 0 6px 10px -8px color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 78%);
+  border-bottom: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 7%, transparent);
 }
 /* 有新版时的小红点：徽标本体在「版本与更新」折叠区里，默认看不见，
    所以在触发器和那一行入口各点一个 6px 圆点。用 accent 而不是红色 ——
@@ -372,11 +371,11 @@ body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-
      格子从 ~43px 长到 ~58px（v0.31.0 跟着 312→340 一起放大），装得下字条与印点。
      变体名与诗句留在 aria-label / title（悬停可见）。 */
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px 8px;
   /* 15 个配色一起完整展开，不给列表加内层滚动条 —— 菜单本体已有
      max-height + overflow-y: auto（见上面 slotted 规则），超出视口时
      整个菜单一起滚动，配色区不会单独被切成小窗。 */
-  padding: 0 12px;
+  padding: 2px 12px 0;
 }
 .dsh-bloom-option {
   /* 色块 + 名称：名字直接印在色块下方，不用 hover 也能一眼认出是哪套配色。
@@ -386,7 +385,7 @@ body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 5px;
+  gap: 7px;
   width: 100%;
   flex: none;
   box-sizing: border-box;
@@ -531,13 +530,15 @@ body[data-ds-dark-theme] .dsh-bloom-option__swatch {
   align-items: baseline;
   gap: 8px;
   min-height: 20px;
-  margin: 2px 12px 4px;
-  padding: 3px 6px;
-  border-radius: 8px;
-  background: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 55%, transparent);
+  margin: 8px 12px 2px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 48%, transparent);
+  border: 1px solid color-mix(in oklch, var(--bloom-accent, #6b8f71) 18%, transparent);
+  box-shadow: inset 2px 0 0 var(--bloom-accent, #6b8f71);
   color: var(--dsw-alias-label-primary, #222);
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.4;
   overflow: hidden;
 }
 .dsh-bloom-caption__name { font-weight: 600; white-space: nowrap; }
@@ -659,7 +660,9 @@ body[data-ds-dark-theme] .dsh-bloom-option[data-active="true"] .dsh-bloom-option
   background: var(--dsw-alias-bg-layer-1, #fff);
   color: var(--bloom-accent, #6b8f71);
   font-weight: 600;
-  box-shadow: 0 1px 3px -1px color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 70%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--bloom-accent, #6b8f71) 30%, transparent),
+    0 1px 3px -1px color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 70%);
 }
 .dsh-bloom-appearance__btn[data-active="true"] .dsh-bloom-appearance__icon {
   color: var(--bloom-accent, #6b8f71);
@@ -1340,10 +1343,14 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
 }
 /* 设置入口提示行 —— 细节行迁去设置后，下拉里留一行指路 */
 .dsh-bloom-settings-hint {
-  padding: 6px 14px;
+  margin: 8px 12px 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 4%, transparent);
+  border: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 6%, transparent);
   font-size: 11px;
-  line-height: 1.5;
-  color: var(--dsw-alias-label-tertiary, #999);
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary, #888);
 }
 
 /* 设置 › Bloom 外观 内容容器 */
@@ -1374,16 +1381,24 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
  * 保持 .dsh-bloom-menu 本体完全交由 ADAPTIVE_CSS / liquid.ts 控制，
  * 既能呈现出「玻璃边上被冰霜凝住」，也不破坏毛玻璃 / 磨砂 / 液态的材质契约。
  */
-.dsh-bloom-menu {
+.dsh-bloom-menu,
+.dsh-bloom-composer-frost {
   --bloom-frost-angle: 138deg;
 }
-.dsh-bloom-menu[data-bloom-daypart="dawn"] { --bloom-frost-angle: 118deg; }
-.dsh-bloom-menu[data-bloom-daypart="day"] { --bloom-frost-angle: 142deg; }
-.dsh-bloom-menu[data-bloom-daypart="dusk"] { --bloom-frost-angle: 224deg; }
-.dsh-bloom-menu[data-bloom-daypart="night"] { --bloom-frost-angle: 316deg; }
+.dsh-bloom-composer-frost {
+  position: fixed;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.dsh-bloom-composer-frost[hidden] { display: none; }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-daypart="dawn"] { --bloom-frost-angle: 118deg; }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-daypart="day"] { --bloom-frost-angle: 142deg; }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-daypart="dusk"] { --bloom-frost-angle: 224deg; }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-daypart="night"] { --bloom-frost-angle: 316deg; }
 
-.dsh-bloom-menu::before,
-.dsh-bloom-menu::after {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1391,7 +1406,7 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
   pointer-events: none;
   z-index: 4;
 }
-.dsh-bloom-menu::before {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before {
   padding: 1.5px;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
@@ -1399,12 +1414,12 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
   mask-composite: exclude;
   opacity: 0;
 }
-.dsh-bloom-menu::after {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after {
   opacity: 0;
 }
 
 /* 冬（12–2 月）：玻璃四缘冷霜光带 + 四角冰晶霜花凝结 */
-.dsh-bloom-menu[data-bloom-season="winter"]::before {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="winter"]::before {
   opacity: 1;
   background: linear-gradient(
     var(--bloom-frost-angle),
@@ -1415,7 +1430,7 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
     rgba(140, 198, 240, 0.68) 100%
   );
 }
-body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"]::before {
+body[data-ds-dark-theme] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="winter"]::before {
   background: linear-gradient(
     var(--bloom-frost-angle),
     rgba(235, 248, 255, 0.86) 0%,
@@ -1425,44 +1440,44 @@ body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"]::before {
     rgba(232, 246, 255, 0.76) 100%
   );
 }
-.dsh-bloom-menu[data-bloom-season="winter"]::after {
-  opacity: 0.92;
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="winter"]::after {
+  opacity: 0.90;
   background: ${winterFrostLayer(false)};
   box-shadow:
-    inset 0 0 18px rgba(155, 208, 246, 0.22),
-    inset 0 1px 6px rgba(255, 255, 255, 0.55);
+    inset 0 0 16px rgba(155, 208, 246, 0.20),
+    inset 0 1px 5px rgba(255, 255, 255, 0.50);
 }
-body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"]::after {
-  opacity: 1;
+body[data-ds-dark-theme] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="winter"]::after {
+  opacity: 0.95;
   background: ${winterFrostLayer(true)};
   box-shadow:
-    inset 0 0 22px rgba(188, 228, 255, 0.16),
-    inset 0 1px 6px rgba(235, 247, 255, 0.24);
+    inset 0 0 20px rgba(188, 228, 255, 0.15),
+    inset 0 1px 5px rgba(235, 247, 255, 0.22);
 }
-.dsh-bloom-menu[data-bloom-season="winter"][data-bloom-daypart="night"]::after {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="winter"][data-bloom-daypart="night"]::after {
   box-shadow:
-    inset 0 0 24px rgba(165, 214, 250, 0.20),
-    inset 0 1px 8px rgba(215, 240, 255, 0.28);
+    inset 0 0 22px rgba(165, 214, 250, 0.19),
+    inset 0 1px 7px rgba(215, 240, 255, 0.26);
 }
 
 /* 春（晨露青岚）/ 夏（晴光棱镜）/ 秋（暖金琥珀）对应季节玻璃边 */
-.dsh-bloom-menu[data-bloom-season="spring"]::before {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="spring"]::before {
   opacity: 0.85;
   background: linear-gradient(var(--bloom-frost-angle), rgba(145, 212, 184, 0.65), rgba(242, 216, 228, 0.35) 50%, rgba(165, 222, 196, 0.6));
 }
-.dsh-bloom-menu[data-bloom-season="summer"]::before {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::before {
   opacity: 0.85;
   background: linear-gradient(var(--bloom-frost-angle), rgba(140, 212, 250, 0.7), rgba(255, 244, 198, 0.38) 50%, rgba(130, 206, 246, 0.6));
 }
-.dsh-bloom-menu[data-bloom-season="autumn"]::before {
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::before {
   opacity: 0.85;
   background: linear-gradient(var(--bloom-frost-angle), rgba(236, 188, 128, 0.7), rgba(214, 148, 108, 0.3) 50%, rgba(242, 204, 148, 0.6));
 }
 
-body[data-bloom-glass="solid"] .dsh-bloom-menu::before,
-body[data-bloom-glass="solid"] .dsh-bloom-menu::after { display: none; }
+body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
+body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
 @media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
-  .dsh-bloom-menu::before,
-  .dsh-bloom-menu::after { display: none; }
+  :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
+  :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
 }
 `

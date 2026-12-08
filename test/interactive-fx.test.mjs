@@ -177,8 +177,22 @@ test('typing in composer emits sparks above the composer and cleans them up afte
   assert.equal(after.horizonActive, null)
 })
 
-test('clicking ambient background disturbs 2D glyph wave canvas; foreground clicks stay inert', async t => {
+test('clicking ambient background disturbs 2D glyph wave canvas in matrix mode; foreground and galaxy mode stay inert', async t => {
   const page = await setupPage(t)
+  // Default galaxy mode hides the code-matrix ripple layer and ignores background clicks
+  await page.mouse.click(960, 180)
+  await page.waitForTimeout(80)
+  const galaxyState = await page.evaluate(() => {
+    const layer = document.getElementById(window.fx.RIPPLES_ID)
+    const cv = layer?.querySelector('canvas.dsh-bloom-ripple-canvas')
+    return { display: layer ? getComputedStyle(layer).display : null, active: cv?.hasAttribute('data-active') ?? false }
+  })
+  assert.equal(galaxyState.display, 'none')
+  assert.equal(galaxyState.active, false)
+
+  // Switch to dark matrix mode -> code matrix displays and click emits 2D wave
+  await page.evaluate(() => { document.body.dataset.bloomAmbienceDark = 'matrix' })
+  await page.waitForTimeout(60)
   await page.mouse.click(960, 180)
   await page.waitForTimeout(120)
 
@@ -193,6 +207,7 @@ test('clicking ambient background disturbs 2D glyph wave canvas; foreground clic
     }
     return {
       hasCanvas: !!cv,
+      display: layer ? getComputedStyle(layer).display : null,
       zIndex: layer ? getComputedStyle(layer).zIndex : null,
       active: cv?.dataset.active,
       nonZero,
@@ -200,6 +215,7 @@ test('clicking ambient background disturbs 2D glyph wave canvas; foreground clic
   })
 
   assert.equal(activeInfo.hasCanvas, true)
+  assert.equal(activeInfo.display, 'block')
   assert.equal(activeInfo.zIndex, '-1')
   assert.equal(activeInfo.active, 'true')
   assert.ok(activeInfo.nonZero > 0, 'expected painted glyph wave pixels around click')
@@ -242,6 +258,27 @@ test('Home Studio panel renders real stats in hero phase and hides when phase tu
   await page.locator('[data-hs-tab="models"]').click()
   assert.match(await page.locator(`#${'dsh-bloom-home-studio'}`).innerText(), /9 次/)
 
+  await page.locator('[data-hs-tab="quota"]').click()
+  assert.equal(await page.locator('[data-hs-tab="quota"]').getAttribute('aria-selected'), 'true')
+
+  // Reproduce React overlay mounting AFTER initHomeStudio(): stray body copy must be removed and tabs must still click
+  await page.evaluate(() => {
+    const stray = document.getElementById(window.fx.HOME_STUDIO_ID)
+    stray?.remove()
+    const overlay = document.createElement('div')
+    overlay.className = 'dsh-bloom-overlay'
+    const late = document.createElement('section')
+    late.id = window.fx.HOME_STUDIO_ID
+    late.className = window.fx.HOME_STUDIO_ID
+    late.hidden = true
+    overlay.appendChild(late)
+    document.body.appendChild(overlay)
+  })
+  await page.waitForSelector('#dsh-bloom-home-studio:not([hidden]) [data-hs-tab="overview"]', { timeout: 5000 })
+  assert.equal(await page.locator('#dsh-bloom-home-studio').count(), 1)
+  await page.locator('#dsh-bloom-home-studio [data-hs-tab="overview"]').click()
+  assert.equal(await page.locator('#dsh-bloom-home-studio [data-hs-tab="overview"]').getAttribute('aria-selected'), 'true')
+
   await page.evaluate(() => {
     document.querySelector('[data-conversation-content]').setAttribute('data-content-phase', 'active')
   })
@@ -250,6 +287,7 @@ test('Home Studio panel renders real stats in hero phase and hides when phase tu
 
 test('motion off and reduced motion suppress sparks and active ripples; idle runs zero rAF', async t => {
   const page = await setupPage(t)
+  await page.evaluate(() => { document.body.dataset.bloomAmbienceDark = 'matrix' })
   await page.waitForTimeout(150)
   const idleRafs = await page.evaluate(async () => {
     let calls = 0

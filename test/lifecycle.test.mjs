@@ -375,9 +375,11 @@ test('switcher waits for the overlay and re-anchors when either Slot remounts', 
 
 const activeInfo = page => page.evaluate(() => {
   const a = document.activeElement
+  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
+  const label = (a?.getAttribute?.('aria-label') || a?.textContent || '').trim().slice(0, 24)
   return { inMenu: !!a?.closest('.dsh-bloom-menu') || !!a?.closest('.dsh-bloom-detail'), isTrigger: !!a?.closest('.dsh-bloom-trigger'), tag: a?.tagName,
     glass: a?.dataset?.glass ?? null, select: a?.matches?.('.dsh-bloom-rotation__select') ?? false,
-    label: (a?.getAttribute?.('aria-label') || a?.textContent || '').trim().slice(0, 24),
+    label, stopKey: `${a?.tagName}:${scope}${label}`,
     menuHidden: document.querySelector('.dsh-bloom-menu').hidden }
 })
 
@@ -406,7 +408,10 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
 
   // Count the panel's visible focusable controls while it is open (palette rows use arrow keys, tabindex -1).
   const expectedStops = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-menu button:not([disabled]), .dsh-bloom-menu select, .dsh-bloom-menu a[href], .dsh-bloom-menu [tabindex="0"], .dsh-bloom-detail button:not([disabled]), .dsh-bloom-detail select, .dsh-bloom-detail a[href], .dsh-bloom-detail [tabindex="0"]')]
-    .filter(n => n.tabIndex >= 0 && n.getClientRects().length > 0).map(n => `${n.tagName}:${(n.getAttribute('aria-label') || n.textContent || '').trim().slice(0, 24)}|${n.className}|vis=${getComputedStyle(n).visibility}`))
+    .filter(n => n.tabIndex >= 0 && n.getClientRects().length > 0).map(n => {
+      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
+      return `${n.tagName}:${scope}${(n.getAttribute('aria-label') || n.textContent || '').trim().slice(0, 24)}|${n.className}|vis=${getComputedStyle(n).visibility}`
+    }))
   const expected = expectedStops.length
   // Walk forward with Tab, recording every stop, until focus leaves the menu.
   const visited = []
@@ -432,12 +437,12 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
     const a = await activeInfo(page)
     if (!a.inMenu) { assert.ok(a.isTrigger && a.menuHidden, `Shift+Tab past the first stop closes and focuses the trigger (${JSON.stringify(a)})`); break }
     assert.equal(a.menuHidden, false, `Shift+Tab inside the panel keeps it open (${a.label})`)
-    backward.push(`${a.tag}:${a.label}`)
+    backward.push(a.stopKey)
   }
-  const reached = new Set([...visited.slice(0, -1), ].map(v => `${v.tag}:${v.label}`).concat(backward))
+  const reached = new Set([...visited.slice(0, -1), ].map(v => v.stopKey).concat(backward))
   const want = expectedStops.map(x => x.split('|')[0])
-  assert.deepEqual(want.filter(x => !reached.has(x)), [], `unreachable panel controls (forward ${JSON.stringify(visited.map(v => v.tag + ':' + v.label))}, backward ${JSON.stringify(backward)})`)
-  assert.equal(new Set(visited.slice(0, -1).map(v => `${v.tag}:${v.label}`)).size, visited.length - 1, 'forward walk visits no stop twice')
+  assert.deepEqual(want.filter(x => !reached.has(x)), [], `unreachable panel controls (forward ${JSON.stringify(visited.map(v => v.stopKey))}, backward ${JSON.stringify(backward)})`)
+  assert.equal(new Set(visited.slice(0, -1).map(v => v.stopKey)).size, visited.length - 1, 'forward walk visits no stop twice')
 
   // Operate the controls by keyboard only.
   await page.focus('.dsh-bloom-trigger')
@@ -592,11 +597,15 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   // 2026-12-05 新增「关闭玻璃」性能档（#146/#158）。
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-glass]').evaluateAll(
     els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃', '关闭玻璃'])
+  assert.deepEqual(await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset]').evaluateAll(
+    els => els.map(el => el.getAttribute('aria-label'))), ['漫天星辰', '代码矩阵', '不显示'])
   await menu.locator('[data-mode="light"]').click()
   await page.locator('.dsh-bloom-detail [data-glass="matte"]').click()
   await page.locator('.dsh-bloom-detail [data-scheme="light"] [data-preset="wash"]').click()
-  assert.deepEqual(await state(), { dark: false, material: 'matte', light: 'wash', darkBackground: 'corner' })
+  assert.deepEqual(await state(), { dark: false, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await menu.locator('[data-mode="dark"]').click()
+  await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="matrix"]').click()
+  assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'matrix' })
   await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="galaxy"]').click()
   assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await menu.locator('[data-mode="light"]').click()

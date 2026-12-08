@@ -10,12 +10,16 @@ import { STORAGE_KEY } from './meta.js'
 
 export type Scheme = 'dark' | 'light'
 export const AMBIENCE_PRESETS = {
-  dark: ['corner', 'diagonal', 'galaxy', 'off'],
+  dark: ['galaxy', 'matrix', 'off', 'corner', 'diagonal'],
+  light: ['stream', 'wash', 'clear', 'off'],
+} as const
+export const VISIBLE_AMBIENCE_PRESETS = {
+  dark: ['galaxy', 'matrix', 'off'],
   light: ['stream', 'wash', 'clear', 'off'],
 } as const
 export type AmbiencePreset<S extends Scheme = Scheme> = typeof AMBIENCE_PRESETS[S][number]
 
-const DEFAULTS: Record<Scheme, string> = { dark: 'corner', light: 'stream' }
+const DEFAULTS: Record<Scheme, string> = { dark: 'galaxy', light: 'stream' }
 const SCHEMES: Scheme[] = ['dark', 'light']
 const memory: Partial<Record<Scheme, { value: AmbiencePreset; pending: boolean; baseline: string | null | undefined }>> = {}
 

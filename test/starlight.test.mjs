@@ -68,7 +68,7 @@ test('dark presets change geometry and particle clusters; layer never covers con
   const page = await setup(t, true)
   const r = await page.evaluate(() => {
     const out = { initial: window.fixture.layerState() }
-    for (const p of ['diagonal', 'galaxy', 'corner', 'off']) { document.body.setAttribute('data-bloom-ambience-dark', p); out[p] = window.fixture.layerState() }
+    for (const p of ['diagonal', 'galaxy', 'matrix', 'corner', 'off']) { document.body.setAttribute('data-bloom-ambience-dark', p); out[p] = window.fixture.layerState() }
     return out
   })
   assert.equal(r.initial.display, 'block', 'default preset shows starlight')
@@ -82,6 +82,7 @@ test('dark presets change geometry and particle clusters; layer never covers con
   assert.ok(r.galaxy.amb > 0 && r.galaxy.bl > 0, 'galaxy adds ambient dust')
   assert.equal(r.corner.width, 360); assert.equal(r.corner.height, 220)
   assert.ok(r.corner.tr > 0 && r.corner.bl === 0 && r.corner.amb === 0)
+  assert.equal(r.matrix.display, 'none')
   assert.equal(r.off.display, 'none')
 })
 
@@ -189,7 +190,7 @@ test('ambience persists per scheme, rejects foreign presets and survives private
     f.clearAmbience()
     return { defaults, okDark, rejected, read, glass, priv, cleared: document.body.hasAttribute('data-bloom-ambience-light') }
   })
-  assert.deepEqual(r.defaults, ['corner', 'stream'])
+  assert.deepEqual(r.defaults, ['galaxy', 'stream'])
   assert.equal(r.okDark, true); assert.equal(r.rejected, false)
   assert.deepEqual(r.read, ['galaxy', 'clear'])
   assert.equal(r.glass, null, 'ambience writes never touch other dimensions')

@@ -122,8 +122,15 @@ export function initTypingGlow(): () => void {
   }
 
   const getOrCreateLayer = (): HTMLElement | null => {
-    const existing = document.getElementById(TYPING_SPARKS_ID)
-    if (existing) return existing
+    const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${TYPING_SPARKS_ID}`))
+    const existing = matches.find((el) => el.closest('.dsh-bloom-overlay') !== null) ?? matches[0]
+    if (existing) {
+      for (const el of matches) {
+        if (el !== existing) el.remove()
+      }
+      if (existing.closest('.dsh-bloom-overlay') !== null) ownsLayer = false
+      return existing
+    }
     const host = document.querySelector('.dsh-bloom-overlay') ?? document.body
     if (!host) return null
     const created = buildTypingSparksLayer(document)

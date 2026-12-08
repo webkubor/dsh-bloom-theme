@@ -33,6 +33,7 @@ const ICON = {
   /* 氛围预设：每个预设一个专属图形，靠形状区分（颜色由氛围层自己渲染） */
   ambDiagonal: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 13.6 13.6 2.4v11.2z" fill="currentColor" opacity=".38"/>',
   ambGalaxy: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="5.4" r=".9" fill="currentColor"/><circle cx="9.6" cy="4.4" r=".7" fill="currentColor" opacity=".8"/><circle cx="11" cy="9" r=".9" fill="currentColor"/><circle cx="6.4" cy="10.4" r=".7" fill="currentColor" opacity=".8"/>',
+  ambMatrix: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.4 6.2 4.6 8l1.8 1.8M9.6 6.2 11.4 8 9.6 9.8" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   ambCorner: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M13.6 12.8a4 4 0 0 0-4-4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
   ambStream: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 9.6c2.4-2.6 4.4 2.6 6.8 0s4.4 2.6 4.4 2.6" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
   ambWash: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6.6" r="2.4" fill="currentColor" opacity=".32"/><circle cx="9.8" cy="9.4" r="2.8" fill="currentColor" opacity=".24"/>',
@@ -105,7 +106,7 @@ import {
   writeGlassMode,
   type GlassMaterial,
 } from './glass.js'
-import { AMBIENCE_PRESETS, readAmbience, writeAmbience, type Scheme } from './ambience.js'
+import { AMBIENCE_PRESETS, VISIBLE_AMBIENCE_PRESETS, readAmbience, writeAmbience, type Scheme } from './ambience.js'
 import {
   applyMeteorDensity,
   applyMeteorSpeed,
@@ -126,13 +127,13 @@ import { setTelemetryEnabled, track, type PanelEvent } from './track.js'
 import { PLUGIN_VERSION, PLUGIN_VERSION_LABEL } from './meta.js'
 
 export const AMBIENCE_LABELS: Record<string, string> = {
-  diagonal: '对角漫染', galaxy: '漫天星辰', corner: '角落微光',
+  diagonal: '对角漫染', galaxy: '漫天星辰', matrix: '代码矩阵', corner: '角落微光',
   stream: '斜光流转', wash: '水彩晕染', clear: '清透留白', off: '不显示',
 }
 
 /** 每个氛围预设一个专属图标（形状区分，颜色由氛围层自己渲染）。 */
 const AMBIENCE_ICONS: Record<string, keyof typeof ICON> = {
-  diagonal: 'ambDiagonal', galaxy: 'ambGalaxy', corner: 'ambCorner',
+  diagonal: 'ambDiagonal', galaxy: 'ambGalaxy', matrix: 'ambMatrix', corner: 'ambCorner',
   stream: 'ambStream', wash: 'ambWash', clear: 'ambClear', off: 'ambOff',
 }
 
@@ -159,10 +160,10 @@ export function buildDetailRowsHTML(): string {
     return `<button type="button" class="dsh-bloom-icon-choice" data-glass="${mode}" role="radio" aria-checked="${on}" data-active="${on}" title="${label}" aria-label="${label}">${icon(ic, 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${label}</span></button>`
   }).join('')
 
-  /* 背景氛围：两行（浅色 / 深色），每行四个图标，每个预设一个专属图形。 */
-  const ambience = (Object.keys(AMBIENCE_PRESETS) as Scheme[]).map((scheme) => {
+  /* 背景氛围：两行（浅色 / 深色），深色精简为「漫天星辰 / 代码矩阵 / 不显示」互斥。 */
+  const ambience = (Object.keys(VISIBLE_AMBIENCE_PRESETS) as Scheme[]).map((scheme) => {
     const current = readAmbience(scheme)
-    const buttons = AMBIENCE_PRESETS[scheme].map((preset) => {
+    const buttons = VISIBLE_AMBIENCE_PRESETS[scheme].map((preset) => {
       const label = tr(AMBIENCE_LABELS[preset])
       return `<button type="button" class="dsh-bloom-icon-choice" data-preset="${preset}" role="radio" aria-checked="${preset === current}" data-active="${preset === current}" title="${label}" aria-label="${label}">${icon(AMBIENCE_ICONS[preset], 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${label}</span></button>`
     }).join('')

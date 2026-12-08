@@ -127,6 +127,7 @@ export const DICT_EN: Record<string, string> = {
   "清透留白": "Clear",
   "对角漫染": "Diagonal",
   "漫天星辰": "Starry sky",
+  "代码矩阵": "Code matrix",
   "流星颜色": "Meteor colours",
   "纯色": "Single colour",
   "彩色": "Multicolour",

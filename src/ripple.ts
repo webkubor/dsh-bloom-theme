@@ -384,6 +384,12 @@ export function isAmbientBackgroundTarget(target: EventTarget | null): boolean {
   return target.closest(FOREGROUND_SELECTOR) === null
 }
 
+function isMatrixAmbienceActive(): boolean {
+  const body = document.body
+  if (!body) return false
+  return body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'matrix'
+}
+
 export function initAmbientRipple(): () => void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
   disposeCurrent?.()
@@ -392,6 +398,7 @@ export function initAmbientRipple(): () => void {
   let rafId = 0
   let lastFrameAt = 0
   let lastClickAt = 0
+  let lastCanvas: HTMLCanvasElement | null = null
   let cols = 0
   let rows = 0
   let widthCss = 0
@@ -405,8 +412,14 @@ export function initAmbientRipple(): () => void {
   let atlas: Atlas | null = null
 
   const getOrCreateLayer = (): { layer: HTMLElement; canvas: HTMLCanvasElement } | null => {
-    let layer = document.getElementById(RIPPLES_ID)
-    if (!layer) {
+    const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${RIPPLES_ID}`))
+    let layer = matches.find((el) => el.closest('.dsh-bloom-overlay') !== null) ?? matches[0] ?? null
+    if (layer) {
+      for (const el of matches) {
+        if (el !== layer) el.remove()
+      }
+      if (layer.closest('.dsh-bloom-overlay') !== null) ownsLayer = false
+    } else {
       const host = document.querySelector('.dsh-bloom-overlay') ?? document.body
       if (!host) return null
       layer = buildRipplesLayer(document)
@@ -443,11 +456,9 @@ export function initAmbientRipple(): () => void {
       document.querySelector('[data-content-phase="hero"]') !== null ||
       document.querySelector('div[class*="_bubble"]') === null
 
-    const ambienceOff = dark
-      ? body?.dataset.bloomAmbienceDark === 'off'
-      : body?.dataset.bloomAmbienceLight === 'off'
+    const matrixOn = isMatrixAmbienceActive()
     const motionOk = isMotionAllowed()
-    const idleAlpha = !motionOk || ambienceOff ? 0 : isHero ? (dark ? 0.095 : 0.062) : (dark ? 0.028 : 0.018)
+    const idleAlpha = !motionOk || !matrixOn ? 0 : isHero ? 0.11 : 0.032
 
     return { dark, ink, spectrum, idleAlpha }
   }
@@ -466,7 +477,8 @@ export function initAmbientRipple(): () => void {
     const bufW = atlas ? nextCols * atlas.gw : Math.max(1, Math.round(w * scale))
     const bufH = atlas ? nextRows * atlas.gh : Math.max(1, Math.round(h * scale))
 
-    if (nextCols !== cols || nextRows !== rows || canvas.width !== bufW || canvas.height !== bufH) {
+    if (canvas !== lastCanvas || nextCols !== cols || nextRows !== rows || canvas.width !== bufW || canvas.height !== bufH) {
+      lastCanvas = canvas
       widthCss = w
       heightCss = h
       cols = nextCols
@@ -508,6 +520,15 @@ export function initAmbientRipple(): () => void {
     syncGrid(canvas)
     const ctx = canvas.getContext('2d')
     if (!ctx || !atlas || !image || !pixels || !wave) return false
+
+    if (!isMatrixAmbienceActive()) {
+      wave.clear()
+      glow.fill(0)
+      pixels.fill(0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.removeAttribute('data-active')
+      return false
+    }
 
     const { dark, ink, spectrum, idleAlpha } = cachedTheme
     const decay = dtSec > 0 ? Math.exp(-dtSec / GLOW_DECAY) : 1
@@ -632,7 +653,7 @@ export function initAmbientRipple(): () => void {
   }
 
   const onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0 || !isMotionAllowed() || document.hidden) return
+    if (e.button !== 0 || !isMatrixAmbienceActive() || !isMotionAllowed() || document.hidden) return
     if (!isAmbientBackgroundTarget(e.target)) return
     const now = performance.now()
     if (lastClickAt > 0 && now - lastClickAt < RIPPLE_THROTTLE_MS) return
@@ -665,6 +686,15 @@ export function initAmbientRipple(): () => void {
   }
 
   const mo = new MutationObserver(() => {
+    if (!isMatrixAmbienceActive()) {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+        lastFrameAt = 0
+      }
+      scheduleSingleDraw()
+      return
+    }
     if (!rafId) scheduleSingleDraw()
     else cachedTheme = sampleTheme()
   })

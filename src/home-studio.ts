@@ -113,6 +113,7 @@ export function initHomeStudio(): () => void {
   }
   let ro: ResizeObserver | null = null
   let observedCard: HTMLElement | null = null
+  let renderedLayer: HTMLElement | null = null
   let rafId = 0
   let lastRenderSig = ''
   let lastGeomSig = ''
@@ -120,8 +121,15 @@ export function initHomeStudio(): () => void {
   const controller = typeof AbortController === 'function' ? new AbortController() : null
 
   const getOrCreateLayer = (): HTMLElement | null => {
-    const existing = document.getElementById(HOME_STUDIO_ID)
-    if (existing) return existing
+    const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${HOME_STUDIO_ID}`))
+    const preferred = matches.find((el) => el.closest('.dsh-bloom-overlay') !== null) ?? matches[0]
+    if (preferred) {
+      for (const el of matches) {
+        if (el !== preferred) el.remove()
+      }
+      if (preferred.closest('.dsh-bloom-overlay') !== null) ownsLayer = false
+      return preferred
+    }
     const host = document.querySelector('.dsh-bloom-overlay') ?? document.body
     if (!host) return null
     const created = buildHomeStudioLayer(document)
@@ -350,6 +358,11 @@ export function initHomeStudio(): () => void {
       ro.observe(card)
       observedCard = card
     }
+    if (layer !== renderedLayer) {
+      renderedLayer = layer
+      lastGeomSig = ''
+      lastRenderSig = ''
+    }
     syncGeometry(layer, card)
     layer.hidden = false
 
@@ -473,9 +486,10 @@ export function initHomeStudio(): () => void {
 
   const onClick = (e: Event) => {
     const t = e.target as HTMLElement | null
-    if (!t) return
+    if (!t || !t.closest(`#${HOME_STUDIO_ID}`)) return
     const tabBtn = t.closest<HTMLElement>('[data-hs-tab]')
     if (tabBtn) {
+      e.stopPropagation()
       const next = tabBtn.dataset.hsTab as typeof activeTab
       if (next && next !== activeTab) {
         activeTab = next
@@ -486,12 +500,14 @@ export function initHomeStudio(): () => void {
     }
     const blankBtn = t.closest<HTMLElement>('[data-hs-blank]')
     if (blankBtn) {
+      e.stopPropagation()
       includeBlank = !includeBlank
       render()
       return
     }
     const rangeBtn = t.closest<HTMLElement>('[data-hs-range]')
     if (rangeBtn) {
+      e.stopPropagation()
       const val = Number(rangeBtn.dataset.hsRange)
       if (val === 0 || val === 30 || val === 7) {
         rangeDays = val
@@ -502,15 +518,15 @@ export function initHomeStudio(): () => void {
 
   const onChange = (e: Event) => {
     const sel = (e.target as HTMLElement | null)?.closest<HTMLSelectElement>('[data-hs-project]')
-    if (sel) {
+    if (sel && sel.closest(`#${HOME_STUDIO_ID}`)) {
       projectFilter = sel.value || 'all'
       render()
     }
   }
 
-  const layer = getOrCreateLayer()
-  layer?.addEventListener('click', onClick)
-  layer?.addEventListener('change', onChange)
+  getOrCreateLayer()
+  document.addEventListener('click', onClick)
+  document.addEventListener('change', onChange)
 
   const isIgnoredTarget = (n: Node | null): boolean => {
     const el = n instanceof Element ? n : n?.parentElement
@@ -550,11 +566,11 @@ export function initHomeStudio(): () => void {
       rafId = 0
     }
     window.removeEventListener('resize', scheduleSync)
-    const cur = document.getElementById(HOME_STUDIO_ID)
-    if (cur) {
-      cur.removeEventListener('click', onClick)
-      cur.removeEventListener('change', onChange)
-      if (ownsLayer) cur.remove()
+    document.removeEventListener('click', onClick)
+    document.removeEventListener('change', onChange)
+    renderedLayer = null
+    for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${HOME_STUDIO_ID}`))) {
+      if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
       else { cur.hidden = true; cur.replaceChildren() }
     }
     if (disposeCurrent === dispose) disposeCurrent = undefined

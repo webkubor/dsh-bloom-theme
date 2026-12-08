@@ -163,7 +163,8 @@ body[data-bloom-variant="cinnabar"]::after { display: none; }
   background: none;
 }
 body[data-ds-dark-theme] .dsh-bloom-sparkles { display: block; }
-body[data-ds-dark-theme][data-bloom-ambience-dark="off"] .dsh-bloom-sparkles { display: none; }
+body[data-ds-dark-theme][data-bloom-ambience-dark="off"] .dsh-bloom-sparkles,
+body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-sparkles { display: none; }
 body[data-ds-dark-theme][data-bloom-ambience-dark="diagonal"] .dsh-bloom-sparkles,
 body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles {
   width: 100vw;
@@ -274,11 +275,16 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
 }
 
 .dsh-bloom-ripples {
+  display: none;
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+}
+
+body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-ripples {
+  display: block;
 }
 
 .dsh-bloom-ripple-canvas {

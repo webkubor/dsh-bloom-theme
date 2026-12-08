@@ -1,6 +1,10 @@
 export type Scheme = 'dark' | 'light';
 export declare const AMBIENCE_PRESETS: {
-    readonly dark: readonly ['corner', 'diagonal', 'galaxy', 'off'];
+    readonly dark: readonly ['galaxy', 'matrix', 'off', 'corner', 'diagonal'];
+    readonly light: readonly ['stream', 'wash', 'clear', 'off'];
+};
+export declare const VISIBLE_AMBIENCE_PRESETS: {
+    readonly dark: readonly ['galaxy', 'matrix', 'off'];
     readonly light: readonly ['stream', 'wash', 'clear', 'off'];
 };
 export type AmbiencePreset<S extends Scheme = Scheme> = typeof AMBIENCE_PRESETS[S][number];

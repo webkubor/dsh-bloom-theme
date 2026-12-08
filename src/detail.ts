@@ -234,6 +234,13 @@ function buildAboutHTML(): string {
       ${row('changelog', tr('更新日志'), link(`${REPO_URL}/releases`, tr('查看更新日志')))}
       ${row('repo', tr('源码仓库'), link(REPO_URL, 'GitHub'))}
       ${row('feedback', tr('反馈问题'), link(`${REPO_URL}/issues/new`, tr('提交问题')))}
+      <div class="dsh-bloom-callout">
+        <div class="dsh-bloom-callout__body">
+          <div class="dsh-bloom-callout__title">${tr('浅色方案征集中')}</div>
+          <div class="dsh-bloom-callout__desc">${tr('深色模式已参考 obsidian-prism 升级；浅色主题还在打磨，欢迎推荐配色或附截图提 Feature。')}</div>
+        </div>
+        ${link(`${REPO_URL}/issues/new?template=feature_request.yml`, tr('提建议 / 附图'))}
+      </div>
     </div>`
 }
 

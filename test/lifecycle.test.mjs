@@ -599,6 +599,7 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃', '关闭玻璃'])
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset]').evaluateAll(
     els => els.map(el => el.getAttribute('aria-label'))), ['漫天星辰', '代码矩阵', '不显示'])
+  assert.equal(await page.locator('.dsh-bloom-detail .dsh-bloom-callout a[href*="feature_request.yml"]').count(), 1)
   await menu.locator('[data-mode="light"]').click()
   await page.locator('.dsh-bloom-detail [data-glass="matte"]').click()
   await page.locator('.dsh-bloom-detail [data-scheme="light"] [data-preset="wash"]').click()

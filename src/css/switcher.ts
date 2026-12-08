@@ -801,6 +801,38 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
 .dsh-bloom-about__ext { font-size: 10px; opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .dsh-bloom-about__link { transition: none; } }
 
+.dsh-bloom-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed color-mix(in oklch, var(--bloom-accent, #6b8f71) 28%, transparent);
+  background: color-mix(in oklch, var(--bloom-accent, #6b8f71) 5%, color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff) 46%, transparent));
+}
+.dsh-bloom-callout__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.dsh-bloom-callout__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, #222);
+}
+.dsh-bloom-callout__desc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-secondary, #777);
+}
+.dsh-bloom-callout .dsh-bloom-about__link {
+  flex: none;
+  white-space: nowrap;
+}
+
 .dsh-bloom-version {
   display: flex;
   align-items: center;

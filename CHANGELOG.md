@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.32.1](https://github.com/webkubor/dsh-bloom-theme/compare/v0.32.0...v0.32.1) (2026-12-08)
+
+
+### 🚀 Performance
+
+* **fx,ui:** render typing snow motes on canvas, add sidebar edge glow, and merge DOM observers ([f72044d](https://github.com/webkubor/dsh-bloom-theme/commit/f72044d855ce30f192887dcf4380096ff6ff999e))
+
 ## [0.32.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.31.0...v0.32.0) (2026-12-08)
 
 

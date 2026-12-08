@@ -13,6 +13,28 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.32.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.31.0...v0.32.0) (2026-12-08)
+
+
+### ✨ Features
+
+* add matrix dark ambience preset and fix Home Studio tab click ([80fdee2](https://github.com/webkubor/dsh-bloom-theme/commit/80fdee23e70f7d3281a67c09e275b055cb05a642))
+* **detail:** add light-theme community callout in Settings ([7274fcc](https://github.com/webkubor/dsh-bloom-theme/commit/7274fcc7a8ccba509e667c9847cd4324f1f53d64))
+* **fx,home:** replace CSS ring with 2D glyph-wave ripple and add Home Studio panel ([4175f15](https://github.com/webkubor/dsh-bloom-theme/commit/4175f155da666ae2326516f1b60bf351ca81f898))
+* **fx:** add composer top-edge typing sparks and ambient click ripples ([a2281b0](https://github.com/webkubor/dsh-bloom-theme/commit/a2281b0ab507c50a2d2f8f0d817c26bd0028f784))
+* **season:** add winter frost rim to composer and polish switcher menu UI ([eb5386b](https://github.com/webkubor/dsh-bloom-theme/commit/eb5386bca9eabfbf7902ba49c58b350ca1973062))
+* **switcher:** add seasonal glass rim and winter frost condensation ([f56df42](https://github.com/webkubor/dsh-bloom-theme/commit/f56df4243f5dacaeba67adb8a011b612207ddf81))
+
+
+### 📝 Documentation
+
+* **readme:** document dark mode effects and obsidian-prism inspiration ([258e016](https://github.com/webkubor/dsh-bloom-theme/commit/258e0161106c6d7a34d4558ef5801ee120836ebc))
+
+
+### 🎨 Styling
+
+* tighten Home Studio hero spacing to fit cleanly in 920px viewport ([e5a38a3](https://github.com/webkubor/dsh-bloom-theme/commit/e5a38a3913802dabcecbf9b44809f577c4261fc6))
+
 ## [0.31.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.30.7...v0.31.0) (2026-12-05)
 
 

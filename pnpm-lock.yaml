@@ -26,9 +26,6 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
-      ui-craft:
-        specifier: github:webkubor/ui-craft#v1.0.1
-        version: https://codeload.github.com/webkubor/ui-craft/tar.gz/fef7b65372260aaec16c770a415fad34e637ea41
 
 packages:
 
@@ -343,12 +340,6 @@ packages:
     engines: {node: '>=16.20.0'}
     hasBin: true
 
-  ui-craft@https://codeload.github.com/webkubor/ui-craft/tar.gz/fef7b65372260aaec16c770a415fad34e637ea41:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/webkubor/ui-craft/tar.gz/fef7b65372260aaec16c770a415fad34e637ea41}
-    version: 1.0.0
-    engines: {node: '>=18'}
-    hasBin: true
-
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
@@ -562,7 +553,5 @@ snapshots:
       '@typescript/typescript-sunos-x64': 7.0.2
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
-
-  ui-craft@https://codeload.github.com/webkubor/ui-craft/tar.gz/fef7b65372260aaec16c770a415fad34e637ea41: {}
 
   undici-types@8.9.0: {}

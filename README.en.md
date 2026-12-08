@@ -15,7 +15,7 @@
   <strong><a href="#install">Install</a></strong> · <a href="#make-it-yours">Quick start</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-![Material, background, and motion settings in Bloom 0.31.0](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.31.0/bloom-preview-v0.31.0.png)
+![Winter frost, Home Studio, and interactive effects in Bloom 0.32.0](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.32.0/bloom-preview-v0.32.0.png)
 
 ## Demo
 
@@ -23,7 +23,7 @@
 
 https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
 
-[Watch Bloom 0.31.0 in DSH Web](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.31.0/bloom-demo-v0.31.0.mp4)
+[Watch Bloom 0.32.0 in DSH Web](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.32.0/bloom-demo-v0.32.0.mp4)
 
 ## Why Bloom?
 

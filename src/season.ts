@@ -10,6 +10,7 @@
  * 支持通过 body[data-bloom-season-override] / body[data-bloom-daypart-override] 在测试中覆盖。
  */
 import { tr } from './lang.js'
+import { subscribeDomMutations } from './dom-observer.js'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 export type Daypart = 'dawn' | 'day' | 'dusk' | 'night'
@@ -179,7 +180,7 @@ export function initComposerFrost(): () => void {
     })
   }
 
-  const mo = new MutationObserver((records) => {
+  const stopDomObserver = subscribeDomMutations((records) => {
     for (const rec of records) {
       const n = rec.target
       const el = n instanceof Element ? n : n?.parentElement
@@ -189,14 +190,6 @@ export function initComposerFrost(): () => void {
       }
     }
   })
-  if (document.body) {
-    mo.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-content-phase', 'hidden', 'aria-modal', 'data-bloom-season-override', 'data-bloom-daypart-override'],
-    })
-  }
   window.addEventListener('resize', scheduleSync, { passive: true })
   window.addEventListener('scroll', scheduleSync, { passive: true, capture: true })
 
@@ -204,7 +197,7 @@ export function initComposerFrost(): () => void {
 
   const dispose = () => {
     disposed = true
-    mo.disconnect()
+    stopDomObserver()
     ro?.disconnect()
     ro = null
     observedCard = null

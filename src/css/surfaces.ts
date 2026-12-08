@@ -51,7 +51,10 @@ ${scope()} {
 }
 ${ROOT} [class*="_sidebarCol"] {
   --bloom-surface-plane: var(--dsw-specific-sidebar-fill);
-  --bloom-surface-shadow: 0 1px 0 rgba(0,0,0,.02);
+  --bloom-surface-shadow: inset -1px 0 0 color-mix(in oklch, var(--bloom-accent, #6b8f71) 20%, rgba(255,255,255,.45)), inset -14px 0 28px -18px color-mix(in oklch, var(--bloom-accent, #6b8f71) 18%, transparent), 8px 0 26px -14px color-mix(in oklch, var(--bloom-accent, #6b8f71) 16%, transparent);
+}
+${ROOT}[data-ds-dark-theme] [class*="_sidebarCol"] {
+  --bloom-surface-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset -1px 0 0 color-mix(in oklch, var(--bloom-accent, #6b8f71) 32%, rgba(255,255,255,.16)), inset -14px 0 28px -18px color-mix(in oklch, var(--bloom-accent, #6b8f71) 40%, transparent), 8px 0 28px -12px color-mix(in oklch, var(--bloom-accent, #6b8f71) 36%, transparent);
 }
 ${ROOT} header[class*="_header"] {
   --bloom-surface-plane: var(--dsw-alias-bg-base);
@@ -77,7 +80,8 @@ ${scope('::before')} {
 }
 ${scope(':hover')},
 ${scope(':focus-within')} { border-color: transparent; box-shadow: none; }
-${ROOT} div[class*="_bubble"] { backdrop-filter: none; -webkit-backdrop-filter: none; }
+${ROOT} div[class*="_bubble"] { backdrop-filter: none; -webkit-backdrop-filter: none; contain: style; }
+${ROOT} .md-code-block { contain: style; }
 /* [LES-36] */
 ${scope()} {
   background-color: transparent;

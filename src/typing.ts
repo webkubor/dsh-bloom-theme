@@ -1,22 +1,36 @@
 /**
- * 输入时的呼吸光、顶沿微光天际线与星辉弹出。
+ * 输入时的呼吸光、顶沿微光天际线与细雪星辉（单 Canvas 粒子引擎）。
  *
  * 做法：
  *   1. 在捕获阶段监听 composer 输入框，有输入时给 <body> 打上 data-bloom-typing="true"，
  *      停手 900ms 或失焦后撤掉。
- *   2. 输入时通过单帧 rAF 做 FastDOM 读写分离：先测量 composer 卡片与光标坐标，再在
- *      #dsh-bloom-typing-sparks 图层沿输入框正上方弹出高密度星辉并点亮顶沿天际线，
- *      动画结束后由 animationend / 超时兜底自动销毁，空闲时零节点、零常驻循环。
+ *   2. 粒子渲染统一走 #dsh-bloom-typing-sparks 内的单个 <canvas>，零 DOM 节点插删、
+ *      零样式重算、零 setTimeout 定时器；有活跃粒子时按单条 rAF 渲染，归零立即停帧。
  */
 
-import { isMotionAllowed, readMotion } from './dom.js'
+import { isMotionAllowed } from './dom.js'
 
 const TYPING_ATTR = 'data-bloom-typing'
 export const TYPING_SPARKS_ID = 'dsh-bloom-typing-sparks'
+const CANVAS_CLASS = 'dsh-bloom-typing-canvas'
 const IDLE_MS = 900
 const SPARK_THROTTLE_MS = 32
-const MAX_ACTIVE_SPARKS = 72
-const SPARK_TTL_MS = 1450
+const MAX_ACTIVE_SPARKS = 96
+
+interface SnowMote {
+  x: number
+  y: number
+  size: number
+  dx: number
+  rise: number
+  fall: number
+  sway: number
+  peak: number
+  glow: number
+  birth: number
+  dur: number
+  color: string
+}
 
 let disposeCurrent: (() => void) | undefined
 
@@ -43,55 +57,48 @@ function isComposerInput(el: EventTarget | null): el is HTMLElement {
 function setTyping(on: boolean): void {
   const body = document.body
   if (!body) return
-  if (on && readMotion()) body.setAttribute(TYPING_ATTR, 'true')
+  if (on) body.setAttribute(TYPING_ATTR, 'true')
   else body.removeAttribute(TYPING_ATTR)
 }
 
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val))
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v
 }
 
 function estimateCaretX(target: HTMLElement, cardRect: DOMRect): number {
-  const minX = cardRect.left + 16
-  const maxX = Math.max(minX, cardRect.right - 16)
-
-  if (target.isContentEditable) {
-    const sel = document.getSelection()
-    if (sel && sel.rangeCount > 0 && target.contains(sel.focusNode)) {
-      const range = sel.getRangeAt(0)
-      const rect = range.getClientRects()[0] ?? range.getBoundingClientRect()
-      if (rect && (rect.width > 0 || rect.height > 0 || rect.left > 0)) {
-        if (rect.left >= cardRect.left && rect.left <= cardRect.right) {
-          return clamp(rect.left, minX, maxX)
-        }
-      }
-    }
-  } else if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
-    const inRect = target.getBoundingClientRect()
-    const cs = window.getComputedStyle(target)
-    const fs = parseFloat(cs.fontSize) || 14
-    const pl = parseFloat(cs.paddingLeft) || 12
-    const pr = parseFloat(cs.paddingRight) || 12
-    const innerW = Math.max(40, inRect.width - pl - pr)
-    const pos = target.selectionEnd ?? target.value.length
-    const line = target.value.slice(0, pos).split('\n').pop() ?? ''
-    let lineW = 0
-    for (let i = 0; i < line.length; i++) {
-      lineW += line.charCodeAt(i) > 0x2e7f ? fs : fs * 0.56
-    }
-    return clamp(inRect.left + pl + (lineW % innerW), minX, maxX)
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
+    const len = target.value.length
+    const pos = target.selectionStart ?? len
+    const ratio = len > 0 ? clamp(pos / Math.max(len, 28), 0.08, 0.92) : 0.16
+    return cardRect.left + cardRect.width * ratio
   }
-
-  return clamp(cardRect.left + cardRect.width * 0.35, minX, maxX)
+  const sel = window.getSelection()
+  if (sel && sel.rangeCount > 0 && target.contains(sel.anchorNode)) {
+    const rect = sel.getRangeAt(0).getBoundingClientRect()
+    if (rect.left > 0) return clamp(rect.left, cardRect.left + 12, cardRect.right - 12)
+  }
+  return cardRect.left + cardRect.width * (0.2 + Math.random() * 0.6)
 }
 
 function resolveBurstCount(e: Event): number {
-  if (typeof InputEvent !== 'undefined' && e instanceof InputEvent) {
-    if (e.inputType?.startsWith('delete')) return 2
-    if (typeof e.data === 'string' && /[!！?？\n]/.test(e.data)) return 12
-    if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') return 12
-  }
-  return 8
+  if (!(e instanceof InputEvent)) return 7
+  const text = e.data ?? ''
+  if (text.length > 1) return Math.min(18, 7 + Math.ceil(text.length * 0.35))
+  if (e.inputType.startsWith('delete')) return 4
+  return 7 + Math.floor(Math.random() * 4)
+}
+
+function sampleSparkPalette(): string[] {
+  const body = document.body
+  if (!body) return ['#ffffff', '#9dc2ff', '#9fe0d6']
+  const dark = body.hasAttribute('data-ds-dark-theme')
+  const style = getComputedStyle(body)
+  const accent = style.getPropertyValue('--bloom-accent').trim() || '#6b8f71'
+  const m1 = style.getPropertyValue('--bloom-motion-1').trim() || accent
+  const m2 = style.getPropertyValue('--bloom-motion-2').trim() || accent
+  return dark
+    ? ['rgba(255, 255, 255, 0.95)', m1, m2, accent]
+    : [m1, m2, accent, m1]
 }
 
 /**
@@ -103,13 +110,21 @@ export function initTypingGlow(): () => void {
   disposeCurrent?.()
 
   let idleTimer: number | undefined
-  let rafId = 0
+  let emitRafId = 0
+  let animRafId = 0
   let lastEmitAt = 0
   let pendingBurst = 0
   let pendingTarget: HTMLElement | null = null
   let toneSeq = 0
   let ownsLayer = false
-  const sparkTimers = new Set<number>()
+  let paletteCache: string[] = []
+  let paletteAt = 0
+  let canvas: HTMLCanvasElement | null = null
+  let ctx: CanvasRenderingContext2D | null = null
+  let canvasW = 0
+  let canvasH = 0
+  let canvasDpr = 1
+  const motes: SnowMote[] = []
 
   const clearIdle = () => {
     if (idleTimer !== undefined) { window.clearTimeout(idleTimer); idleTimer = undefined }
@@ -139,8 +154,119 @@ export function initTypingGlow(): () => void {
     return created
   }
 
+  const ensureCanvas = (layer: HTMLElement): HTMLCanvasElement => {
+    if (!canvas || !canvas.isConnected || canvas.parentElement !== layer) {
+      const existing = layer.querySelector<HTMLCanvasElement>(`canvas.${CANVAS_CLASS}`)
+      canvas = existing ?? document.createElement('canvas')
+      canvas.className = CANVAS_CLASS
+      if (!canvas.parentElement) layer.appendChild(canvas)
+      ctx = canvas.getContext('2d')
+      canvasW = 0
+      canvasH = 0
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = window.innerWidth
+    const h = window.innerHeight
+    if (w !== canvasW || h !== canvasH || dpr !== canvasDpr) {
+      canvasW = w
+      canvasH = h
+      canvasDpr = dpr
+      canvas.width = Math.max(1, Math.round(w * dpr))
+      canvas.height = Math.max(1, Math.round(h * dpr))
+    }
+    return canvas
+  }
+
+  const syncCountAttr = () => {
+    if (canvas) canvas.dataset.sparkCount = String(motes.length)
+  }
+
+  const stopAnim = () => {
+    if (animRafId !== 0) {
+      window.cancelAnimationFrame(animRafId)
+      animRafId = 0
+    }
+    if (ctx && canvasW > 0 && canvasH > 0) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, canvas!.width, canvas!.height)
+    }
+    syncCountAttr()
+  }
+
+  const renderFrame = (now: number) => {
+    animRafId = 0
+    if (!ctx || !canvas || !canvas.isConnected || motes.length === 0 || !isMotionAllowed() || document.hidden) {
+      motes.length = 0
+      stopAnim()
+      return
+    }
+
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0)
+    ctx.clearRect(0, 0, canvasW, canvasH)
+
+    let write = 0
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i]
+      const t = (now - m.birth) / m.dur
+      if (t >= 1) continue
+      motes[write++] = m
+
+      let alpha: number
+      let scale: number
+      let offX: number
+      let offY: number
+      if (t < 0.16) {
+        const p = t / 0.16
+        const ease = 1 - Math.pow(1 - p, 2)
+        alpha = m.peak * ease
+        scale = 0.45 + 0.55 * ease
+        offX = m.dx * 0.3 * ease
+        offY = m.rise * ease
+      } else if (t < 0.58) {
+        const p = (t - 0.16) / 0.42
+        const ease = p * (2 - p)
+        alpha = m.peak * (1 - 0.22 * ease)
+        scale = 1 - 0.06 * ease
+        offX = m.dx * (0.3 + 0.38 * ease) + m.sway * ease
+        offY = m.rise * (1 - 0.7 * ease) + m.fall * 0.48 * ease
+      } else {
+        const p = (t - 0.58) / 0.42
+        const ease = 1 - Math.pow(1 - p, 2)
+        alpha = m.peak * 0.78 * (1 - ease)
+        scale = 0.94 - 0.44 * ease
+        offX = m.dx * (0.68 + 0.32 * ease) + m.sway * (1 + 0.4 * ease)
+        offY = m.rise * 0.3 * (1 - ease) + m.fall * (0.48 + 0.52 * ease)
+      }
+
+      if (alpha <= 0.01) continue
+      const px = m.x + offX
+      const py = m.y + offY
+      const r = Math.max(0.45, (m.size * scale) * 0.5)
+
+      ctx.globalAlpha = alpha * 0.35
+      ctx.fillStyle = m.color
+      ctx.beginPath()
+      ctx.arc(px, py, r + m.glow * 0.45, 0, Math.PI * 2)
+      ctx.fill()
+
+      ctx.globalAlpha = alpha
+      ctx.beginPath()
+      ctx.arc(px, py, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    motes.length = write
+    ctx.globalAlpha = 1
+    syncCountAttr()
+
+    if (motes.length > 0) {
+      animRafId = window.requestAnimationFrame(renderFrame)
+    } else {
+      stopAnim()
+    }
+  }
+
   const emitSparks = () => {
-    rafId = 0
+    emitRafId = 0
     const target = pendingTarget
     const count = pendingBurst
     pendingTarget = null
@@ -157,7 +283,7 @@ export function initTypingGlow(): () => void {
     const topEdge = cardRect.top
     const caretX = estimateCaretX(target, cardRect)
 
-    // ── Mutate 阶段（集中写入）───────────────────────────────────────────
+    // ── Mutate 阶段 ──────────────────────────────────────────────────────
     const layer = getOrCreateLayer()
     if (!layer) return
 
@@ -172,66 +298,50 @@ export function initTypingGlow(): () => void {
     horizon.style.width = `${cardRect.width.toFixed(1)}px`
     horizon.dataset.active = 'true'
 
-    const activeSparks = layer.querySelectorAll<HTMLElement>('i.dsh-bloom-typing-spark')
-    const overflow = activeSparks.length + count - MAX_ACTIVE_SPARKS
-    for (let i = 0; i < overflow && i < activeSparks.length; i++) {
-      activeSparks[i].remove()
+    ensureCanvas(layer)
+    const now = performance.now()
+    if (paletteCache.length === 0 || now - paletteAt > 1200) {
+      paletteCache = sampleSparkPalette()
+      paletteAt = now
     }
 
-    const focusCount = Math.ceil(count * 0.55)
+    const overflow = motes.length + count - MAX_ACTIVE_SPARKS
+    if (overflow > 0) motes.splice(0, Math.min(overflow, motes.length))
+
+    const focusCount = Math.ceil(count * 0.42)
     for (let i = 0; i < count; i++) {
-      const spark = document.createElement('i')
-      const isStar = i % 4 === 0
-      spark.className = isStar ? 'dsh-bloom-typing-spark is-star' : 'dsh-bloom-typing-spark'
-
-      const tone = toneSeq++ % 4
-      if (tone > 0) spark.dataset.tone = String(tone)
-
       const x = i < focusCount
-        ? clamp(caretX + (Math.random() - 0.5) * 84, cardRect.left + 8, cardRect.right - 8)
-        : cardRect.left + (0.04 + Math.random() * 0.92) * cardRect.width
+        ? clamp(caretX + (Math.random() - 0.5) * 110, cardRect.left + 8, cardRect.right - 8)
+        : cardRect.left + (0.02 + Math.random() * 0.96) * cardRect.width
 
-      const size = isStar
-        ? 5.4 + Math.random() * 3.0
-        : Math.random() < 0.25
-          ? 3.4 + Math.random() * 1.6
-          : 1.6 + Math.random() * 1.8
+      const size = Math.random() < 0.2
+        ? 1.9 + Math.random() * 0.7
+        : 0.9 + Math.random() * 0.9
 
-      const angle = (-32 - Math.random() * 116) * (Math.PI / 180)
-      const dist = 22 + Math.pow(Math.random(), 0.85) * 76
-      const dx = Math.cos(angle) * dist * 0.65
-      const dy = Math.sin(angle) * dist
+      const spawnLift = 4 + Math.pow(Math.random(), 0.9) * 44
+      const tone = toneSeq++ % paletteCache.length
 
-      const st = spark.style
-      st.left = `${x.toFixed(1)}px`
-      st.top = `${(topEdge + (Math.random() - 0.5) * 4).toFixed(1)}px`
-      st.width = `${size.toFixed(1)}px`
-      st.height = `${size.toFixed(1)}px`
-      st.setProperty('--dx', `${dx.toFixed(1)}px`)
-      st.setProperty('--dy', `${dy.toFixed(1)}px`)
-      st.setProperty('--rot', `${((Math.random() - 0.5) * 140).toFixed(0)}deg`)
-      st.setProperty('--peak', (0.68 + Math.random() * 0.32).toFixed(2))
-      st.setProperty('--glow', `${(size * 2.4).toFixed(1)}px`)
-      st.setProperty('--dur', `${(780 + Math.random() * 520).toFixed(0)}ms`)
-
-      let cleaned = false
-      let timerId = 0
-      const cleanup = () => {
-        if (cleaned) return
-        cleaned = true
-        if (timerId) {
-          window.clearTimeout(timerId)
-          sparkTimers.delete(timerId)
-        }
-        spark.remove()
-      }
-      spark.addEventListener('animationend', cleanup, { once: true })
-      timerId = window.setTimeout(cleanup, SPARK_TTL_MS)
-      sparkTimers.add(timerId)
-      layer.appendChild(spark)
+      motes.push({
+        x,
+        y: topEdge - spawnLift,
+        size,
+        dx: (Math.random() - 0.5) * 16,
+        rise: -(3 + Math.random() * 10),
+        fall: 16 + Math.random() * 28,
+        sway: (Math.random() - 0.5) * 18,
+        peak: 0.48 + Math.random() * 0.46,
+        glow: size * 1.4,
+        birth: now,
+        dur: 1400 + Math.random() * 900,
+        color: paletteCache[tone] ?? '#ffffff',
+      })
     }
 
-    lastEmitAt = performance.now()
+    syncCountAttr()
+    lastEmitAt = now
+    if (animRafId === 0 && motes.length > 0) {
+      animRafId = window.requestAnimationFrame(renderFrame)
+    }
   }
 
   const onInput = (e: Event) => {
@@ -248,14 +358,13 @@ export function initTypingGlow(): () => void {
     const now = performance.now()
     pendingBurst = Math.max(pendingBurst, resolveBurstCount(e))
     pendingTarget = e.target
-    if (rafId === 0 && (lastEmitAt === 0 || now - lastEmitAt >= SPARK_THROTTLE_MS)) {
-      rafId = window.requestAnimationFrame(emitSparks)
+    if (emitRafId === 0 && (lastEmitAt === 0 || now - lastEmitAt >= SPARK_THROTTLE_MS)) {
+      emitRafId = window.requestAnimationFrame(emitSparks)
     }
   }
 
   const onFocusOut = (e: Event) => {
     if (!isComposerInput(e.target)) return
-    // 失焦直接熄：光跟着人走，不留在空框上
     clearIdle()
     setTyping(false)
     deactivateHorizon()
@@ -268,14 +377,16 @@ export function initTypingGlow(): () => void {
     document.removeEventListener('input', onInput, true)
     document.removeEventListener('focusout', onFocusOut, true)
     clearIdle()
-    if (rafId !== 0) {
-      window.cancelAnimationFrame(rafId)
-      rafId = 0
+    if (emitRafId !== 0) {
+      window.cancelAnimationFrame(emitRafId)
+      emitRafId = 0
     }
-    for (const id of sparkTimers) window.clearTimeout(id)
-    sparkTimers.clear()
+    motes.length = 0
+    stopAnim()
     pendingTarget = null
     pendingBurst = 0
+    canvas = null
+    ctx = null
     setTyping(false)
     const layer = document.getElementById(TYPING_SPARKS_ID)
     if (layer) {

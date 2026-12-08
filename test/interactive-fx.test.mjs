@@ -148,33 +148,30 @@ test('typing in composer emits sparks above the composer and cleans them up afte
     const card = document.querySelector('.x_card')
     const cardRect = card.getBoundingClientRect()
     const horizon = layer?.querySelector('.dsh-bloom-typing-horizon')
-    const sparks = Array.from(layer?.querySelectorAll('.dsh-bloom-typing-spark') ?? [])
-    const stars = sparks.filter(el => el.classList.contains('is-star'))
-    const tops = sparks.map(el => parseFloat(el.style.top))
-    const lefts = sparks.map(el => parseFloat(el.style.left))
+    const canvas = layer?.querySelector('canvas.dsh-bloom-typing-canvas')
+    const domSparkNodes = layer?.querySelectorAll('i.dsh-bloom-typing-spark').length ?? 0
     return {
-      sparkCount: sparks.length,
-      starCount: stars.length,
+      hasCanvas: !!canvas,
+      domSparkNodes,
+      sparkCount: Number(canvas?.dataset.sparkCount ?? '0'),
       horizonActive: horizon?.dataset.active,
       horizonTop: horizon ? parseFloat(horizon.style.top) : null,
       cardTop: cardRect.top,
-      allNearTopEdge: tops.every(y => Math.abs(y - cardRect.top) <= 6),
-      allWithinCardWidth: lefts.every(x => x >= cardRect.left && x <= cardRect.right),
     }
   })
 
+  assert.equal(snapshot.hasCanvas, true, 'expected single canvas renderer for typing snow motes')
+  assert.equal(snapshot.domSparkNodes, 0, 'expected zero DOM spark nodes')
   assert.ok(snapshot.sparkCount >= 8, `expected high-density sparks, got ${snapshot.sparkCount}`)
-  assert.ok(snapshot.starCount >= 2, `expected 4-point star sparks, got ${snapshot.starCount}`)
   assert.equal(snapshot.horizonActive, 'true')
   assert.ok(Math.abs(snapshot.horizonTop - snapshot.cardTop) <= 2)
-  assert.ok(snapshot.allNearTopEdge)
-  assert.ok(snapshot.allWithinCardWidth)
 
-  await page.waitForTimeout(1550)
+  await page.waitForTimeout(2700)
   const after = await page.evaluate(() => {
     const layer = document.getElementById(window.fx.TYPING_SPARKS_ID)
+    const canvas = layer?.querySelector('canvas.dsh-bloom-typing-canvas')
     return {
-      remainingSparks: layer?.querySelectorAll('.dsh-bloom-typing-spark').length ?? 0,
+      remainingSparks: Number(canvas?.dataset.sparkCount ?? '0'),
       horizonActive: layer?.querySelector('.dsh-bloom-typing-horizon')?.dataset.active ?? null,
     }
   })
@@ -309,7 +306,7 @@ test('motion off and reduced motion suppress sparks and active ripples; idle run
   await page.keyboard.type('quiet')
   await page.mouse.click(960, 180)
   await page.waitForTimeout(80)
-  assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-typing-spark').length), 0)
+  assert.equal(await page.evaluate(() => Number(document.querySelector('canvas.dsh-bloom-typing-canvas')?.dataset.sparkCount ?? '0')), 0)
   assert.equal(await page.evaluate(() => document.querySelector('canvas.dsh-bloom-ripple-canvas')?.hasAttribute('data-active')), false)
 
   await page.evaluate(() => {

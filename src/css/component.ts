@@ -65,7 +65,9 @@ body[data-bloom-variant] [class*="_scrollBody"] {
      glass.ts 137 那条 v0.10.x 的设计、v0.15 在 sidebar 上**什么也不加**。
      等 owner 拍板要不要跨变体换色（这是个跨 10 个变体的设计决策）再动。
      密度补齐这一版的"质感"留给气泡纸感 + composer hover lift + 入场节奏。 */
-  box-shadow: 1px 0 0 var(--bloom-hairline), 8px 0 32px -10px var(--bloom-glow);
+  box-shadow:
+    1px 0 0 color-mix(in oklch, var(--bloom-accent, #6b8f71) 28%, var(--bloom-hairline)),
+    8px 0 28px -12px color-mix(in oklch, var(--bloom-accent, #6b8f71) 30%, var(--bloom-glow));
   /* 顶部莫兰迪淡染，跟主区氛围同源，消除"两块拼起来"的割裂感 */
   background-image:
     linear-gradient(180deg, rgba(var(--bloom-morandi), 0.1), transparent 260px),
@@ -978,7 +980,7 @@ body[data-bloom-motion="off"] .dsh-bloom-sparkles > b.s-met,
 body[data-bloom-motion="off"] [class*="_turnStatus"]:not([class*="_turnStatusClock"]),
 body[data-bloom-motion="off"] [class*="_turnStatusClock"],
 body[data-bloom-motion="off"] [data-text-shimmer],
-body[data-bloom-motion="off"] .dsh-bloom-typing-spark,
+body[data-bloom-motion="off"] .dsh-bloom-typing-canvas,
 body[data-bloom-motion="off"] .dsh-bloom-typing-horizon,
 body[data-bloom-motion="off"] .dsh-bloom-hs-tab,
 body[data-bloom-motion="off"] button:has(> [data-text-shimmer]) [data-step-process-icon],
@@ -989,8 +991,7 @@ html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
 }
 /* 动效关掉后流星与粒子仍留着 filter / will-change，会白占合成层；一并摘掉。 */
 body[data-bloom-motion="off"] .dsh-bloom-sparkles > i,
-body[data-bloom-motion="off"] .dsh-bloom-sparkles > b.s-met,
-body[data-bloom-motion="off"] .dsh-bloom-typing-spark {
+body[data-bloom-motion="off"] .dsh-bloom-sparkles > b.s-met {
   filter: none !important;
   will-change: auto !important;
 }
@@ -1008,7 +1009,7 @@ body[data-bloom-motion="off"] [data-text-shimmer] { filter: none !important; }
   div[class*="_scrollBody"] > div[class*="_card"],
   button[class*="_newSession"],
   [class*="_scrollBody"]:not(:has(div[class*="_bubble"]))::before,
-  .dsh-bloom-typing-spark,
+  .dsh-bloom-typing-canvas,
   .dsh-bloom-typing-horizon,
   .dsh-bloom-hs-tab,
   ::view-transition-old(root), ::view-transition-new(root) {

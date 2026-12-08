@@ -537,60 +537,11 @@ body[data-ds-dark-theme] .dsh-bloom-typing-horizon {
   opacity: 0.9;
 }
 
-.dsh-bloom-typing-spark {
-  --spark-c: var(--bloom-motion-1, var(--bloom-accent, #6b8f71));
+.dsh-bloom-typing-canvas {
   position: absolute;
-  border-radius: 50%;
-  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  transform: translate(-50%, -50%) scale(0.3);
-  will-change: transform, opacity;
-  background: color-mix(in oklch, var(--spark-c) 82%, #fff);
-  box-shadow: 0 0 var(--glow, 6px) color-mix(in oklch, var(--spark-c), transparent 25%);
-  animation: bloom-typing-spark var(--dur, 720ms) cubic-bezier(0.2, 0.85, 0.32, 1) forwards;
-}
-
-.dsh-bloom-typing-spark[data-tone="2"] {
-  --spark-c: var(--bloom-motion-2, var(--bloom-accent, #6b8f71));
-}
-
-.dsh-bloom-typing-spark[data-tone="3"] {
-  --spark-c: var(--bloom-accent, #6b8f71);
-}
-
-body[data-ds-dark-theme] .dsh-bloom-typing-spark {
-  background: #fff;
-  box-shadow: 0 0 var(--glow, 4px) rgba(255, 255, 255, 0.78);
-}
-
-body[data-ds-dark-theme] .dsh-bloom-typing-spark[data-tone] {
-  background: color-mix(in oklch, var(--spark-c) 45%, #fff);
-  box-shadow: 0 0 var(--glow, 6px) color-mix(in oklch, var(--spark-c) 85%, #fff);
-}
-
-.dsh-bloom-typing-spark.is-star {
-  border-radius: 0;
-  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-  box-shadow: none;
-  filter: drop-shadow(0 0 4px var(--spark-c));
-}
-
-@keyframes bloom-typing-spark {
-  0% {
-    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
-    opacity: 0;
-  }
-  18% {
-    transform: translate(calc(-50% + var(--dx) * 0.42), calc(-50% + var(--dy) * 0.72)) scale(1.18) rotate(calc(var(--rot, 45deg) * 0.3));
-    opacity: var(--peak, 0.92);
-  }
-  56% {
-    transform: translate(calc(-50% + var(--dx) * 0.85), calc(-50% + var(--dy))) scale(1) rotate(calc(var(--rot, 45deg) * 0.75));
-    opacity: calc(var(--peak, 0.92) * 0.78);
-  }
-  100% {
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 12px)) scale(0.22) rotate(var(--rot, 45deg));
-    opacity: 0;
-  }
 }
 `

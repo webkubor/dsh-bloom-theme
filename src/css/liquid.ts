@@ -50,7 +50,9 @@ ${s} div[class*="_composer"] div[class*="_card"]::before {
   -webkit-backdrop-filter: ${BLUR};
   box-shadow: none;
 }
-${s} [class*="_sidebarCol"],
+${s} [class*="_sidebarCol"] {
+  box-shadow: 8px 0 26px -14px color-mix(in oklch, var(--bloom-accent, #6b8f71) ${dark ? '34%' : '16%'}, transparent);
+}
 ${s} header[class*="_header"] {
   box-shadow: none;
 }
@@ -65,6 +67,12 @@ ${s} header[class*="_header"]::before {
   inset: 0;
   border-radius: inherit;
   box-shadow: ${RIM};
+}
+${s} [class*="_sidebarCol"]::before {
+  box-shadow:
+    ${RIM},
+    inset -1px 0 0 color-mix(in oklch, var(--bloom-accent, #6b8f71) ${dark ? '30%' : '20%'}, rgba(255,255,255,${dark ? '0.14' : '0.45'})),
+    inset -14px 0 28px -18px color-mix(in oklch, var(--bloom-accent, #6b8f71) ${dark ? '38%' : '18%'}, transparent);
 }
 ${s} [class*="_sidebarCol"] [class*="_root"]:has(> [class*="_regionArea"]),
 ${s} [class*="_sidebarCol"] :is([class*="_regionArea"], [class*="_listArea"], [class*="_treeBody"], [class*="_list"]) {

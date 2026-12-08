@@ -6,6 +6,8 @@
  * 进入正式对话或存在模态弹窗时自动隐藏。
  */
 
+import { subscribeDomMutations } from './dom-observer.js'
+
 export const HOME_STUDIO_ID = 'dsh-bloom-home-studio'
 const HOME_STATS_URL = '/api/bloom/home-stats'
 const FALLBACK_USAGE_URL = '/api/dsh-llm-hub/usage/summary'
@@ -534,7 +536,7 @@ export function initHomeStudio(): () => void {
     return !!el.closest(`#${HOME_STUDIO_ID}, #dsh-bloom-typing-sparks, #dsh-bloom-ripples, #dsh-bloom-sparkles`)
   }
 
-  const mo = new MutationObserver((records) => {
+  const stopDomObserver = subscribeDomMutations((records) => {
     for (const rec of records) {
       if (!isIgnoredTarget(rec.target)) {
         scheduleSync()
@@ -542,14 +544,6 @@ export function initHomeStudio(): () => void {
       }
     }
   })
-  if (document.body) {
-    mo.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-content-phase', 'hidden', 'aria-modal'],
-    })
-  }
   window.addEventListener('resize', scheduleSync, { passive: true })
 
   render()
@@ -557,7 +551,7 @@ export function initHomeStudio(): () => void {
   const dispose = () => {
     disposed = true
     controller?.abort()
-    mo.disconnect()
+    stopDomObserver()
     ro?.disconnect()
     ro = null
     observedCard = null

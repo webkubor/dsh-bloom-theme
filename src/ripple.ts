@@ -702,7 +702,7 @@ export function initAmbientRipple(): () => void {
     mo.observe(document.body, {
       attributes: true,
       attributeFilter: ['data-bloom-variant', 'data-ds-dark-theme', 'data-bloom-ambience-dark', 'data-bloom-ambience-light', 'data-bloom-motion'],
-      subtree: true,
+      subtree: false,
       childList: false,
     })
   }

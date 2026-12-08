@@ -20,6 +20,7 @@ import { copyDiagnostics, formatDiagnosticsMarkdown } from './diagnostics.js'
 import { buildFeedbackUrl } from './feedback.js'
 import { createShareCapture } from './share-capture.js'
 import { track, telemetryEnabled, setTelemetryEnabled, type PanelEvent } from './track.js'
+import { getSeasonSnapshot } from './season.js'
 
 /* 「本版更新」内容在构建时由 scripts/bundle.mjs 注入（CHANGELOG.md 里当前版本那一节）；
    tsc 单独编译时该常量不存在，走兜底分支。 */
@@ -236,7 +237,8 @@ export function buildSwitcherHTML(currentVariant) {
       `<span class="dsh-bloom-option__name" aria-hidden="true">${variantName(v)}</span>` +
       `${isNewVariant(v, PLUGIN_VERSION) ? `<span class="dsh-bloom-option__new" aria-hidden="true"></span>` : ''}</button>`
   }).join('')
-  return `<div class="dsh-bloom-switcher" data-plugin="${PLUGIN_ID}">
+  const snap = getSeasonSnapshot()
+  return `<div class="dsh-bloom-switcher" data-plugin="${PLUGIN_ID}" data-bloom-season="${snap.season}" data-bloom-daypart="${snap.daypart}">
   <button type="button" class="dsh-bloom-trigger" aria-label="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL)}" aria-haspopup="dialog" aria-expanded="false" title="${tr('Bloom 主题 · v{0}', PLUGIN_VERSION_LABEL)}">
     <span class="dsh-bloom-dot" style="${dotStyle(currentVariant)}"></span>
     <span class="dsh-bloom-trigger__name">${variantName(currentVariant)}</span>
@@ -244,13 +246,14 @@ export function buildSwitcherHTML(currentVariant) {
       <path d="M2 4l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
-  <div class="dsh-bloom-menu" lang="${getLang()}" role="dialog" aria-label="${tr('Bloom 外观设置')}" hidden>
+  <div class="dsh-bloom-menu" lang="${getLang()}" role="dialog" aria-label="${tr('Bloom 外观设置')}" data-bloom-season="${snap.season}" data-bloom-daypart="${snap.daypart}" hidden>
     <div class="dsh-bloom-head">
       <span class="dsh-bloom-head__title">${tr('外观')}</span>
       <span class="dsh-bloom-head__current">
         <span class="dsh-bloom-dot" style="${dotStyle(currentVariant)}"></span>
         <span data-head-name>${variantName(currentVariant)}</span>
       </span>
+      <span class="dsh-bloom-season-pill" data-season-pill title="${snap.hint}">${snap.iconSVG}<span>${snap.label}</span></span>
       <button type="button" class="dsh-bloom-close" aria-label="${tr('关闭')}">✕</button>
     </div>
     <div class="dsh-bloom-section">${tr('主题')}</div>
@@ -390,6 +393,22 @@ function setMoreOpen(root: HTMLElement, open: boolean) {
     window.setTimeout(() => {
       if (body.dataset.open !== 'true') body.hidden = true
     }, 300)
+  }
+}
+
+function syncSeasonPill(el: HTMLElement) {
+  const snap = getSeasonSnapshot()
+  el.setAttribute('data-bloom-season', snap.season)
+  el.setAttribute('data-bloom-daypart', snap.daypart)
+  const menu = el.querySelector<HTMLElement>('.dsh-bloom-menu')
+  if (menu) {
+    menu.setAttribute('data-bloom-season', snap.season)
+    menu.setAttribute('data-bloom-daypart', snap.daypart)
+  }
+  const pill = el.querySelector<HTMLElement>('[data-season-pill]')
+  if (pill) {
+    pill.title = snap.hint
+    pill.innerHTML = `${snap.iconSVG}<span>${snap.label}</span>`
   }
 }
 
@@ -682,6 +701,7 @@ export function buildSwitcherEl(initialVariant) {
     // 先同步行内容（会改变面板高度），再按真实视口夹一次位置：
     // 触发器在标题栏哪一端、面板最终多高，夹取都要按最终状态算。
     syncAppearanceRow(el)
+    syncSeasonPill(el)
     placeMenu(el)
       // 打开时把焦点移到当前选中项，键盘用户立刻知道在哪
     const active = menu.querySelector<HTMLElement>('.dsh-bloom-option[data-active="true"]')

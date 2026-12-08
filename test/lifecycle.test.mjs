@@ -621,4 +621,33 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   await open()
   await menu.locator('[data-mode="light"]').click()
   assert.deepEqual(await state(), { dark: false, material: 'liquid', light: 'wash', darkBackground: 'galaxy' })
+
+  // Seasonal frost chrome updates cleanly on open without disturbing menu box or focus
+  await page.evaluate(() => {
+    document.body.dataset.bloomSeasonOverride = 'winter'
+    document.body.dataset.bloomDaypartOverride = 'night'
+  })
+  await page.click('.dsh-bloom-close')
+  await open()
+  const frost = await page.evaluate(() => {
+    const m = document.querySelector('.dsh-bloom-menu')
+    const after = getComputedStyle(m, '::after')
+    const before = getComputedStyle(m, '::before')
+    const head = m.querySelector('.dsh-bloom-head')?.getBoundingClientRect()
+    const pill = m.querySelector('[data-season-pill]')?.getBoundingClientRect()
+    return {
+      season: m.dataset.bloomSeason,
+      daypart: m.dataset.bloomDaypart,
+      pillText: m.querySelector('[data-season-pill]')?.textContent?.trim(),
+      beforeOpacity: before.opacity,
+      afterImage: after.backgroundImage,
+      pillFitsHead: !!(head && pill && pill.right <= head.right + 1 && pill.height <= head.height),
+    }
+  })
+  assert.equal(frost.season, 'winter')
+  assert.equal(frost.daypart, 'night')
+  assert.match(frost.pillText, /冬凝|Winter/)
+  assert.equal(frost.beforeOpacity, '1')
+  assert.match(frost.afterImage, /data:image\/svg\+xml/)
+  assert.equal(frost.pillFitsHead, true)
 })

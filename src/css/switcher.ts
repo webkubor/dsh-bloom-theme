@@ -2,6 +2,43 @@
  * 顶栏主题切换器与外观菜单样式。
  * 路由：conversation.session.header.utilities 提供锚点，shell.overlay 承载控件。
  */
+function frostCornerSvg(stroke: string, glow: string, highlight: string, flipX = false, flipY = false): string {
+  const tx = flipX ? 'translate(96 0) scale(-1 1)' : flipY ? 'translate(0 96) scale(1 -1)' : ''
+  const xf = flipX && flipY ? 'translate(96 96) scale(-1 -1)' : tx
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">',
+    '<defs><radialGradient id="g" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2 2) scale(78)">',
+    '<stop offset="0" stop-color="' + glow + '" stop-opacity=".28"/>',
+    '<stop offset=".45" stop-color="' + glow + '" stop-opacity=".11"/>',
+    '<stop offset="1" stop-color="' + glow + '" stop-opacity="0"/>',
+    '</radialGradient></defs>',
+    '<g transform="' + xf + '"><rect width="96" height="96" fill="url(#g)"/>',
+    '<g fill="none" stroke="' + stroke + '" stroke-linecap="round">',
+    '<path d="M2 24 C10 17, 17 10, 25 2 M8 37 C14 27, 23 18, 38 7 M2 13 L13 2" stroke-width=".75" stroke-opacity=".46"/>',
+    '<path d="M12 14 L8 6 M12 14 L20 10 M21 9 L20 3 M15 22 L7 21 M27 12 L33 13 M19 29 L17 36 M4 48 C10 41, 14 35, 18 28 M47 4 C40 9, 34 14, 27 18" stroke-width=".6" stroke-opacity=".36"/>',
+    '<path d="M5 18 L5 13 M17 5 L12 5 M30 4 L28 10 M4 30 L10 28 M42 12 L46 6 M12 42 L6 46" stroke-width=".55" stroke-opacity=".32"/>',
+    '</g><g stroke="' + highlight + '" stroke-width=".6" stroke-opacity=".55" stroke-linecap="round">',
+    '<path d="M17 17v5M14.5 19.5h5M31 9v3.6M29.2 10.8h3.6M9.5 31v3.6M7.7 32.8h3.6"/>',
+    '</g></g></svg>',
+  ].join('')
+  return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
+}
+
+function winterFrostLayer(dark: boolean): string {
+  const stroke = dark ? '#dcf0ff' : '#5ea6db'
+  const glow = dark ? '#cfeaff' : '#ffffff'
+  const hi = dark ? '#ffffff' : '#9ed4f8'
+  const topFade = dark ? 'rgba(215, 240, 255, .14)' : 'rgba(255, 255, 255, .42)'
+  const botFade = dark ? 'rgba(195, 230, 255, .10)' : 'rgba(180, 222, 250, .18)'
+  return [
+    frostCornerSvg(stroke, glow, hi) + ' top left / 96px 96px no-repeat',
+    frostCornerSvg(stroke, glow, hi, true, false) + ' top right / 96px 96px no-repeat',
+    frostCornerSvg(stroke, glow, hi, false, true) + ' bottom left / 96px 96px no-repeat',
+    frostCornerSvg(stroke, glow, hi, true, true) + ' bottom right / 96px 96px no-repeat',
+    'linear-gradient(180deg, ' + topFade + ' 0%, transparent 18%, transparent 84%, ' + botFade + ' 100%)',
+  ].join(', ')
+}
+
 export const SWITCHER_CSS = `
 /* The host positions our empty anchor among the header utilities.
    Native corner controls keep their own slot (#142/#143). */
@@ -93,7 +130,7 @@ export const SWITCHER_CSS = `
 .dsh-bloom-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 14px 10px;
   /* 使用柔和微阴影替代硬边框分割，形成平滑过渡 */
   box-shadow: 0 6px 10px -8px color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 78%);
@@ -130,6 +167,31 @@ export const SWITCHER_CSS = `
   background: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 92%);
   font-size: 12px;
 }
+.dsh-bloom-season-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-secondary, #666);
+  background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 5%, transparent);
+  border: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 8%, transparent);
+}
+.dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
+  color: #2f6c96;
+  background: rgba(190, 228, 255, 0.24);
+  border-color: rgba(145, 202, 242, 0.42);
+}
+body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
+  color: #cbe7ff;
+  background: rgba(168, 218, 255, 0.12);
+  border-color: rgba(205, 236, 255, 0.24);
+}
+.dsh-bloom-season-pill__icon { flex: none; display: block; opacity: .9; }
 .dsh-bloom-close {
   appearance: none; border: 0; background: transparent; cursor: pointer;
   color: var(--dsw-alias-label-tertiary, #999);
@@ -1306,4 +1368,101 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
 .dsh-bloom-settings-icon__svg { display: block; width: 100%; height: 100%; }
+
+/* ═══ 季节 × 时段玻璃边缘气氛 ═════════════════════════════════════════════
+ * 全画在伪元素 ::before（1.5px 折光霜边）与 ::after（四角凝霜结晶纹理）上，
+ * 保持 .dsh-bloom-menu 本体完全交由 ADAPTIVE_CSS / liquid.ts 控制，
+ * 既能呈现出「玻璃边上被冰霜凝住」，也不破坏毛玻璃 / 磨砂 / 液态的材质契约。
+ */
+.dsh-bloom-menu {
+  --bloom-frost-angle: 138deg;
+}
+.dsh-bloom-menu[data-bloom-daypart="dawn"] { --bloom-frost-angle: 118deg; }
+.dsh-bloom-menu[data-bloom-daypart="day"] { --bloom-frost-angle: 142deg; }
+.dsh-bloom-menu[data-bloom-daypart="dusk"] { --bloom-frost-angle: 224deg; }
+.dsh-bloom-menu[data-bloom-daypart="night"] { --bloom-frost-angle: 316deg; }
+
+.dsh-bloom-menu::before,
+.dsh-bloom-menu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+}
+.dsh-bloom-menu::before {
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+}
+.dsh-bloom-menu::after {
+  opacity: 0;
+}
+
+/* 冬（12–2 月）：玻璃四缘冷霜光带 + 四角冰晶霜花凝结 */
+.dsh-bloom-menu[data-bloom-season="winter"]::before {
+  opacity: 1;
+  background: linear-gradient(
+    var(--bloom-frost-angle),
+    rgba(130, 190, 236, 0.72) 0%,
+    rgba(255, 255, 255, 0.85) 20%,
+    rgba(165, 212, 245, 0.24) 50%,
+    rgba(255, 255, 255, 0.72) 82%,
+    rgba(140, 198, 240, 0.68) 100%
+  );
+}
+body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"]::before {
+  background: linear-gradient(
+    var(--bloom-frost-angle),
+    rgba(235, 248, 255, 0.86) 0%,
+    rgba(170, 218, 248, 0.44) 22%,
+    rgba(205, 236, 255, 0.14) 50%,
+    rgba(176, 222, 250, 0.36) 80%,
+    rgba(232, 246, 255, 0.76) 100%
+  );
+}
+.dsh-bloom-menu[data-bloom-season="winter"]::after {
+  opacity: 0.92;
+  background: ${winterFrostLayer(false)};
+  box-shadow:
+    inset 0 0 18px rgba(155, 208, 246, 0.22),
+    inset 0 1px 6px rgba(255, 255, 255, 0.55);
+}
+body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"]::after {
+  opacity: 1;
+  background: ${winterFrostLayer(true)};
+  box-shadow:
+    inset 0 0 22px rgba(188, 228, 255, 0.16),
+    inset 0 1px 6px rgba(235, 247, 255, 0.24);
+}
+.dsh-bloom-menu[data-bloom-season="winter"][data-bloom-daypart="night"]::after {
+  box-shadow:
+    inset 0 0 24px rgba(165, 214, 250, 0.20),
+    inset 0 1px 8px rgba(215, 240, 255, 0.28);
+}
+
+/* 春（晨露青岚）/ 夏（晴光棱镜）/ 秋（暖金琥珀）对应季节玻璃边 */
+.dsh-bloom-menu[data-bloom-season="spring"]::before {
+  opacity: 0.85;
+  background: linear-gradient(var(--bloom-frost-angle), rgba(145, 212, 184, 0.65), rgba(242, 216, 228, 0.35) 50%, rgba(165, 222, 196, 0.6));
+}
+.dsh-bloom-menu[data-bloom-season="summer"]::before {
+  opacity: 0.85;
+  background: linear-gradient(var(--bloom-frost-angle), rgba(140, 212, 250, 0.7), rgba(255, 244, 198, 0.38) 50%, rgba(130, 206, 246, 0.6));
+}
+.dsh-bloom-menu[data-bloom-season="autumn"]::before {
+  opacity: 0.85;
+  background: linear-gradient(var(--bloom-frost-angle), rgba(236, 188, 128, 0.7), rgba(214, 148, 108, 0.3) 50%, rgba(242, 204, 148, 0.6));
+}
+
+body[data-bloom-glass="solid"] .dsh-bloom-menu::before,
+body[data-bloom-glass="solid"] .dsh-bloom-menu::after { display: none; }
+@media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .dsh-bloom-menu::before,
+  .dsh-bloom-menu::after { display: none; }
+}
 `

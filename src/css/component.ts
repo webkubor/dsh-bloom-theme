@@ -983,6 +983,7 @@ body[data-bloom-motion="off"] [data-text-shimmer],
 body[data-bloom-motion="off"] .dsh-bloom-typing-canvas,
 body[data-bloom-motion="off"] .dsh-bloom-typing-horizon,
 body[data-bloom-motion="off"] .dsh-bloom-hs-tab,
+body[data-bloom-motion="off"] .dsh-bloom-hs-cell,
 body[data-bloom-motion="off"] button:has(> [data-text-shimmer]) [data-step-process-icon],
 html:has(body[data-bloom-motion="off"])::view-transition-old(root),
 html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
@@ -1012,6 +1013,7 @@ body[data-bloom-motion="off"] [data-text-shimmer] { filter: none !important; }
   .dsh-bloom-typing-canvas,
   .dsh-bloom-typing-horizon,
   .dsh-bloom-hs-tab,
+  .dsh-bloom-hs-cell,
   ::view-transition-old(root), ::view-transition-new(root) {
     animation: none !important;
     transition: none !important;

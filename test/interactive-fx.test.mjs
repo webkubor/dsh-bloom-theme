@@ -257,6 +257,17 @@ test('Home Studio panel renders real stats in hero phase and hides when phase tu
   assert.ok(hs.litCount >= 1)
   assert.match(hs.text, /gemini-4-carbon/)
 
+  await page.locator('#dsh-bloom-home-studio .dsh-bloom-hs-cell:not([data-lv="0"])').first().hover()
+  const hoverState = await page.evaluate(() => {
+    const hover = document.querySelectorAll('#dsh-bloom-home-studio .dsh-bloom-hs-cell.is-hover').length
+    const neighbor = document.querySelectorAll('#dsh-bloom-home-studio .dsh-bloom-hs-cell.is-neighbor').length
+    const tip = document.querySelector('#dsh-bloom-home-studio .dsh-bloom-hs-tip')
+    return { hover, neighbor, tipVisible: tip?.dataset.visible }
+  })
+  assert.equal(hoverState.hover, 1)
+  assert.ok(hoverState.neighbor >= 2)
+  assert.equal(hoverState.tipVisible, 'true')
+
   await page.locator('[data-hs-tab="models"]').click()
   assert.match(await page.locator(`#${'dsh-bloom-home-studio'}`).innerText(), /9 次/)
 

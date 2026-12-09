@@ -398,7 +398,11 @@ export function initHomeStudio(): () => void {
     let bodyHtml = ''
     if (activeTab === 'overview') {
       const heatHtml = view.cells
-        .map((c) => `<span class="dsh-bloom-hs-cell" data-lv="${c.lv}" title="${c.day} · ${fmtCompact(c.tok)} tokens"></span>`)
+        .map((c, idx) => {
+          const col = Math.floor(idx / 7)
+          const row = idx % 7
+          return `<span class="dsh-bloom-hs-cell" data-idx="${idx}" data-lv="${c.lv}" data-day="${esc(c.day)}" data-tok="${c.tok}" style="--col:${col};--row:${row}" aria-label="${esc(c.day)} ${fmtCompact(c.tok)} tokens"></span>`
+        })
         .join('')
       bodyHtml = `
         <div class="dsh-bloom-hs-grid">
@@ -433,7 +437,10 @@ export function initHomeStudio(): () => void {
             <span class="dsh-bloom-hs-sub">${view.models.length > 0 ? `${view.models[0].calls} 次调用` : '本地统计'}</span>
           </div>
         </div>
-        <div class="dsh-bloom-hs-heat" aria-label="140天活跃热力图">${heatHtml}</div>
+        <div class="dsh-bloom-hs-heat-wrap">
+          <div class="dsh-bloom-hs-heat" aria-label="140天活跃热力图">${heatHtml}</div>
+          <div class="dsh-bloom-hs-tip" role="tooltip"></div>
+        </div>
         <div class="dsh-bloom-hs-foot">
           <span>你的 Token 用量相当于 ${view.books} 本《善恶的彼岸》。</span>
           <span class="dsh-bloom-hs-note">仅统计本机已保存会话（不含云端）</span>
@@ -526,9 +533,72 @@ export function initHomeStudio(): () => void {
     }
   }
 
+  const clearHeatHover = (root: HTMLElement | null) => {
+    if (!root) return
+    for (const el of Array.from(root.querySelectorAll<HTMLElement>('.dsh-bloom-hs-cell.is-hover, .dsh-bloom-hs-cell.is-neighbor'))) {
+      el.classList.remove('is-hover', 'is-neighbor')
+    }
+    const tip = root.querySelector<HTMLElement>('.dsh-bloom-hs-tip')
+    if (tip) tip.removeAttribute('data-visible')
+  }
+
+  const fmtDayLabel = (dayStr: string): string => {
+    const parts = dayStr.split('-')
+    if (parts.length !== 3) return dayStr
+    return `${Number(parts[1])}月${Number(parts[2])}日`
+  }
+
+  const onPointerOver = (e: Event) => {
+    const cell = (e.target as HTMLElement | null)?.closest<HTMLElement>('.dsh-bloom-hs-cell')
+    if (!cell) return
+    const wrap = cell.closest<HTMLElement>('.dsh-bloom-hs-heat-wrap')
+    if (!wrap || !wrap.closest(`#${HOME_STUDIO_ID}`)) return
+    clearHeatHover(wrap)
+    cell.classList.add('is-hover')
+    const idx = Number(cell.dataset.idx)
+    if (Number.isFinite(idx)) {
+      const col = Math.floor(idx / 7)
+      const row = idx % 7
+      const neighbors = [
+        row > 0 ? idx - 1 : -1,
+        row < 6 ? idx + 1 : -1,
+        col > 0 ? idx - 7 : -1,
+        idx + 7,
+      ]
+      for (const nIdx of neighbors) {
+        if (nIdx < 0) continue
+        wrap.querySelector<HTMLElement>(`.dsh-bloom-hs-cell[data-idx="${nIdx}"]`)?.classList.add('is-neighbor')
+      }
+    }
+    const tip = wrap.querySelector<HTMLElement>('.dsh-bloom-hs-tip')
+    if (tip) {
+      const wrapRect = wrap.getBoundingClientRect()
+      const cellRect = cell.getBoundingClientRect()
+      const left = Math.max(36, Math.min(wrapRect.width - 36, cellRect.left - wrapRect.left + cellRect.width / 2))
+      const top = cellRect.top - wrapRect.top
+      const tok = Number(cell.dataset.tok || '0')
+      const dayLabel = fmtDayLabel(cell.dataset.day || '')
+      tip.innerHTML = `<span class="dsh-bloom-hs-tip-d">${esc(dayLabel)}</span><span class="dsh-bloom-hs-tip-v">${tok > 0 ? `${fmtCompact(tok)} tokens` : '暂无会话'}</span>`
+      tip.style.left = `${left.toFixed(1)}px`
+      tip.style.top = `${top.toFixed(1)}px`
+      tip.dataset.visible = 'true'
+    }
+  }
+
+  const onPointerOut = (e: Event) => {
+    const me = e as MouseEvent
+    const fromHeat = (me.target as HTMLElement | null)?.closest<HTMLElement>('.dsh-bloom-hs-heat-wrap')
+    if (!fromHeat || !fromHeat.closest(`#${HOME_STUDIO_ID}`)) return
+    const toHeat = (me.relatedTarget as HTMLElement | null)?.closest<HTMLElement>('.dsh-bloom-hs-heat-wrap')
+    if (toHeat === fromHeat) return
+    clearHeatHover(fromHeat)
+  }
+
   getOrCreateLayer()
   document.addEventListener('click', onClick)
   document.addEventListener('change', onChange)
+  document.addEventListener('pointerover', onPointerOver)
+  document.addEventListener('pointerout', onPointerOut)
 
   const isIgnoredTarget = (n: Node | null): boolean => {
     const el = n instanceof Element ? n : n?.parentElement
@@ -562,6 +632,8 @@ export function initHomeStudio(): () => void {
     window.removeEventListener('resize', scheduleSync)
     document.removeEventListener('click', onClick)
     document.removeEventListener('change', onChange)
+    document.removeEventListener('pointerover', onPointerOver)
+    document.removeEventListener('pointerout', onPointerOut)
     renderedLayer = null
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${HOME_STUDIO_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()

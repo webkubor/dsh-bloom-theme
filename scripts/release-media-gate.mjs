@@ -37,6 +37,8 @@ export function validateReleaseMedia({ version, image, video, readmes } = {}) {
   const validVersion = errors.length === 0
   const media = [['image', image, ['.png', '.jpg', '.jpeg', '.webp', '.gif']], ['video', video, ['.mp4', '.mov', '.webm']]]
   for (const [kind, item, extensions] of media) {
+    // Video is optional: an image-only release is valid, so a missing video descriptor is skipped, not an error.
+    if (kind === 'video' && !item) continue
     if (!item || typeof item.path !== 'string' || typeof item.url !== 'string') { errors.push(`Missing ${kind} descriptor`); continue }
     const ext = extname(item.path).toLowerCase()
     if (!extensions.includes(ext)) errors.push(`Unsupported ${kind} extension`)
@@ -58,7 +60,7 @@ export function validateReleaseMedia({ version, image, video, readmes } = {}) {
     if (PLACEHOLDER.test(visible)) errors.push(`${doc.name} contains placeholder text`)
     const attachments = [...visible.matchAll(GITHUB_VIDEO_LINE)].map(match => match[0].trim().toLowerCase())
     videoAttachments.set(doc.name, attachments)
-    if (!attachments.length) errors.push(`${doc.name} must contain a standalone GitHub video attachment URL`)
+    if (video && !attachments.length) errors.push(`${doc.name} must contain a standalone GitHub video attachment URL`)
     if (image?.url) {
       const url = escapeRe(image.url)
       const markdownImage = new RegExp(`!\\[[^\\]\\n]*\\]\\(<?${url}>?(?:\\s+[^)]*)?\\)`)
@@ -74,10 +76,11 @@ export function validateReleaseMedia({ version, image, video, readmes } = {}) {
   const zhAttachments = videoAttachments.get('README.md')
   const enAttachments = videoAttachments.get('README.en.md')
   if (!zhAttachments || !enAttachments) errors.push('Both README.md and README.en.md are required')
-  else if (zhAttachments.length && enAttachments.length && !zhAttachments.some(url => enAttachments.includes(url))) {
+  else if (video && zhAttachments.length && enAttachments.length && !zhAttachments.some(url => enAttachments.includes(url))) {
     errors.push('README.md and README.en.md must embed the same GitHub video attachment')
   }
-  return { ok: errors.length === 0, errors, releaseMarkdown: errors.length ? null : `![Bloom ${version} showcase](${image.url})\n\n[Watch the Bloom ${version} demo](${video.url})` }
+  const markdown = `![Bloom ${version} showcase](${image.url})`
+  return { ok: errors.length === 0, errors, releaseMarkdown: errors.length ? null : video?.url ? `${markdown}\n\n[Watch the Bloom ${version} demo](${video.url})` : markdown }
 }
 
 /** Read and validate real files under root, rejecting path traversal and symlink escapes. */
@@ -96,12 +99,17 @@ export function checkReleaseMediaFiles({ root, version, imagePath, videoPath, im
     } catch { errors.push(`Cannot read ${label} within repository`) ; return null }
   }
   const imageBytes = load(imagePath, 'image')
-  const videoBytes = load(videoPath, 'video')
+  // Video is optional, but a half-filled videoPath/videoUrl pair means a config mistake — reject it.
+  const hasVideoPath = typeof videoPath === 'string' && videoPath.length > 0
+  const hasVideoUrl = typeof videoUrl === 'string' && videoUrl.length > 0
+  const hasVideo = hasVideoPath && hasVideoUrl
+  if (hasVideoPath !== hasVideoUrl) errors.push('videoPath and videoUrl must both be present or both absent')
+  const videoBytes = hasVideo ? load(videoPath, 'video') : null
   const docs = Array.isArray(readmes) ? readmes.map(name => {
     const bytes = load(name, `README ${name}`)
     return { name, text: bytes?.toString('utf8') ?? '' }
   }) : []
-  const result = validateReleaseMedia({ version, image: { path: imagePath, url: imageUrl, bytes: imageBytes }, video: { path: videoPath, url: videoUrl, bytes: videoBytes }, readmes: docs })
+  const result = validateReleaseMedia({ version, image: { path: imagePath, url: imageUrl, bytes: imageBytes }, video: hasVideo ? { path: videoPath, url: videoUrl, bytes: videoBytes } : null, readmes: docs })
   errors.push(...result.errors)
   return { ok: errors.length === 0, errors, releaseMarkdown: errors.length ? null : result.releaseMarkdown }
 }

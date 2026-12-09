@@ -124,3 +124,24 @@ test('rejects unsafe URLs and requires at least one README', t => {
   fails(checkReleaseMediaFiles({ ...f, videoUrl: `${videoUrl})\nunsafe` }), 'HTTPS')
   fails(checkReleaseMediaFiles({ ...f, readmes: [] }), 'At least one README')
 })
+
+test('image-only release passes without video or attachment, markdown omits the video link', t => {
+  const root = mkdtempSync(join(tmpdir(), 'bloom-release-media-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(join(root, 'assets'))
+  writeFileSync(join(root, imagePath), png)
+  const imageOnlyDoc = `![Bloom](${imageUrl})\n`
+  writeFileSync(join(root, 'README.md'), imageOnlyDoc)
+  writeFileSync(join(root, 'README.en.md'), imageOnlyDoc)
+  const result = checkReleaseMediaFiles({ root, version: '0.27.0', imagePath, imageUrl, videoPath: null, videoUrl: null })
+  assert.equal(result.ok, true, result.errors.join('; '))
+  assert.equal(result.releaseMarkdown, `![Bloom 0.27.0 showcase](${imageUrl})`)
+  const omitted = checkReleaseMediaFiles({ root, version: '0.27.0', imagePath, imageUrl })
+  assert.equal(omitted.ok, true, omitted.errors.join('; '))
+})
+
+test('half-configured video descriptor is rejected instead of silently dropped', t => {
+  const f = fixture(t)
+  fails(checkReleaseMediaFiles({ ...f, videoUrl: undefined }), 'must both be present')
+  fails(checkReleaseMediaFiles({ ...f, videoPath: undefined }), 'must both be present')
+})

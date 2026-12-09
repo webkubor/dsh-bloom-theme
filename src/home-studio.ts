@@ -317,10 +317,17 @@ export function initHomeStudio(): () => void {
   const syncGeometry = (el: HTMLElement, card: HTMLElement) => {
     const r = card.getBoundingClientRect()
     const left = Math.round(r.left)
-    const top = Math.round(r.bottom + 12)
     const width = Math.round(r.width)
-    const availH = Math.max(150, window.innerHeight - top - 12)
-    const geomSig = `${left}:${top}:${width}:${availH}`
+    // 热力图加入后面板变高，卡片下方常放不下：先按视口放开限高量出自然高度，
+    // 放不下就整体上浮（最多浮到卡片中线，输入框上半仍可交互），再按上浮后的位置收限高。
+    el.style.maxHeight = `${Math.max(150, window.innerHeight - 16)}px`
+    const naturalH = el.offsetHeight
+    const belowTop = Math.round(r.bottom + 12)
+    const fullTop = Math.max(16, Math.round(window.innerHeight - naturalH - 10))
+    const floatFloor = Math.round(r.top + (r.bottom - r.top) * 0.5)
+    const top = Math.max(floatFloor, Math.min(belowTop, fullTop))
+    const availH = Math.max(150, window.innerHeight - top - 10)
+    const geomSig = `${left}:${top}:${width}:${availH}:${naturalH}`
     if (geomSig === lastGeomSig) return
     lastGeomSig = geomSig
     el.style.left = `${left}px`

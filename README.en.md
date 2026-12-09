@@ -15,15 +15,15 @@
   <strong><a href="#install">Install</a></strong> · <a href="#make-it-yours">Quick start</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-![Winter frost, Home Studio, and interactive effects in Bloom 0.32.0](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.32.0/bloom-preview-v0.32.0.png)
+![Home Studio and heatmap hover tooltip in Bloom 0.33.0](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.33.0/bloom-preview-v0.33.0.png)
 
 ## Demo
 
 <!-- demo-video -->
 
-https://github.com/user-attachments/assets/1aa807f5-e65d-4e9f-aef4-d46b71a04a62
+https://github.com/user-attachments/assets/40bbb622-bc70-4fa8-b5a6-c7af6a65369c
 
-[Watch Bloom 0.32.0 in DSH Web](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.32.0/bloom-demo-v0.32.0.mp4)
+[Watch the Bloom 0.33.0 heatmap hover demo](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.33.0/bloom-demo-v0.33.0.mp4)
 
 ## Why Bloom?
 

@@ -34,12 +34,15 @@ function visibleMarkdown(text) {
 export function validateReleaseMedia({ version, image, video, readmes } = {}) {
   const errors = []
   if (typeof version !== 'string' || !VERSION.test(version)) errors.push('Invalid candidate version')
+  // Exactly one showcase medium per release: a video replaces the still, a still stands alone.
+  if (image && video) errors.push('Provide either an image or a video, not both')
+  if (!image && !video) errors.push('Provide an image or a video')
   const validVersion = errors.length === 0
   const media = [['image', image, ['.png', '.jpg', '.jpeg', '.webp', '.gif']], ['video', video, ['.mp4', '.mov', '.webm']]]
   for (const [kind, item, extensions] of media) {
-    // Video is optional: an image-only release is valid, so a missing video descriptor is skipped, not an error.
-    if (kind === 'video' && !item) continue
-    if (!item || typeof item.path !== 'string' || typeof item.url !== 'string') { errors.push(`Missing ${kind} descriptor`); continue }
+    // The unchosen medium is absent by design; the mutual-exclusion check above reports the rest.
+    if (!item) continue
+    if (typeof item.path !== 'string' || typeof item.url !== 'string') { errors.push(`Missing ${kind} descriptor`); continue }
     const ext = extname(item.path).toLowerCase()
     if (!extensions.includes(ext)) errors.push(`Unsupported ${kind} extension`)
     if (!mediaSignature(item.bytes, ext)) errors.push(`Invalid or empty ${kind} file`)
@@ -79,8 +82,10 @@ export function validateReleaseMedia({ version, image, video, readmes } = {}) {
   else if (video && zhAttachments.length && enAttachments.length && !zhAttachments.some(url => enAttachments.includes(url))) {
     errors.push('README.md and README.en.md must embed the same GitHub video attachment')
   }
-  const markdown = `![Bloom ${version} showcase](${image.url})`
-  return { ok: errors.length === 0, errors, releaseMarkdown: errors.length ? null : video?.url ? `${markdown}\n\n[Watch the Bloom ${version} demo](${video.url})` : markdown }
+  const parts = []
+  if (image) parts.push(`![Bloom ${version} showcase](${image.url})`)
+  if (video) parts.push(`[Watch the Bloom ${version} demo](${video.url})`)
+  return { ok: errors.length === 0, errors, releaseMarkdown: errors.length ? null : parts.join('\n\n') }
 }
 
 /** Read and validate real files under root, rejecting path traversal and symlink escapes. */
@@ -98,18 +103,24 @@ export function checkReleaseMediaFiles({ root, version, imagePath, videoPath, im
       return readFileSync(absolute)
     } catch { errors.push(`Cannot read ${label} within repository`) ; return null }
   }
-  const imageBytes = load(imagePath, 'image')
-  // Video is optional, but a half-filled videoPath/videoUrl pair means a config mistake — reject it.
+  // Exactly one medium: a half-filled path/url pair is a config mistake, and both filled is a violation.
+  const hasImagePath = typeof imagePath === 'string' && imagePath.length > 0
+  const hasImageUrl = typeof imageUrl === 'string' && imageUrl.length > 0
+  const hasImage = hasImagePath && hasImageUrl
+  if (hasImagePath !== hasImageUrl) errors.push('imagePath and imageUrl must both be present or both absent')
   const hasVideoPath = typeof videoPath === 'string' && videoPath.length > 0
   const hasVideoUrl = typeof videoUrl === 'string' && videoUrl.length > 0
   const hasVideo = hasVideoPath && hasVideoUrl
   if (hasVideoPath !== hasVideoUrl) errors.push('videoPath and videoUrl must both be present or both absent')
+  if (hasImage && hasVideo) errors.push('Provide either an image or a video, not both')
+  if (!hasImage && !hasVideo) errors.push('Provide an image or a video')
+  const imageBytes = hasImage ? load(imagePath, 'image') : null
   const videoBytes = hasVideo ? load(videoPath, 'video') : null
   const docs = Array.isArray(readmes) ? readmes.map(name => {
     const bytes = load(name, `README ${name}`)
     return { name, text: bytes?.toString('utf8') ?? '' }
   }) : []
-  const result = validateReleaseMedia({ version, image: { path: imagePath, url: imageUrl, bytes: imageBytes }, video: hasVideo ? { path: videoPath, url: videoUrl, bytes: videoBytes } : null, readmes: docs })
+  const result = validateReleaseMedia({ version, image: hasImage ? { path: imagePath, url: imageUrl, bytes: imageBytes } : null, video: hasVideo ? { path: videoPath, url: videoUrl, bytes: videoBytes } : null, readmes: docs })
   errors.push(...result.errors)
   return { ok: errors.length === 0, errors, releaseMarkdown: errors.length ? null : result.releaseMarkdown }
 }

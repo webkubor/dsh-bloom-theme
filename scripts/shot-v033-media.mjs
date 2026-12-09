@@ -33,7 +33,7 @@ const { outputFiles } = await build({
       import { COMPONENT_CSS } from './src/css/component.ts';
       window.initDemo = () => {
         const add = css => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
-        add(buildBloomCSS('mist', true)); add(BACKGROUND_CSS + COMPONENT_CSS);
+        add(buildBloomCSS('amber', true)); add(BACKGROUND_CSS + COMPONENT_CSS);
         document.body.appendChild(buildSparkles(document, 7));
         window.disposeHomeStudio = initHomeStudio();
       };`,
@@ -99,10 +99,9 @@ const STATS = fakeStats()
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   *{box-sizing:border-box}
   body{margin:0;height:100vh;overflow:hidden;font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;
-    color:#ededed;background:#0d1117;--bloom-accent:oklch(0.72 0.12 250);--bloom-motion-1:oklch(0.72 0.12 250);
-    --bloom-motion-2:oklch(0.75 0.12 195);--bloom-motion-3:oklch(0.78 0.10 215)}
+    color:#ededed;background:#15120d}
   aside{position:fixed;left:0;top:0;bottom:0;width:248px;padding:16px 12px;display:flex;flex-direction:column;gap:4px;
-    background:rgba(13,17,23,.55);border-right:1px solid rgba(255,255,255,.06);z-index:5}
+    background:rgba(21,18,13,.55);border-right:1px solid rgba(255,235,200,.07);z-index:5}
   .brand{font-weight:700;font-size:15px;padding:6px 10px 14px;letter-spacing:.4px}
   .row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#9aa4b2;font-size:13px}
   .new{background:rgba(255,255,255,.07);color:#e8edf3;margin-bottom:10px;justify-content:center;font-weight:600}
@@ -113,7 +112,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   .hero h1{font-size:26px;margin:0 0 18px;font-weight:700}
   .hero .sub{color:#9aa4b2;font-size:13px;margin:-10px 0 26px}
   .x_composer{width:720px}
-  .x_card{border-radius:16px;background:rgba(22,27,34,.86);border:1px solid rgba(255,255,255,.08);
+  .x_card{border-radius:16px;background:rgba(32,26,18,.86);border:1px solid rgba(255,235,200,.1);
     box-shadow:0 18px 48px rgba(0,0,0,.42);padding:14px 16px}
   .x_card textarea{width:100%;height:52px;background:transparent;border:0;outline:0;resize:none;
     color:#e8edf3;font:14px/1.5 inherit}
@@ -121,9 +120,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   .x_card .bar .left{display:flex;gap:8px}
   .pill{border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4px 10px;font-size:12px;color:#9aa4b2}
   .send{width:34px;height:34px;border-radius:10px;border:0;cursor:pointer;
-    background:linear-gradient(135deg,oklch(0.62 0.15 250),oklch(0.55 0.14 210));color:#fff;font-size:15px}
+    background:linear-gradient(135deg,oklch(0.75 0.13 78),oklch(0.66 0.13 50));color:#241a08;font-weight:700;font-size:15px}
 </style></head>
-<body data-bloom-variant="mist" data-ds-dark-theme data-bloom-ambience-dark="galaxy">
+<body data-bloom-variant="amber" data-ds-dark-theme data-bloom-ambience-dark="galaxy">
   <aside>
     <div class="brand">DeepSeek HARNESS</div>
     <div class="row new">＋ 新建会话</div>

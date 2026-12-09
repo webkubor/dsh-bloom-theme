@@ -6,10 +6,10 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { prepareMedia, run, updateReleaseNotes } from '../scripts/release-media-cli.mjs'
 
-const imagePath = 'assets/bloom-v0.27.0.png', videoPath = 'assets/bloom-v0.27.0.mp4'
-const imageUrl = 'https://example.org/bloom-v0.27.0.png', videoUrl = 'https://example.org/bloom-v0.27.0.mp4'
+const imagePath = 'assets/bloom-v0.27.0.png'
+const imageUrl = 'https://example.org/bloom-v0.27.0.png'
 const notes = 'Original notes\n\n- Feature A\n'
-const manifest = { version: '0.27.0', imagePath, videoPath, imageUrl, videoUrl }
+const manifest = { version: '0.27.0', imagePath, imageUrl }
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'bloom-media-cli-'))
@@ -18,8 +18,7 @@ function fixture(t) {
   writeFileSync(join(root, 'package.json'), JSON.stringify({ version: manifest.version }))
   writeFileSync(join(root, 'release-media.json'), JSON.stringify(manifest))
   writeFileSync(join(root, imagePath), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-  writeFileSync(join(root, videoPath), Buffer.from([0, 0, 0, 12, 102, 116, 121, 112, 105, 115, 111, 109]))
-  for (const name of ['README.md', 'README.en.md']) writeFileSync(join(root, name), `![Bloom](${imageUrl})\n[Watch](${videoUrl})\nhttps://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc\n`)
+  for (const name of ['README.md', 'README.en.md']) writeFileSync(join(root, name), `![Bloom](${imageUrl})\n`)
   return root
 }
 
@@ -27,12 +26,12 @@ test('checks manifest version, media files and both READMEs', t => {
   const root = fixture(t)
   const media = prepareMedia(root)
   assert.equal(media.version, '0.27.0')
-  assert.ok(media.markdown.includes(imageUrl) && media.markdown.includes(videoUrl))
+  assert.ok(media.markdown.includes(imageUrl))
   writeFileSync(join(root, 'release-media.json'), JSON.stringify({ ...manifest, version: '0.26.0' }))
   assert.throws(() => prepareMedia(root), /must match/)
   writeFileSync(join(root, 'release-media.json'), JSON.stringify(manifest))
-  writeFileSync(join(root, videoPath), '')
-  assert.throws(() => prepareMedia(root), /Invalid or empty video/)
+  writeFileSync(join(root, imagePath), '')
+  assert.throws(() => prepareMedia(root), /Invalid or empty image/)
 })
 
 test('patch releases reuse earlier media of the same minor line, labelled with the media version', t => {
@@ -76,7 +75,7 @@ test('fails closed for missing manifest, media, invalid JSON or placeholder', t 
   rmSync(join(root, imagePath))
   assert.throws(() => prepareMedia(root), /Cannot read image/)
   writeFileSync(join(root, imagePath), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-  writeFileSync(join(root, 'README.en.md'), `![Bloom](${imageUrl})\n[Watch](${videoUrl})\nVideo coming soon`)
+  writeFileSync(join(root, 'README.en.md'), `![Bloom](${imageUrl})\nVideo coming soon`)
   assert.throws(() => prepareMedia(root), /placeholder/)
 })
 
@@ -113,7 +112,7 @@ test('uses gh via execFile arguments and stdin; second append makes no edit', t 
   assert.equal(calls[0].file, 'gh')
   assert.deepEqual(calls[0].args, ['release', 'view', 'v0.27.0', '--json', 'body', '--jq', '.body'])
   assert.deepEqual(calls[1].args, ['release', 'edit', 'v0.27.0', '--notes-file', '-'])
-  assert.ok(body.startsWith(notes) && body.includes(imageUrl) && body.includes(videoUrl))
+  assert.ok(body.startsWith(notes) && body.includes(imageUrl))
   run(['append'], { root, exec, output() {} })
   assert.equal(calls.length, 3, 'repeat reads release but does not write')
 })
@@ -131,5 +130,5 @@ test('actual dry-run is offline and does not require gh', t => {
   const script = resolve('scripts/release-media-cli.mjs')
   const result = execFileSync(process.execPath, [script, 'append', '--dry-run'], { cwd: root, encoding: 'utf8', env: { PATH: '', GITHUB_REF_NAME: 'v0.27.0' } })
   assert.match(result, /Existing release notes/)
-  assert.ok(result.includes(imageUrl) && result.includes(videoUrl))
+  assert.ok(result.includes(imageUrl))
 })

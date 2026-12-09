@@ -15,15 +15,13 @@
   <strong><a href="#安装">安装</a></strong> · <a href="#开始搭配">快速上手</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-![Bloom 0.33.0 的开始页工作台与热力图悬停提示](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.33.0/bloom-preview-v0.33.0.png)
-
 ## 实机演示
 
 <!-- demo-video -->
 
-https://github.com/user-attachments/assets/40bbb622-bc70-4fa8-b5a6-c7af6a65369c
+https://github.com/user-attachments/assets/08211934-26be-4503-b040-68cdc17281a1
 
-[观看 Bloom 0.33.0 的热力图悬停演示](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.33.0/bloom-demo-v0.33.0.mp4)
+[观看 Bloom 0.33.0 的热力图悬停演示（琥珀深色）](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.33.0/bloom-demo-v0.33.0.mp4)
 
 ## 为什么选择 Bloom？
 

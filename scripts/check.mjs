@@ -468,11 +468,14 @@ cssBlocks.length === 0
 // text-shimmer 与 live-breathe 原本都不在开关列表里 —— 用户把【动效】关掉后它们照跑。
 // animation/transition 各一条 !important（对手是 837-855 那批带 !important 的入场动画），
 // 外加摘掉 filter / will-change 的两条：动画停了但滤镜和合成层还留着等于白关。
+// glass.ts 4 → 5（2026-12-10）：模型选择弹窗压平宿主 surface 自带的白色 inset 高光带
+// （rgba(255,255,255,.24/.12) 顶/左两道，暖暗色实拍是丑点）。对手是宿主 surface
+// 运行时样式，特异度实测压不过，与 component.ts body 实底同型理由。
 // adaptive.ts 18 → 20（2026-12-05）：新增用户可选的「关闭玻璃」档（#146/#158）。
 // +2 是 ROOT_SOLID 的 background-image 与装饰层 display: none —— 与已有 18 处里
 // 「降级里的 backdrop-filter」同一类理由：对手是 Bloom 自己的毛玻璃与背景层规则，
 // 不压住则「关闭」形同虚设。solidSurfaces 本身复用，预算不重复计。
-const IMPORTANT_BUDGET = { 'component.ts': 21, 'glass.ts': 4, 'background.ts': 3, 'switcher.ts': 1, 'adaptive.ts': 20, 'button.ts': 0, 'surfaces.ts': 0 }
+const IMPORTANT_BUDGET = { 'component.ts': 21, 'glass.ts': 5, 'background.ts': 3, 'switcher.ts': 1, 'adaptive.ts': 20, 'button.ts': 0, 'surfaces.ts': 0 }
 const overBudget = []
 for (const f of SRC.filter((x) => /\/css\//.test(x.path))) {
   const name = f.path.split('/').pop()

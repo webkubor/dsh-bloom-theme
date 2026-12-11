@@ -13,6 +13,25 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.34.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.33.0...v0.34.0) (2026-12-11)
+
+
+### ✨ Features
+
+* **glass:** 模型选择弹窗皮肤化，压平白色高光带并接管搜索框 ([34f6cb1](https://github.com/webkubor/dsh-bloom-theme/commit/34f6cb1c8ec6a1236ee895cf4afc74816fc96ed8))
+* **release:** 发版媒体允许纯图片，视频改为可选 ([2175a6f](https://github.com/webkubor/dsh-bloom-theme/commit/2175a6f42890a5b9482e7f5b6384922f6a774d45))
+* **release:** 发版媒体改为图/视频二选一，演示视频换琥珀深色 ([af4c5d9](https://github.com/webkubor/dsh-bloom-theme/commit/af4c5d91ebdd6ae0bd60baa3e68501f0a3d873eb))
+
+
+### 🐛 Bug Fixes
+
+* **hs:** 面板一屏装不下时欢迎页整体上移、面板适度上浮 ([50fbe11](https://github.com/webkubor/dsh-bloom-theme/commit/50fbe11a271138ae025136ff9cec39a6447ee445))
+
+
+### 📝 Documentation
+
+* 发布媒体视频改为可选，说明纯图片发版与视频制作建议 ([dd33a92](https://github.com/webkubor/dsh-bloom-theme/commit/dd33a92197b6954d69465d22deaa8e888ac5db6e))
+
 ## [0.33.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.32.1...v0.33.0) (2026-12-09)
 
 

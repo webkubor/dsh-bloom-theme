@@ -332,3 +332,12 @@ test('motion off and reduced motion suppress sparks and active ripples; idle run
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.HOME_STUDIO_ID)), null)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.COMPOSER_FROST_ID)), null)
 })
+
+test('Home Studio stays below the composer on short screens', async t => {
+  const page = await setupPage(t, { viewport: { width: 1280, height: 620 } })
+  await page.waitForSelector('#dsh-bloom-home-studio:not([hidden])', { timeout: 5000 })
+  const panel = await page.locator('#dsh-bloom-home-studio').boundingBox()
+  const card = await page.locator('.x_card').boundingBox()
+  assert.ok(panel.y >= card.y + card.height)
+  await page.locator('#send-btn').click({ trial: true, timeout: 2000 })
+})

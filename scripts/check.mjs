@@ -513,6 +513,67 @@ overBudget.length === 0
     : bad(`截图脱敏闸门破了：${problems.join('；')}`)
 }
 
+// ── 6. 回归护栏（v0.34.0 复盘固化）────────────────────────────────
+console.log('\n回归护栏')
+
+// ① 宿主契约：pluginManager.updateBundle 必须显式传 3 个参数（#176）
+{
+  const calls = [...SRC_CODE.matchAll(/\.updateBundle(?:\?\.)?\(([^)]*)\)/g)]
+  const badCalls = calls.filter((m) => {
+    const args = m[1].split(',').map((s) => s.trim()).filter(Boolean)
+    return args.length < 3
+  })
+  calls.length === 0
+    ? bad('未扫到 updateBundle 调用 —— 检查正则是否与源码脱节')
+    : badCalls.length === 0
+    ? ok(`pluginManager.updateBundle 调用参数完整（${calls.length} 处，均 ≥ 3 参）`)
+    : bad(`pluginManager.updateBundle 少传第 3 参数：${badCalls.map((m) => m[0]).join('；')}（#176）`)
+}
+
+// ② 装饰与后台行为可控性棘轮（#172/#174/#175/#179/#180/#183）
+{
+  const detailSrc = read('src/detail.ts')
+  const requiredControls = [
+    ['data-blur-range', '模糊强度滑块（#158）'],
+    ['data-frost="off"', '季节霜凝边框关闭档（#174/#172）'],
+    ['data-edge-glow="off"', '边缘光晕特效关闭档（#180/#172）'],
+    ['data-text-tone="soft"', '暗色柔和字色档（#183）'],
+    ['data-motion-power="plugged"', '仅插电启用动效档（#179）'],
+    ['data-update-check="off"', '关闭自动更新检查档（#175）'],
+  ]
+  const missing = requiredControls.filter(([attr]) => !detailSrc.includes(attr))
+  missing.length === 0
+    ? ok(`用户细粒度退出开关齐全（${requiredControls.length}/${requiredControls.length}）`)
+    : bad(`设置页缺失必需开关：${missing.map(([, label]) => label).join('、')}`)
+}
+
+// ③ 设置选项可见文字护栏（#155）：图标选项按钮必须带可见文字，不能退回纯 hover 图标
+{
+  const detailSrc = read('src/detail.ts')
+  const choiceBtns = [...detailSrc.matchAll(/<button\b[^>]*class="dsh-bloom-icon-choice"[^>]*>[\s\S]*?<\/button>/g)]
+  const unlabeled = choiceBtns.filter((m) => !m[0].includes('dsh-bloom-icon-choice__label'))
+  choiceBtns.length === 0
+    ? bad('未扫到 dsh-bloom-icon-choice 按钮 —— 检查源码结构')
+    : unlabeled.length === 0
+    ? ok(`设置选项按钮全部带可见文字（${choiceBtns.length} 个，无纯 hover 图标）`)
+    : bad(`有 ${unlabeled.length} 个设置选项按钮缺少可见文字标签（#155）`)
+}
+
+// ④ 皮肤边界护栏（#184/#185）：客户端不挂载 Home Studio，宿主私有 storages/ 读取只减不增
+{
+  const clientCode = stripComments(read('src/client.ts'))
+  const hasHomeStudioMount = /\binitHomeStudio\s*\(/.test(clientCode)
+  const ALLOWED_LEGACY_STORAGES = ['storages/session_projcache.json', 'storages/dsh_llm_hub_usage.json']
+  const storageReads = [...new Set([...SRC_CODE.matchAll(/storages\/[a-zA-Z0-9_.-]+/g)].map((m) => m[0]))]
+  const strayStorages = storageReads.filter((s) => !ALLOWED_LEGACY_STORAGES.includes(s))
+  const problems = []
+  if (hasHomeStudioMount) problems.push('src/client.ts 重新挂载了 initHomeStudio（统计职责已迁至 dsh-llm-hub，#185）')
+  if (strayStorages.length > 0) problems.push(`新增了白名单外的宿主私有 storages/ 直接读取：${strayStorages.join(', ')}（#184）`)
+  problems.length === 0
+    ? ok(`皮肤边界守住（未挂载 Home Studio；历史 storages 棘轮 ${storageReads.length}/${ALLOWED_LEGACY_STORAGES.length}）`)
+    : bad(problems.join('；'))
+}
+
 // ── 结果 ───────────────────────────────────────────────────────
 console.log()
 if (failed) {

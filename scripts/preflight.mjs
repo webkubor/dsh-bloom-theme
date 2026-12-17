@@ -265,6 +265,31 @@ if (online) {
   }
 } else skip('离线，跳过')
 
+// ── 7. 下版媒体预检与待收尾 Issue（0.34.0 复盘新增） ──────────────
+head('下版媒体预检与待收尾 Issue')
+{
+  const lastTag = `v${pkg.version}`
+  const pendingCommits = sh(`git log ${lastTag}..HEAD --oneline 2>/dev/null`)
+  const hasFeat = /^([0-9a-f]+)\s+feat(\([^)]*\))?:/m.test(pendingCommits)
+  let mediaVer = null
+  try { mediaVer = JSON.parse(read('release-media.json')).version } catch {}
+  if (hasFeat && mediaVer === pkg.version) {
+    skip(`检测到 feat 提交（下版将升 minor），release-media.json 仍在 ${mediaVer} —— 合发版 PR 前记得补新 minor 展示媒体`)
+  } else {
+    ok(`下版媒体状态正常（release-media.json = ${mediaVer ?? '未配置'}）`)
+  }
+
+  if (online) {
+    const staleFixed = sh(
+      `gh issue list --state open --limit 30 --json number,title,comments `
+      + `--jq '[.[] | select(.comments | any(.body | test("已在 main"))) | "#\\(.number) \\(.title)"] | join(" | ")' 2>/dev/null`,
+    )
+    staleFixed
+      ? skip(`以下开放 Issue 含「已在 main」待发版回复，发版后别忘回复并关闭：${staleFixed}`)
+      : ok('无挂起待发版关闭的「已在 main」Issue')
+  } else skip('离线，跳过开放 Issue 巡检')
+}
+
 // ── 结果 ────────────────────────────────────────────────────────
 console.log()
 if (failed) {

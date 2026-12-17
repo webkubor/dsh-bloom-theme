@@ -36,6 +36,10 @@ jobs:
       - name: 自检
         run: npm run check
 
+      # 与 prepublishOnly 同源：PR 阶段即拦截 README 首屏缺图/坏链，不拖到发版打 tag 后才炸
+      - name: README 首屏门禁
+        run: node scripts/readme-gate.mjs
+
       - name: 安装浏览器回归测试环境
         run: npx playwright install --with-deps chromium
 

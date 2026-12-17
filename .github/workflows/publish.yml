@@ -76,6 +76,24 @@ jobs:
         if: steps.ver.outputs.published == 'false'
         run: npm publish --access public
 
+      # npm OIDC 发布走异步处理队列，成功返回后可能需 1–3 分钟才在 registry 可查；
+      # 回读 exact version 与 integrity，避免「绿勾但未真上架」的盲区。
+      - name: 核对 npm registry 落库与 integrity
+        run: |
+          VER="${{ steps.ver.outputs.ver }}"
+          for i in $(seq 1 18); do
+            BODY="$(curl -sf -H 'Cache-Control: no-cache' "https://registry.npmjs.org/dsh-bloom-theme/${VER}?t=$(date +%s)" || true)"
+            if [ -n "$BODY" ]; then
+              node -e "
+                const d = JSON.parse(process.argv[1])
+                if (d.version !== process.argv[2] || !d.dist?.integrity) process.exit(1)
+                console.log('✓ npm registry 已生效:', d.version, d.dist.integrity)
+              " "$BODY" "$VER" && exit 0
+            fi
+            sleep 10
+          done
+          echo "::warning::npm registry 在 180s 内尚未返回 ${VER}（可能仍在异步索引，请稍后手动用 npm view 复核）"
+
       # Release 由 release-please 建（它的配置里 skip-github-release: false），
       # 这里只在它没建成时补一个，绝不重复建 —— v0.3.5 实测就是两边都建，
       # 后建的这步撞 `HTTP 422 Release.tag_name already exists` 让整个 Publish 标红，

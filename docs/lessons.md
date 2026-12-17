@@ -302,3 +302,12 @@
 ### [LES-41] 用户让你解决的是可见结果
 - **现象**：把“提供视频”当作“放一个文件链接”，忽略读者要在 README 中直接播放的标准；把自检通过当作读者体验通过。
 - **规范**：对照用户重点审视完整页面；每次发布前后都实看中英文 README、逐项核验徽章与图片，在页面内点播放，保留必要的社区入口。已有工具与规则不能代替这些动作。
+
+### [LES-42] 0.34.0 发布与 Issue 复盘：把 4 类高频问题固化为自动门禁（2026-12-18）
+- **现象**：
+  1. `readme-gate.mjs` 只在 `prepublishOnly` 跑、不在 `ci.yml` 跑，且 `width="100%"` 被误判为 `100px <= 160` 的 logo；`preflight.mjs` 未同步「图/视频二选一」规则导致假红；npm OIDC 发布走异步队列且发版后险些漏关已修 Issue。
+  2. 用户 Issue 高度集中在四类：① 宿主 API 契约猜参数（`#176` `updateBundle` 少传第 3 参）；② 视觉/后台特效默认强开且无独立退出开关（`#172`/`#173`/`#174`/`#175`/`#179`/`#180`/`#158`）；③ 越界塞入统计并直读宿主私有存储（`#184`/`#185`）；④ 纯图标设置依赖 hover（`#155`）。
+- **门禁落地**：
+  1. `ci.yml` 补跑 `node scripts/readme-gate.mjs`（与 `prepublishOnly` 同源），修复 `%` 宽度解析误判；`publish.yml` 增加 npm registry 落库与 `dist.integrity` 回读步骤。
+  2. `scripts/check.mjs` 新增「回归护栏」：`updateBundle` 3 参校验、6 项用户细粒度退出开关存在性校验、设置选项按钮可见文字校验、客户端禁挂 Home Studio 与私有 `storages/` 读取上限棘轮。
+  3. `scripts/preflight.mjs` 统一识别图片/动图/视频 Release 媒体，并新增下版 minor 媒体预检与「已在 main」待关闭 Issue 提醒。

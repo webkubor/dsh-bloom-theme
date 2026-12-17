@@ -76,7 +76,8 @@ export function images(head) {
     const raw = m[0]
     const src = (raw.match(/\bsrc=["']([^"']+)["']/i) || [])[1] || ''
     const alt = (raw.match(/\balt=["']([^"']*)["']/i) || [])[1] || ''
-    const width = Number((raw.match(/\bwidth=["']?(\d+)/i) || [])[1] || 0)
+    const widthMatch = raw.match(/\bwidth=["']?(\d+)(px)?["'\s>]/i)
+    const width = widthMatch ? Number(widthMatch[1]) : 0
     out.push({ src, alt, raw, width, inH1: inH1(raw), isBadge: isBadge(src) })
   }
   for (const m of head.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {

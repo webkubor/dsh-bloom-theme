@@ -863,7 +863,19 @@ html[data-bloom-sweep]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-html[data-bloom-sweep]::view-transition-group(root) { z-index: 1; }
+html[data-bloom-sweep]::view-transition {
+  background: radial-gradient(circle at 96% 4%, rgba(120, 140, 210, 0.16), rgba(14, 18, 28, 0.92));
+}
+html[data-bloom-sweep="to-light"]::view-transition {
+  background: radial-gradient(circle at 96% 4%, rgba(220, 232, 255, 0.92), rgba(240, 244, 252, 0.96));
+}
+html[data-bloom-sweep]::view-transition-group(root) {
+  z-index: 1;
+  transform-origin: 96% 4%;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
 html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; animation: none; }
 html[data-bloom-sweep]::view-transition-new(root) {
   z-index: 2;
@@ -874,8 +886,25 @@ html[data-bloom-sweep]::view-transition-new(root) {
   mask-repeat: no-repeat;
   -webkit-mask-size: 300% 300%;
   mask-size: 300% 300%;
-  -webkit-mask-position: 22% 78%;
-  mask-position: 22% 78%;
+  -webkit-mask-position: 20% 80%;
+  mask-position: 20% 80%;
+}
+html[data-bloom-sweep] .dsh-bloom-sweep-veil {
+  view-transition-name: dsh-bloom-sweep-veil;
+  position: fixed;
+  inset: -35%;
+  pointer-events: none;
+  z-index: 2147483645;
+  will-change: transform, opacity;
+}
+html[data-bloom-sweep]::view-transition-group(dsh-bloom-sweep-veil) { z-index: 10; animation: none; }
+html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-veil) { display: none; }
+html[data-bloom-sweep]::view-transition-new(dsh-bloom-sweep-veil) { animation: none; mix-blend-mode: screen; }
+.dsh-bloom-sweep-veil[data-dir="to-dark"] {
+  background: linear-gradient(225deg, transparent 26%, rgba(128, 118, 255, 0.14) 44%, rgba(226, 98, 182, 0.2) 52%, rgba(252, 168, 126, 0.1) 60%, transparent 74%);
+}
+.dsh-bloom-sweep-veil[data-dir="to-light"] {
+  background: linear-gradient(225deg, transparent 26%, rgba(140, 178, 255, 0.14) 44%, rgba(212, 228, 255, 0.22) 52%, rgba(255, 255, 255, 0.12) 60%, transparent 74%);
 }
 
 /* 「关于 Bloom」组：版本号与外链。

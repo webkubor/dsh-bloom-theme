@@ -15,13 +15,7 @@
   <strong><a href="#install">Install</a></strong> · <a href="#make-it-yours">Quick start</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-## Demo
-
-<!-- demo-video -->
-
-https://github.com/user-attachments/assets/08211934-26be-4503-b040-68cdc17281a1
-
-[Watch the Bloom 0.33.0 heatmap hover demo in amber dark](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.33.0/bloom-demo-v0.33.0.mp4)
+![Bloom 0.34.0 parabolic liquid-glass light/dark theme sweep demo](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.34.0/bloom-demo-v0.34.0.gif)
 
 ## Why Bloom?
 

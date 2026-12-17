@@ -28,12 +28,10 @@
  * （`applyMode`），并在 localStorage 留档 —— 保证老宿主上深浅切换仍然可用。
  * 一旦发现宿主提供了 theme 服务，就走宿主路径，旧档位不再参与。
  */
+import { type SweepOrigin } from './sweep.js';
 /** 深浅模式：与宿主 `ctx.theme.setTheme()` 接受的偏好值一一对应。 */
 export type AppearanceMode = 'light' | 'dark' | 'system';
-export type SweepOrigin = {
-    x: number;
-    y: number;
-};
+export type { SweepOrigin };
 /**
  * 宿主 theme 服务的最小契约面。
  *

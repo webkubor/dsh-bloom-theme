@@ -858,36 +858,42 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
 .dsh-bloom-icon-choice:active {
   transform: scale(0.96);
 }
-html[data-bloom-sweep]::view-transition-old(root),
-html[data-bloom-sweep]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+@keyframes dsh-bloom-sweep-hold {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
+html[data-bloom-sweep] [data-bloom-sweep-band] {
+  view-transition-name: dsh-bloom-sweep-band;
 }
 html[data-bloom-sweep]::view-transition {
-  background: #0d1017;
+  pointer-events: none;
 }
-html[data-bloom-sweep="to-light"]::view-transition {
-  background: #eef1f7;
+html[data-bloom-sweep]::view-transition-group(*) {
+  animation: dsh-bloom-sweep-hold 86400s linear both;
+}
+html[data-bloom-sweep]::view-transition-image-pair(*) {
+  isolation: auto;
+}
+html[data-bloom-sweep]::view-transition-old(*),
+html[data-bloom-sweep]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+  opacity: 1;
 }
 html[data-bloom-sweep]::view-transition-group(root) {
-  z-index: 1;
-  transform-origin: 96% 4%;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  transform-origin: 0% 100%;
 }
-html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; animation: none; }
-html[data-bloom-sweep]::view-transition-new(root) {
+html[data-bloom-sweep]::view-transition-old(root) {
   z-index: 2;
-  animation: none;
-  -webkit-mask-image: linear-gradient(225deg, #000 0%, #000 44%, rgba(0, 0, 0, 0.84) 47%, rgba(0, 0, 0, 0.36) 50%, transparent 53%);
-  mask-image: linear-gradient(225deg, #000 0%, #000 44%, rgba(0, 0, 0, 0.84) 47%, rgba(0, 0, 0, 0.36) 50%, transparent 53%);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 260% 260%;
-  mask-size: 260% 260%;
-  -webkit-mask-position: 12% 88%;
-  mask-position: 12% 88%;
+}
+html[data-bloom-sweep]::view-transition-new(root) {
+  z-index: 1;
+}
+html[data-bloom-sweep]::view-transition-group(dsh-bloom-sweep-band) {
+  z-index: 2147483646;
+}
+html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
+  display: none;
 }
 
 /* 「关于 Bloom」组：版本号与外链。

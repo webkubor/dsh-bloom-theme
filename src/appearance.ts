@@ -29,11 +29,11 @@
  * 一旦发现宿主提供了 theme 服务，就走宿主路径，旧档位不再参与。
  */
 
-import { isMotionAllowed } from './dom.js'
+import { disposeThemeSweep, runLiquidThemeSweep, type SweepOrigin } from './sweep.js'
 
 /** 深浅模式：与宿主 `ctx.theme.setTheme()` 接受的偏好值一一对应。 */
 export type AppearanceMode = 'light' | 'dark' | 'system'
-export type SweepOrigin = { x: number; y: number }
+export type { SweepOrigin }
 
 /**
  * 旧宿主的本地档位键。只在**没有**宿主 theme 服务时使用。
@@ -172,63 +172,12 @@ function resolveTargetDark(mode: AppearanceMode): boolean {
     : false
 }
 
-let activeSweepCleanup: (() => void) | null = null
-
 function runThemeSweep(applyChange: () => void, targetDark: boolean, origin?: SweepOrigin): void {
-  activeSweepCleanup?.()
-  const doc = typeof document !== 'undefined' ? document : null
-  const startVT = (doc as (Document & { startViewTransition?: (cb: () => void) => any }) | null)?.startViewTransition
-  if (!origin || !doc || typeof startVT !== 'function' || !isMotionAllowed() || targetDark === currentIsDark()) {
+  if (targetDark === currentIsDark()) {
     applyChange()
     return
   }
-  const root = doc.documentElement
-  const dir = targetDark ? 'to-dark' : 'to-light'
-  root.setAttribute('data-bloom-sweep', dir)
-
-  let groupAnim: Animation | null = null
-  let vtAnim: Animation | null = null
-
-  const cleanup = () => {
-    try { groupAnim?.cancel() } catch {}
-    try { vtAnim?.cancel() } catch {}
-    root.removeAttribute('data-bloom-sweep')
-    if (activeSweepCleanup === cleanup) activeSweepCleanup = null
-  }
-  activeSweepCleanup = cleanup
-
-  try {
-    const transition = startVT.call(doc, () => {
-      applyChange()
-    })
-    transition?.ready?.then(() => {
-      const duration = 720
-      try {
-        // 1) 整页右上角轻吸蓄力并弹簧回落：幅度克制（0.992），全程连续无顿挫
-        groupAnim = root.animate(
-          [
-            { transform: 'scale(1) translate3d(0, 0, 0)', offset: 0 },
-            { transform: 'scale(0.992) translate3d(3px, -2px, 0)', easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)', offset: 0.22 },
-            { transform: 'scale(1.002) translate3d(-1px, 1px, 0)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)', offset: 0.68 },
-            { transform: 'scale(1) translate3d(0, 0, 0)', offset: 1 },
-          ],
-          { duration, fill: 'forwards', pseudoElement: '::view-transition-group(root)' },
-        )
-        // 2) 单段连续对角波前推进（easeInOutCubic，无中途停顿或突兀加速）
-        vtAnim = root.animate(
-          [
-            { webkitMaskPosition: '12% 88%', maskPosition: '12% 88%' },
-            { webkitMaskPosition: '100% 0%', maskPosition: '100% 0%' },
-          ],
-          { duration, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
-        )
-      } catch { /* fallback if pseudoElement animation unsupported */ }
-    }).catch(() => {})
-    Promise.resolve(transition?.finished).finally(cleanup)
-  } catch {
-    cleanup()
-    applyChange()
-  }
+  runLiquidThemeSweep(applyChange, targetDark, origin)
 }
 
 export function setMode(mode: AppearanceMode, origin?: SweepOrigin): void {
@@ -256,6 +205,7 @@ let legacyMq: MediaQueryList | null = null
 let legacyMqHandler: (() => void) | null = null
 
 export function clearAppearanceSync(): void {
+  disposeThemeSweep()
   if (legacyMq && legacyMqHandler) {
     legacyMq.removeEventListener('change', legacyMqHandler)
     legacyMq = null

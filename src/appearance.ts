@@ -186,63 +186,41 @@ function runThemeSweep(applyChange: () => void, targetDark: boolean, origin?: Sw
   const dir = targetDark ? 'to-dark' : 'to-light'
   root.setAttribute('data-bloom-sweep', dir)
 
-  let veilEl: HTMLElement | null = null
   let groupAnim: Animation | null = null
   let vtAnim: Animation | null = null
-  let veilAnim: Animation | null = null
 
   const cleanup = () => {
     try { groupAnim?.cancel() } catch {}
     try { vtAnim?.cancel() } catch {}
-    try { veilAnim?.cancel() } catch {}
     root.removeAttribute('data-bloom-sweep')
-    veilEl?.remove()
     if (activeSweepCleanup === cleanup) activeSweepCleanup = null
   }
   activeSweepCleanup = cleanup
 
   try {
-    veilEl = doc.createElement('div')
-    veilEl.className = 'dsh-bloom-sweep-veil'
-    veilEl.dataset.dir = dir
-    doc.body?.appendChild(veilEl)
-
     const transition = startVT.call(doc, () => {
       applyChange()
     })
     transition?.ready?.then(() => {
-      const duration = 840
+      const duration = 720
       try {
-        // 1) 整页从右上角先轻吸蓄力（micro-suction），随波前释放回弹落定
+        // 1) 整页右上角轻吸蓄力并弹簧回落：幅度克制（0.992），全程连续无顿挫
         groupAnim = root.animate(
           [
             { transform: 'scale(1) translate3d(0, 0, 0)', offset: 0 },
-            { transform: 'scale(0.986) translate3d(6px, -4px, 0)', easing: 'cubic-bezier(0.32, 0, 0.2, 1)', offset: 0.16 },
-            { transform: 'scale(1.003) translate3d(-1px, 1px, 0)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)', offset: 0.62 },
+            { transform: 'scale(0.992) translate3d(3px, -2px, 0)', easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)', offset: 0.22 },
+            { transform: 'scale(1.002) translate3d(-1px, 1px, 0)', easing: 'cubic-bezier(0.22, 1, 0.36, 1)', offset: 0.68 },
             { transform: 'scale(1) translate3d(0, 0, 0)', offset: 1 },
           ],
           { duration, fill: 'forwards', pseudoElement: '::view-transition-group(root)' },
         )
-        // 2) 新主题对角广角羽化遮罩：前 14% 蓄力微启，随后先慢后快滑向左下角
+        // 2) 单段连续对角波前推进（easeInOutCubic，无中途停顿或突兀加速）
         vtAnim = root.animate(
           [
-            { webkitMaskPosition: '20% 80%', maskPosition: '20% 80%', offset: 0 },
-            { webkitMaskPosition: '26% 74%', maskPosition: '26% 74%', easing: 'cubic-bezier(0.72, 0, 0.22, 1)', offset: 0.14 },
-            { webkitMaskPosition: '100% 0%', maskPosition: '100% 0%', offset: 0.94 },
-            { webkitMaskPosition: '100% 0%', maskPosition: '100% 0%', offset: 1 },
+            { webkitMaskPosition: '12% 88%', maskPosition: '12% 88%' },
+            { webkitMaskPosition: '100% 0%', maskPosition: '100% 0%' },
           ],
-          { duration, fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
-        )
-        // 3) 随波前滑过的对角薄纱光带（非局部圆环，零割裂）
-        veilAnim = root.animate(
-          [
-            { transform: 'translate3d(42%, -42%, 0)', opacity: 0, offset: 0 },
-            { opacity: 0.9, offset: 0.22 },
-            { opacity: 0.85, offset: 0.58 },
-            { transform: 'translate3d(-44%, 44%, 0)', opacity: 0, offset: 0.94 },
-            { transform: 'translate3d(-44%, 44%, 0)', opacity: 0, offset: 1 },
-          ],
-          { duration, easing: 'cubic-bezier(0.66, 0, 0.24, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(dsh-bloom-sweep-veil)' },
+          { duration, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
         )
       } catch { /* fallback if pseudoElement animation unsupported */ }
     }).catch(() => {})

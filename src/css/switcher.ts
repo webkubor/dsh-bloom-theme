@@ -864,47 +864,30 @@ html[data-bloom-sweep]::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 html[data-bloom-sweep]::view-transition {
-  background: radial-gradient(circle at 96% 4%, rgba(120, 140, 210, 0.16), rgba(14, 18, 28, 0.92));
+  background: #0d1017;
 }
 html[data-bloom-sweep="to-light"]::view-transition {
-  background: radial-gradient(circle at 96% 4%, rgba(220, 232, 255, 0.92), rgba(240, 244, 252, 0.96));
+  background: #eef1f7;
 }
 html[data-bloom-sweep]::view-transition-group(root) {
   z-index: 1;
   transform-origin: 96% 4%;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
 }
 html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; animation: none; }
 html[data-bloom-sweep]::view-transition-new(root) {
   z-index: 2;
   animation: none;
-  -webkit-mask-image: linear-gradient(225deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.65) 44%, rgba(0, 0, 0, 0.22) 56%, transparent 66%);
-  mask-image: linear-gradient(225deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.65) 44%, rgba(0, 0, 0, 0.22) 56%, transparent 66%);
+  -webkit-mask-image: linear-gradient(225deg, #000 0%, #000 44%, rgba(0, 0, 0, 0.84) 47%, rgba(0, 0, 0, 0.36) 50%, transparent 53%);
+  mask-image: linear-gradient(225deg, #000 0%, #000 44%, rgba(0, 0, 0, 0.84) 47%, rgba(0, 0, 0, 0.36) 50%, transparent 53%);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-size: 300% 300%;
-  mask-size: 300% 300%;
-  -webkit-mask-position: 20% 80%;
-  mask-position: 20% 80%;
-}
-html[data-bloom-sweep] .dsh-bloom-sweep-veil {
-  view-transition-name: dsh-bloom-sweep-veil;
-  position: fixed;
-  inset: -35%;
-  pointer-events: none;
-  z-index: 2147483645;
-  will-change: transform, opacity;
-}
-html[data-bloom-sweep]::view-transition-group(dsh-bloom-sweep-veil) { z-index: 10; animation: none; }
-html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-veil) { display: none; }
-html[data-bloom-sweep]::view-transition-new(dsh-bloom-sweep-veil) { animation: none; mix-blend-mode: screen; }
-.dsh-bloom-sweep-veil[data-dir="to-dark"] {
-  background: linear-gradient(225deg, transparent 26%, rgba(128, 118, 255, 0.14) 44%, rgba(226, 98, 182, 0.2) 52%, rgba(252, 168, 126, 0.1) 60%, transparent 74%);
-}
-.dsh-bloom-sweep-veil[data-dir="to-light"] {
-  background: linear-gradient(225deg, transparent 26%, rgba(140, 178, 255, 0.14) 44%, rgba(212, 228, 255, 0.22) 52%, rgba(255, 255, 255, 0.12) 60%, transparent 74%);
+  -webkit-mask-size: 260% 260%;
+  mask-size: 260% 260%;
+  -webkit-mask-position: 12% 88%;
+  mask-position: 12% 88%;
 }
 
 /* 「关于 Bloom」组：版本号与外链。

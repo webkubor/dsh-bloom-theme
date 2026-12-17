@@ -30,6 +30,10 @@
  */
 /** 深浅模式：与宿主 `ctx.theme.setTheme()` 接受的偏好值一一对应。 */
 export type AppearanceMode = 'light' | 'dark' | 'system';
+export type SweepOrigin = {
+    x: number;
+    y: number;
+};
 /**
  * 宿主 theme 服务的最小契约面。
  *
@@ -78,14 +82,7 @@ export declare function bindHostTheme(service: HostThemeService | null): () => v
  * 没有宿主服务时读旧档位。
  */
 export declare function readStoredMode(): AppearanceMode;
-/**
- * 切换深浅模式。
- *
- * 有宿主服务时调 `ctx.theme.setTheme()`：宿主自己持久化、自己广播
- * `theme/change`、自己更新 body 属性 —— 插件不插手。
- * 没有宿主服务时退回旧的本地路径。
- */
-export declare function setMode(mode: AppearanceMode): void;
+export declare function setMode(mode: AppearanceMode, origin?: SweepOrigin): void;
 export declare function clearAppearanceSync(): void;
 /**
  * 启动时对齐深浅状态。

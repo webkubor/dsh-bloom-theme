@@ -29,8 +29,11 @@
  * 一旦发现宿主提供了 theme 服务，就走宿主路径，旧档位不再参与。
  */
 
+import { isMotionAllowed } from './dom.js'
+
 /** 深浅模式：与宿主 `ctx.theme.setTheme()` 接受的偏好值一一对应。 */
 export type AppearanceMode = 'light' | 'dark' | 'system'
+export type SweepOrigin = { x: number; y: number }
 
 /**
  * 旧宿主的本地档位键。只在**没有**宿主 theme 服务时使用。
@@ -161,21 +164,86 @@ export function readStoredMode(): AppearanceMode {
  * `theme/change`、自己更新 body 属性 —— 插件不插手。
  * 没有宿主服务时退回旧的本地路径。
  */
-export function setMode(mode: AppearanceMode): void {
-  if (hasHostTheme()) {
-    try {
-      hostTheme?.setTheme?.(mode)
-      // 宿主会广播 theme/change，广播里会带上新的深浅；这里也先本地通知一次，
-      // 让面板立刻响应（宿主要等到自己的 resolve 流程走完才广播）。
-      notifyAppearanceChange()
-      return
-    } catch {
-      // 宿主 setTheme 失败（老版本签名不同）：落到旧路径，别让切换变成死键。
-    }
+function resolveTargetDark(mode: AppearanceMode): boolean {
+  if (mode === 'dark') return true
+  if (mode === 'light') return false
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)').matches
+    : false
+}
+
+function runThemeSweep(applyChange: () => void, targetDark: boolean, origin?: SweepOrigin): void {
+  const doc = typeof document !== 'undefined' ? document : null
+  const startVT = (doc as (Document & { startViewTransition?: (cb: () => void) => any }) | null)?.startViewTransition
+  if (!origin || !doc || typeof startVT !== 'function' || !isMotionAllowed() || targetDark === currentIsDark()) {
+    applyChange()
+    return
   }
-  applyModeLegacy(mode)
-  try { localStorage.setItem(LEGACY_MODE_KEY, mode) } catch {}
-  notifyAppearanceChange()
+  const root = doc.documentElement
+  const vw = window.innerWidth || 1280
+  const vh = window.innerHeight || 800
+  const x = Math.max(0, Math.min(vw, origin.x))
+  const y = Math.max(0, Math.min(vh, origin.y))
+  const maxR = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y))
+  const dir = targetDark ? 'to-dark' : 'to-light'
+  root.setAttribute('data-bloom-sweep', dir)
+
+  let ring: HTMLElement | null = null
+  try {
+    const transition = startVT.call(doc, () => {
+      applyChange()
+    })
+    transition?.ready?.then(() => {
+      try {
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR.toFixed(1)}px at ${x}px ${y}px)`] },
+          { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+        )
+        ring = doc.createElement('div')
+        ring.className = 'dsh-bloom-sweep-ring'
+        ring.dataset.dir = dir
+        ring.style.left = `${x}px`
+        ring.style.top = `${y}px`
+        doc.body?.appendChild(ring)
+        const endSize = `${Math.round(maxR * 2)}px`
+        ring.animate(
+          [
+            { width: '12px', height: '12px', opacity: 0.92 },
+            { width: endSize, height: endSize, opacity: 0 },
+          ],
+          { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+        )
+      } catch { /* fallback if pseudoElement animation unsupported */ }
+    }).catch(() => {})
+    Promise.resolve(transition?.finished).finally(() => {
+      root.removeAttribute('data-bloom-sweep')
+      ring?.remove()
+    })
+  } catch {
+    root.removeAttribute('data-bloom-sweep')
+    applyChange()
+  }
+}
+
+export function setMode(mode: AppearanceMode, origin?: SweepOrigin): void {
+  const targetDark = resolveTargetDark(mode)
+  const applyChange = () => {
+    if (hasHostTheme()) {
+      try {
+        hostTheme?.setTheme?.(mode)
+        // 宿主会广播 theme/change，广播里会带上新的深浅；这里也先本地通知一次，
+        // 让面板立刻响应（宿主要等到自己的 resolve 流程走完才广播）。
+        notifyAppearanceChange()
+        return
+      } catch {
+        // 宿主 setTheme 失败（老版本签名不同）：落到旧路径，别让切换变成死键。
+      }
+    }
+    applyModeLegacy(mode)
+    try { localStorage.setItem(LEGACY_MODE_KEY, mode) } catch {}
+    notifyAppearanceChange()
+  }
+  runThemeSweep(applyChange, targetDark, origin)
 }
 
 let legacyMq: MediaQueryList | null = null

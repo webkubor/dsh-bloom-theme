@@ -853,6 +853,36 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
   color: var(--dsw-alias-label-secondary, #777);
 }
 
+/* ═══ 深浅切换按压微弹 + View Transitions 径向波浪转场 ═══════════════════════ */
+.dsh-bloom-appearance__btn:active,
+.dsh-bloom-icon-choice:active {
+  transform: scale(0.96);
+}
+html[data-bloom-sweep]::view-transition-old(root),
+html[data-bloom-sweep]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; }
+html[data-bloom-sweep]::view-transition-new(root) { z-index: 2; }
+.dsh-bloom-sweep-ring {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2147483645;
+}
+.dsh-bloom-sweep-ring[data-dir="to-light"] {
+  border: 2.5px solid rgba(122, 152, 255, 0.56);
+  box-shadow: 0 0 28px 6px rgba(122, 152, 255, 0.34), inset 0 0 18px rgba(168, 186, 255, 0.24);
+}
+.dsh-bloom-sweep-ring[data-dir="to-dark"] {
+  border: 2.5px solid rgba(246, 182, 86, 0.58);
+  box-shadow: 0 0 28px 6px rgba(246, 182, 86, 0.36), inset 0 0 18px rgba(255, 210, 130, 0.24);
+}
+
 /* 「关于 Bloom」组：版本号与外链。
    2026-11-21（owner「配置项可以多一点，比如更新日志、GitHub 链接等介绍」）。
    外链做成宿主设置页常见的次级文字链：常态低调，hover 才提亮到主题色。 */

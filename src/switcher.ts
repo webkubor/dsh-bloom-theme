@@ -825,8 +825,12 @@ export function buildSwitcherEl(initialVariant) {
     }
     const modeBtn = target.closest<HTMLElement>('.dsh-bloom-appearance__btn[data-mode]')
     if (modeBtn) {
-      // 直接切 body 属性 + 持久化，零弹窗。同步完成，立刻刷新选中态。
-      setMode(modeBtn.dataset.mode as AppearanceMode)
+      // 直接切 body 属性 + 持久化，零弹窗；带上按钮坐标触发径向波浪转场。
+      const rect = modeBtn.getBoundingClientRect()
+      setMode(modeBtn.dataset.mode as AppearanceMode, {
+        x: Math.round(rect.left + rect.width / 2),
+        y: Math.round(rect.top + rect.height / 2),
+      })
       syncAppearanceRow(el)
       return
     }

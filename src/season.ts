@@ -11,6 +11,7 @@
  */
 import { tr } from './lang.js'
 import { subscribeDomMutations } from './dom-observer.js'
+import { readFrostEnabled } from './dom.js'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 export type Daypart = 'dawn' | 'day' | 'dusk' | 'night'
@@ -144,6 +145,10 @@ export function initComposerFrost(): () => void {
     if (disposed) return
     const layer = getOrCreateLayer()
     if (!layer) return
+    if (!readFrostEnabled()) {
+      layer.hidden = true
+      return
+    }
     const card = findComposerCard()
     if (!card) {
       layer.hidden = true

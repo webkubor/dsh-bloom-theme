@@ -4,10 +4,135 @@
  * injectCSS 用 data-plugin-css 属性做幂等标记 —— DSH 的 cordis materialize
  * 可能多次调用 apply，重复注入会让同一份 CSS 叠好几份。
  */
-import { PLUGIN_ID, STORAGE_KEY, STORAGE_MOTION_KEY } from './meta.js'
+import {
+  PLUGIN_ID,
+  STORAGE_EDGE_GLOW_KEY,
+  STORAGE_FROST_KEY,
+  STORAGE_KEY,
+  STORAGE_MOTION_KEY,
+  STORAGE_MOTION_POWER_KEY,
+  STORAGE_TEXT_TONE_KEY,
+  STORAGE_UPDATE_CHECK_KEY,
+} from './meta.js'
 import { VARIANTS } from './palette.js'
 
 let motionChoice: { enabled: boolean; pending: boolean; baseline: string | null | undefined } | undefined
+let batteryUnplugged = false
+
+function readBoolStorage(key: string, defaultOn = true): boolean {
+  try {
+    const saved = window.localStorage.getItem(key)
+    return defaultOn ? saved !== 'off' : saved === 'on'
+  } catch {
+    return defaultOn
+  }
+}
+
+function writeBoolStorage(key: string, enabled: boolean, defaultOn = true): void {
+  try {
+    if (defaultOn ? enabled : !enabled) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, defaultOn ? 'off' : 'on')
+  } catch { /* ignore private mode */ }
+}
+
+export type MotionPowerMode = 'always' | 'plugged'
+export type TextToneMode = 'default' | 'soft'
+
+export function readMotionPower(): MotionPowerMode {
+  try {
+    return window.localStorage.getItem(STORAGE_MOTION_POWER_KEY) === 'plugged' ? 'plugged' : 'always'
+  } catch {
+    return 'always'
+  }
+}
+
+export function syncEffectiveMotion(): void {
+  const manualOn = readMotion()
+  const powerBlocked = readMotionPower() === 'plugged' && batteryUnplugged
+  if (manualOn && !powerBlocked) document.body?.removeAttribute('data-bloom-motion')
+  else document.body?.setAttribute('data-bloom-motion', 'off')
+}
+
+export function applyMotionPower(mode: MotionPowerMode): void {
+  try {
+    if (mode === 'always') window.localStorage.removeItem(STORAGE_MOTION_POWER_KEY)
+    else window.localStorage.setItem(STORAGE_MOTION_POWER_KEY, 'plugged')
+  } catch { /* ignore private mode */ }
+  syncEffectiveMotion()
+}
+
+export function initBatteryMotionGuard(): () => void {
+  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { getBattery?: () => Promise<any> }) : null
+  if (!nav || typeof nav.getBattery !== 'function') return () => {}
+  let disposed = false
+  let batteryRef: any = null
+  const onChargingChange = () => {
+    if (disposed || !batteryRef) return
+    batteryUnplugged = batteryRef.charging === false
+    syncEffectiveMotion()
+  }
+  Promise.resolve(nav.getBattery()).then((bat) => {
+    if (disposed || !bat) return
+    batteryRef = bat
+    batteryUnplugged = bat.charging === false
+    syncEffectiveMotion()
+    bat.addEventListener?.('chargingchange', onChargingChange)
+  }).catch(() => {})
+  return () => {
+    disposed = true
+    batteryRef?.removeEventListener?.('chargingchange', onChargingChange)
+    batteryUnplugged = false
+  }
+}
+
+export function readFrostEnabled(): boolean {
+  return readBoolStorage(STORAGE_FROST_KEY, true)
+}
+
+export function applyFrostEnabled(enabled: boolean): void {
+  if (enabled) document.body?.removeAttribute('data-bloom-frost')
+  else document.body?.setAttribute('data-bloom-frost', 'off')
+  writeBoolStorage(STORAGE_FROST_KEY, enabled, true)
+}
+
+export function readEdgeGlowEnabled(): boolean {
+  return readBoolStorage(STORAGE_EDGE_GLOW_KEY, true)
+}
+
+export function applyEdgeGlowEnabled(enabled: boolean): void {
+  if (enabled) document.body?.removeAttribute('data-bloom-edge-glow')
+  else {
+    document.body?.setAttribute('data-bloom-edge-glow', 'off')
+    document.body?.removeAttribute('data-bloom-typing')
+  }
+  writeBoolStorage(STORAGE_EDGE_GLOW_KEY, enabled, true)
+}
+
+export function readTextTone(): TextToneMode {
+  try {
+    return window.localStorage.getItem(STORAGE_TEXT_TONE_KEY) === 'soft' ? 'soft' : 'default'
+  } catch {
+    return 'default'
+  }
+}
+
+export function applyTextTone(tone: TextToneMode): void {
+  if (tone === 'soft') document.body?.setAttribute('data-bloom-text-tone', 'soft')
+  else document.body?.removeAttribute('data-bloom-text-tone')
+  try {
+    if (tone === 'default') window.localStorage.removeItem(STORAGE_TEXT_TONE_KEY)
+    else window.localStorage.setItem(STORAGE_TEXT_TONE_KEY, 'soft')
+  } catch { /* ignore private mode */ }
+}
+
+export function readUpdateCheckEnabled(): boolean {
+  return readBoolStorage(STORAGE_UPDATE_CHECK_KEY, true)
+}
+
+export function applyUpdateCheckEnabled(enabled: boolean): void {
+  writeBoolStorage(STORAGE_UPDATE_CHECK_KEY, enabled, true)
+  if (!enabled) document.getElementById('dsh-bloom-update-banner')?.remove()
+}
 
 export function readMotion(): boolean {
   let saved: string | null = null
@@ -22,8 +147,6 @@ export function readMotion(): boolean {
 }
 
 export function applyMotion(enabled: boolean): void {
-  if (enabled) document.body?.removeAttribute('data-bloom-motion')
-  else document.body?.setAttribute('data-bloom-motion', 'off')
   let baseline: string | null | undefined
   try { baseline = window.localStorage.getItem(STORAGE_MOTION_KEY) } catch { /* read may be blocked */ }
   try {
@@ -33,10 +156,16 @@ export function applyMotion(enabled: boolean): void {
   } catch {
     motionChoice = { enabled, pending: true, baseline }
   }
+  if (enabled && !(readMotionPower() === 'plugged' && batteryUnplugged)) {
+    document.body?.removeAttribute('data-bloom-motion')
+  } else {
+    document.body?.setAttribute('data-bloom-motion', 'off')
+  }
 }
 
 export function isMotionAllowed(): boolean {
   if (!readMotion()) return false
+  if (readMotionPower() === 'plugged' && batteryUnplugged) return false
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
   }

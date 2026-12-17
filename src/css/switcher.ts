@@ -1476,6 +1476,10 @@ body[data-ds-dark-theme] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bl
 
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
+body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
+body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after,
+body[data-bloom-frost="off"] .dsh-bloom-composer-frost,
+body[data-bloom-frost="off"] .dsh-bloom-season-pill { display: none; }
 @media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }

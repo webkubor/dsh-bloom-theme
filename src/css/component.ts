@@ -1102,4 +1102,17 @@ body[data-bloom-variant] div[class*="_composer"] div[class*="_trailing"] button[
 body[data-bloom-variant] div[class*="_composer"] div[class*="_trailing"] button[class*="_primary"]:disabled {
   color: var(--dsw-alias-label-primary);
 }
+
+/* ═══ 精细化外观开关：边缘光晕关闭 + 暗色柔和字色 ═══════════════════════════ */
+body[data-bloom-edge-glow="off"] div[class*="_composer"] div[class*="_card"]::after,
+body[data-bloom-edge-glow="off"] .dsh-bloom-typing-horizon,
+body[data-bloom-edge-glow="off"] .dsh-bloom-typing-sparks {
+  display: none;
+}
+
+body[data-ds-dark-theme][data-bloom-text-tone="soft"] {
+  --dsw-alias-label-primary: color-mix(in oklch, var(--bloom-accent, #9cb3d8) 14%, #d3d8e2);
+  --dsw-alias-label-secondary: color-mix(in oklch, var(--bloom-accent, #9cb3d8) 12%, #a2abb9);
+  --dsw-alias-label-caption: color-mix(in oklch, var(--bloom-accent, #9cb3d8) 10%, #8690a0);
+}
 `

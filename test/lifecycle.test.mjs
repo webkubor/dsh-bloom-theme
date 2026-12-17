@@ -375,7 +375,7 @@ test('switcher waits for the overlay and re-anchors when either Slot remounts', 
 
 const activeInfo = page => page.evaluate(() => {
   const a = document.activeElement
-  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
+  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.dataset?.frost ? 'frost:' : a?.dataset?.edgeGlow ? 'edgeGlow:' : a?.dataset?.updateCheck ? 'updateCheck:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
   const label = (a?.getAttribute?.('aria-label') || a?.textContent || '').trim().slice(0, 24)
   return { inMenu: !!a?.closest('.dsh-bloom-menu') || !!a?.closest('.dsh-bloom-detail'), isTrigger: !!a?.closest('.dsh-bloom-trigger'), tag: a?.tagName,
     glass: a?.dataset?.glass ?? null, select: a?.matches?.('.dsh-bloom-rotation__select') ?? false,
@@ -409,7 +409,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   // Count the panel's visible focusable controls while it is open (palette rows use arrow keys, tabindex -1).
   const expectedStops = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-menu button:not([disabled]), .dsh-bloom-menu select, .dsh-bloom-menu a[href], .dsh-bloom-menu [tabindex="0"], .dsh-bloom-detail button:not([disabled]), .dsh-bloom-detail select, .dsh-bloom-detail a[href], .dsh-bloom-detail [tabindex="0"]')]
     .filter(n => n.tabIndex >= 0 && n.getClientRects().length > 0).map(n => {
-      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
+      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.dataset?.frost ? 'frost:' : n.dataset?.edgeGlow ? 'edgeGlow:' : n.dataset?.updateCheck ? 'updateCheck:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
       return `${n.tagName}:${scope}${(n.getAttribute('aria-label') || n.textContent || '').trim().slice(0, 24)}|${n.className}|vis=${getComputedStyle(n).visibility}`
     }))
   const expected = expectedStops.length

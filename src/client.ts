@@ -36,7 +36,21 @@ import { BACKGROUND_CSS } from './css/background.js'
 import { BUTTON_CSS } from './css/button.js'
 import { ADAPTIVE_CSS } from './css/adaptive.js'
 import { SURFACES_CSS } from './css/surfaces.js'
-import { applyMotion, injectCSS, readMotion, readVariant, watchThinkTags } from './dom.js'
+import {
+  applyEdgeGlowEnabled,
+  applyFrostEnabled,
+  applyMotion,
+  applyTextTone,
+  initBatteryMotionGuard,
+  injectCSS,
+  readEdgeGlowEnabled,
+  readFrostEnabled,
+  readMotion,
+  readTextTone,
+  readUpdateCheckEnabled,
+  readVariant,
+  watchThinkTags,
+} from './dom.js'
 import { initAppearanceSync, bindHostTheme, notifyAppearanceChange, type HostThemeService } from './appearance.js'
 import { applyThemeTokens, type HostThemeTokenService } from './theme-tokens.js'
 import { onVariantChange, SWITCHER_CSS } from './switcher.js'
@@ -46,7 +60,6 @@ import { createBloomComponents, type HostReact } from './ui.js'
 import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
-import { initHomeStudio } from './home-studio.js'
 import { initComposerFrost } from './season.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
@@ -81,11 +94,14 @@ function installSkin(): () => void {
     injectCSS(SWITCHER_CSS, 'switcher.css')
     document.body.dataset.bloomVariant = variant
     applyMotion(readMotion())
+    applyFrostEnabled(readFrostEnabled())
+    applyEdgeGlowEnabled(readEdgeGlowEnabled())
+    applyTextTone(readTextTone())
     initAppearanceSync()
     initAmbience()
     window.__dshBloomGlassOff__ ??= initGlassMode()
     setVersionUpdatesActive(true)
-    void checkUpdate(controller.signal)
+    if (readUpdateCheckEnabled()) void checkUpdate(controller.signal)
     watchThinkTags()
     window.__BLOOM_DEBUG__ = { dump: collectDiagnostics, copy: () => copyDiagnostics() }
   }
@@ -126,8 +142,9 @@ type UpdateOutcome = {
 }
 type PluginUpdateResult = { to: string; step: 'check' | 'remove' | 'install'; result: UpdateOutcome; restore?: UpdateOutcome }
 type RemoteUpdateResult = { ok: true; value: PluginUpdateResult } | { ok: false; error: { message: string } }
+type UpdateBundleOptions = { registry?: string; spec?: string; requestId?: string }
 let pluginManager: {
-  updateBundle?: (name: string, version: string) => Promise<RemoteUpdateResult>
+  updateBundle?: (name: string, version: string, options?: UpdateBundleOptions) => Promise<RemoteUpdateResult>
 } | null = null
 let layout: { selectPanel(id: string): void } | null = null
 let refreshUpdateCapability: (() => void) | undefined
@@ -355,7 +372,7 @@ function installUpdateCheck(host: HTMLElement) {
       btn.disabled = true
       btn.textContent = tr('更新中…')
       try {
-        const response = await pluginManager?.updateBundle?.(PLUGIN_ID, latest)
+        const response = await pluginManager?.updateBundle?.(PLUGIN_ID, latest, {})
         if (disposed) return
         // Remote calls wrap PluginUpdateResult in { ok, value }; the manager reports
         // its own ChangeResult inside `result`, and a settled Promise alone proves nothing.
@@ -438,6 +455,7 @@ function installUpdateCheck(host: HTMLElement) {
   }
 
   function check() {
+    if (!readUpdateCheckEnabled()) return
     // 24h 节流：上次查过且结论是「已是最新」，直接跳过网络请求
     try {
       const last = JSON.parse(ls.get(LS_LAST) || 'null')
@@ -698,8 +716,8 @@ window.__ModuleLoader__.load({
       registerBloomSettings(ctx as never, LOCALE_NS, React)
       ctx.effect?.(() => initTypingGlow(), 'dsh-bloom-theme: typing glow')
       ctx.effect?.(() => initAmbientRipple(), 'dsh-bloom-theme: ambient ripple')
-      ctx.effect?.(() => initHomeStudio(), 'dsh-bloom-theme: home studio')
       ctx.effect?.(() => initComposerFrost(), 'dsh-bloom-theme: composer frost')
+      ctx.effect?.(() => initBatteryMotionGuard(), 'dsh-bloom-theme: battery motion')
     }
 
     return exports

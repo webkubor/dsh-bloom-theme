@@ -1,3 +1,17 @@
+export type MotionPowerMode = 'always' | 'plugged';
+export type TextToneMode = 'default' | 'soft';
+export declare function readMotionPower(): MotionPowerMode;
+export declare function syncEffectiveMotion(): void;
+export declare function applyMotionPower(mode: MotionPowerMode): void;
+export declare function initBatteryMotionGuard(): () => void;
+export declare function readFrostEnabled(): boolean;
+export declare function applyFrostEnabled(enabled: boolean): void;
+export declare function readEdgeGlowEnabled(): boolean;
+export declare function applyEdgeGlowEnabled(enabled: boolean): void;
+export declare function readTextTone(): TextToneMode;
+export declare function applyTextTone(tone: TextToneMode): void;
+export declare function readUpdateCheckEnabled(): boolean;
+export declare function applyUpdateCheckEnabled(enabled: boolean): void;
 export declare function readMotion(): boolean;
 export declare function applyMotion(enabled: boolean): void;
 export declare function isMotionAllowed(): boolean;

@@ -8,7 +8,7 @@
  *      零样式重算、零 setTimeout 定时器；有活跃粒子时按单条 rAF 渲染，归零立即停帧。
  */
 
-import { isMotionAllowed } from './dom.js'
+import { isMotionAllowed, readEdgeGlowEnabled } from './dom.js'
 
 const TYPING_ATTR = 'data-bloom-typing'
 export const TYPING_SPARKS_ID = 'dsh-bloom-typing-sparks'
@@ -346,6 +346,7 @@ export function initTypingGlow(): () => void {
 
   const onInput = (e: Event) => {
     if (!isComposerInput(e.target)) return
+    if (!readEdgeGlowEnabled()) return
     setTyping(true)
     clearIdle()
     idleTimer = window.setTimeout(() => {

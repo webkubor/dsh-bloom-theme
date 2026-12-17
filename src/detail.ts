@@ -98,7 +98,22 @@ function groupTitle(label: string, extra = ''): string {
  *   · 组与组之间用留白分组，不再靠「小标题 + 换行」硬隔。
  */
 import { readRotationMinutes, setRotationMinutes, ROTATION_MINUTES } from './rotation.js'
-import { applyMotion, readMotion } from './dom.js'
+import {
+  applyEdgeGlowEnabled,
+  applyFrostEnabled,
+  applyMotion,
+  applyMotionPower,
+  applyTextTone,
+  applyUpdateCheckEnabled,
+  readEdgeGlowEnabled,
+  readFrostEnabled,
+  readMotion,
+  readMotionPower,
+  readTextTone,
+  readUpdateCheckEnabled,
+  type MotionPowerMode,
+  type TextToneMode,
+} from './dom.js'
 import {
   effectiveGlassMode,
   GLASS_MODES,
@@ -175,11 +190,28 @@ export function buildDetailRowsHTML(): string {
   const meteorDensity = readMeteorDensity()
   const meteorSpeed = readMeteorSpeed()
   const motionOn = readMotion()
+  const frostOn = readFrostEnabled()
+  const edgeGlowOn = readEdgeGlowEnabled()
+  const motionPower = readMotionPower()
+  const textTone = readTextTone()
+  const updateCheckOn = readUpdateCheckEnabled()
 
   return `${groupTitle(tr('质感'))}
     <div class="dsh-bloom-group__body">
       ${row('glass', tr('材质'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('质感')}">${glassChoices}</span>`)}
       <p class="dsh-bloom-hint" data-glass-hint hidden></p>
+      ${row('glass', tr('季节霜凝边框'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('季节霜凝边框')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-frost="on" role="radio" aria-checked="${frostOn}" data-active="${frostOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-frost="off" role="radio" aria-checked="${!frostOn}" data-active="${!frostOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
+      </span>`)}
+      ${row('motion', tr('边缘光晕特效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('边缘光晕特效')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="on" role="radio" aria-checked="${edgeGlowOn}" data-active="${edgeGlowOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="off" role="radio" aria-checked="${!edgeGlowOn}" data-active="${!edgeGlowOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
+      </span>`)}
+      ${row('colorful', tr('暗色字色'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('暗色字色')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-text-tone="default" role="radio" aria-checked="${textTone === 'default'}" data-active="${textTone === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-text-tone="soft" role="radio" aria-checked="${textTone === 'soft'}" data-active="${textTone === 'soft'}" title="${tr('柔和')}" aria-label="${tr('柔和')}"><span class="dsh-bloom-icon-choice__label">${tr('柔和')}</span></button>
+      </span>`)}
     </div>
     ${groupTitle(tr('背景'))}
     <div class="dsh-bloom-group__body">
@@ -208,9 +240,13 @@ export function buildDetailRowsHTML(): string {
         <button type="button" class="dsh-bloom-icon-choice" data-motion="on" role="radio" aria-checked="${motionOn}" data-active="${motionOn}" title="${tr('开启')}" aria-label="${tr('开启')}">${icon('motion', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-motion="off" role="radio" aria-checked="${!motionOn}" data-active="${!motionOn}" title="${tr('停用')}" aria-label="${tr('停用')}">${icon('motionOff', 'dsh-bloom-icon-choice__icon')}<span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
       </span>`)}
+      ${row('motion', tr('省电策略'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('省电策略')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-motion-power="always" role="radio" aria-checked="${motionPower === 'always'}" data-active="${motionPower === 'always'}" title="${tr('始终')}" aria-label="${tr('始终')}"><span class="dsh-bloom-icon-choice__label">${tr('始终')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-motion-power="plugged" role="radio" aria-checked="${motionPower === 'plugged'}" data-active="${motionPower === 'plugged'}" title="${tr('仅插电')}" aria-label="${tr('仅插电')}"><span class="dsh-bloom-icon-choice__label">${tr('仅插电')}</span></button>
+      </span>`)}
       ${row('rotation', tr('自动换色'), `<select class="dsh-bloom-rotation__select" aria-label="${tr('自动换色')}">${rotationOptions}</select>`)}
     </div>
-    ${buildAboutHTML()}`
+    ${buildAboutHTML(updateCheckOn)}`
 }
 
 /**
@@ -225,12 +261,16 @@ export function buildDetailRowsHTML(): string {
  */
 const REPO_URL = 'https://github.com/webkubor/dsh-bloom-theme'
 
-function buildAboutHTML(): string {
+function buildAboutHTML(updateCheckOn: boolean): string {
   const link = (href: string, label: string) =>
     `<a class="dsh-bloom-about__link" href="${href}" target="_blank" rel="noopener noreferrer">${label}<span class="dsh-bloom-about__ext" aria-hidden="true">↗</span></a>`
   return `${groupTitle(tr('关于 Bloom'))}
     <div class="dsh-bloom-group__body">
       ${row('about', tr('版本'), `<span class="dsh-bloom-about__ver">v${PLUGIN_VERSION_LABEL}</span>`)}
+      ${row('about', tr('自动检查更新'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('自动检查更新')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-update-check="on" role="radio" aria-checked="${updateCheckOn}" data-active="${updateCheckOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-update-check="off" role="radio" aria-checked="${!updateCheckOn}" data-active="${!updateCheckOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
+      </span>`)}
       ${row('changelog', tr('更新日志'), link(`${REPO_URL}/releases`, tr('查看更新日志')))}
       ${row('repo', tr('源码仓库'), link(REPO_URL, 'GitHub'))}
       ${row('feedback', tr('反馈问题'), link(`${REPO_URL}/issues/new`, tr('提交问题')))}
@@ -330,6 +370,66 @@ export function bindDetailEvents(el: HTMLElement): () => void {
       applyMotion(on)
       el.querySelectorAll<HTMLButtonElement>('[data-motion]').forEach(b => {
         const active = (b.dataset.motion === 'on') === on
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
+    const frostBtn = target.closest<HTMLButtonElement>('[data-frost]')
+    if (frostBtn) {
+      e.stopPropagation()
+      const on = frostBtn.dataset.frost === 'on'
+      applyFrostEnabled(on)
+      el.querySelectorAll<HTMLButtonElement>('[data-frost]').forEach(b => {
+        const active = (b.dataset.frost === 'on') === on
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
+    const edgeBtn = target.closest<HTMLButtonElement>('[data-edge-glow]')
+    if (edgeBtn) {
+      e.stopPropagation()
+      const on = edgeBtn.dataset.edgeGlow === 'on'
+      applyEdgeGlowEnabled(on)
+      el.querySelectorAll<HTMLButtonElement>('[data-edge-glow]').forEach(b => {
+        const active = (b.dataset.edgeGlow === 'on') === on
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
+    const toneBtn = target.closest<HTMLButtonElement>('[data-text-tone]')
+    if (toneBtn) {
+      e.stopPropagation()
+      const tone: TextToneMode = toneBtn.dataset.textTone === 'soft' ? 'soft' : 'default'
+      applyTextTone(tone)
+      el.querySelectorAll<HTMLButtonElement>('[data-text-tone]').forEach(b => {
+        const active = b.dataset.textTone === tone
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
+    const powerBtn = target.closest<HTMLButtonElement>('[data-motion-power]')
+    if (powerBtn) {
+      e.stopPropagation()
+      const mode: MotionPowerMode = powerBtn.dataset.motionPower === 'plugged' ? 'plugged' : 'always'
+      applyMotionPower(mode)
+      el.querySelectorAll<HTMLButtonElement>('[data-motion-power]').forEach(b => {
+        const active = b.dataset.motionPower === mode
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
+    const updBtn = target.closest<HTMLButtonElement>('[data-update-check]')
+    if (updBtn) {
+      e.stopPropagation()
+      const on = updBtn.dataset.updateCheck === 'on'
+      applyUpdateCheckEnabled(on)
+      el.querySelectorAll<HTMLButtonElement>('[data-update-check]').forEach(b => {
+        const active = (b.dataset.updateCheck === 'on') === on
         b.dataset.active = String(active)
         b.setAttribute('aria-checked', String(active))
       })

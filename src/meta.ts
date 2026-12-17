@@ -10,6 +10,11 @@
 
 export const STORAGE_KEY = 'dsh-bloom-variant'
 export const STORAGE_MOTION_KEY = 'dsh-bloom-motion'
+export const STORAGE_FROST_KEY = 'dsh-bloom-frost'
+export const STORAGE_EDGE_GLOW_KEY = 'dsh-bloom-edge-glow'
+export const STORAGE_MOTION_POWER_KEY = 'dsh-bloom-motion-power'
+export const STORAGE_TEXT_TONE_KEY = 'dsh-bloom-text-tone'
+export const STORAGE_UPDATE_CHECK_KEY = 'dsh-bloom-update-check'
 
 export const PLUGIN_ID = 'dsh-bloom-theme'
 

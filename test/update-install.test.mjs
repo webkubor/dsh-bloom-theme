@@ -88,7 +88,9 @@ async function setup(t, mode = 'ok', { desktop = true, late = false, layout = tr
       setLocale(next){this.active=next;for(const fn of listeners) fn()}
     }
     window.mode=mode;window.installCalls=[]
-    window.pm={updateBundle:async (name, version)=>{
+    window.pm={updateBundle:async (...args)=>{
+      if(args.length !== 3) throw new Error('expected 3 argument(s), got ' + args.length)
+      const [name, version] = args
       window.installCalls.push({name,version})
       if(window.mode==='throw') throw new Error('RPC disconnected')
       if(window.mode==='pending') return new Promise(resolve=>{window.resolveInstall=resolve})

@@ -11,7 +11,9 @@ const { outputFiles } = await build({
       import { initAmbientRipple, RIPPLES_ID } from './src/ripple.ts';
       import { initHomeStudio, HOME_STUDIO_ID } from './src/home-studio.ts';
       import { initComposerFrost, COMPOSER_FROST_ID } from './src/season.ts';
-      import { applyMotion } from './src/dom.ts';
+      import { applyMotion, applyFrostEnabled, applyEdgeGlowEnabled, applyTextTone, applyMotionPower, applyUpdateCheckEnabled, readUpdateCheckEnabled } from './src/dom.ts';
+      import { buildDetailHTML } from './src/settings.ts';
+      import { bindDetailEvents } from './src/detail.ts';
       import { BACKGROUND_CSS } from './src/css/background.ts';
       import { COMPONENT_CSS } from './src/css/component.ts';
       import { SWITCHER_CSS } from './src/css/switcher.ts';
@@ -22,6 +24,14 @@ const { outputFiles } = await build({
         initHomeStudio,
         initComposerFrost,
         applyMotion,
+        applyFrostEnabled,
+        applyEdgeGlowEnabled,
+        applyTextTone,
+        applyMotionPower,
+        applyUpdateCheckEnabled,
+        readUpdateCheckEnabled,
+        buildDetailHTML,
+        bindDetailEvents,
         teardownBloom,
         TYPING_SPARKS_ID,
         RIPPLES_ID,
@@ -340,4 +350,41 @@ test('Home Studio stays below the composer on short screens', async t => {
   const card = await page.locator('.x_card').boundingBox()
   assert.ok(panel.y >= card.y + card.height)
   await page.locator('#send-btn').click({ trial: true, timeout: 2000 })
+})
+
+test('granular switches control frost, edge glow, text tone, power saving, and update check', async t => {
+  const page = await setupPage(t)
+  await page.evaluate(() => {
+    const panel = document.createElement('div')
+    panel.id = 'test-settings'
+    panel.innerHTML = window.fx.buildDetailHTML()
+    document.body.appendChild(panel)
+    window.fx.bindDetailEvents(panel)
+  })
+  await page.locator('#test-settings [data-frost="off"]').click()
+  await page.locator('#test-settings [data-edge-glow="off"]').click()
+  await page.locator('#test-settings [data-text-tone="soft"]').click()
+  await page.locator('#test-settings [data-motion-power="plugged"]').click()
+  await page.locator('#test-settings [data-update-check="off"]').click()
+
+  await page.locator('#ta').focus()
+  await page.keyboard.type('suppressed')
+  await page.waitForTimeout(80)
+
+  const state = await page.evaluate(() => ({
+    frost: document.body.getAttribute('data-bloom-frost'),
+    edgeGlow: document.body.getAttribute('data-bloom-edge-glow'),
+    typing: document.body.getAttribute('data-bloom-typing'),
+    textTone: document.body.getAttribute('data-bloom-text-tone'),
+    power: localStorage.getItem('dsh-bloom-motion-power'),
+    updEnabled: window.fx.readUpdateCheckEnabled(),
+    frostDisplay: getComputedStyle(document.getElementById(window.fx.COMPOSER_FROST_ID)).display,
+  }))
+  assert.equal(state.frost, 'off')
+  assert.equal(state.edgeGlow, 'off')
+  assert.equal(state.typing, null)
+  assert.equal(state.textTone, 'soft')
+  assert.equal(state.power, 'plugged')
+  assert.equal(state.updEnabled, false)
+  assert.equal(state.frostDisplay, 'none')
 })

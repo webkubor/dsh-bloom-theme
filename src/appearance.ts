@@ -172,20 +172,6 @@ function resolveTargetDark(mode: AppearanceMode): boolean {
     : false
 }
 
-function buildWavePolygon(cx: number, cy: number, r: number, phase: number, amp: number, steps = 96): string {
-  const pts: string[] = []
-  for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * Math.PI * 2
-    const wobble =
-      Math.sin(a * 5 + phase) * 0.55 +
-      Math.sin(a * 8 - phase * 1.4) * 0.3 +
-      Math.cos(a * 13 + phase * 0.8) * 0.15
-    const rr = Math.max(0, r + wobble * amp)
-    pts.push(`${(cx + Math.cos(a) * rr).toFixed(1)}px ${(cy + Math.sin(a) * rr).toFixed(1)}px`)
-  }
-  return pts.join(', ')
-}
-
 let activeSweepCleanup: (() => void) | null = null
 
 function runThemeSweep(applyChange: () => void, targetDark: boolean, origin?: SweepOrigin): void {
@@ -201,67 +187,58 @@ function runThemeSweep(applyChange: () => void, targetDark: boolean, origin?: Sw
   const vh = window.innerHeight || 800
   const x = Math.max(0, Math.min(vw, origin.x))
   const y = Math.max(0, Math.min(vh, origin.y))
-  const maxR = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 80
+  const maxR = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 24
   const dir = targetDark ? 'to-dark' : 'to-light'
+  root.style.setProperty('--dsh-sweep-x', `${x}px`)
+  root.style.setProperty('--dsh-sweep-y', `${y}px`)
   root.setAttribute('data-bloom-sweep', dir)
 
-  let waveEl: HTMLElement | null = null
-  let hairEl: HTMLElement | null = null
-  let dynStyle: HTMLStyleElement | null = null
-  let rafId = 0
+  let ringEl: HTMLElement | null = null
+  let vtAnim: Animation | null = null
+  let ringAnim: Animation | null = null
 
   const cleanup = () => {
-    if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0 }
+    try { vtAnim?.cancel() } catch {}
+    try { ringAnim?.cancel() } catch {}
     root.removeAttribute('data-bloom-sweep')
-    waveEl?.remove()
-    hairEl?.remove()
-    dynStyle?.remove()
+    root.style.removeProperty('--dsh-sweep-x')
+    root.style.removeProperty('--dsh-sweep-y')
+    ringEl?.remove()
     if (activeSweepCleanup === cleanup) activeSweepCleanup = null
   }
   activeSweepCleanup = cleanup
 
   try {
-    waveEl = doc.createElement('div')
-    waveEl.className = 'dsh-bloom-sweep-wave'
-    waveEl.dataset.dir = dir
-    doc.body?.appendChild(waveEl)
-
-    hairEl = doc.createElement('div')
-    hairEl.className = 'dsh-bloom-sweep-hair'
-    hairEl.dataset.dir = dir
-    doc.body?.appendChild(hairEl)
-
-    dynStyle = doc.createElement('style')
-    dynStyle.id = 'dsh-bloom-vt-dyn'
-    doc.head?.appendChild(dynStyle)
-
     const transition = startVT.call(doc, () => {
       applyChange()
     })
     transition?.ready?.then(() => {
-      const duration = 720
-      const startAt = performance.now()
-      const step = (now: number) => {
-        const raw = Math.min(1, (now - startAt) / duration)
-        const ease = 1 - Math.pow(1 - raw, 3)
-        const r = ease * maxR
-        const phase = raw * 3.8
-        const amp = Math.sin(raw * Math.PI) * 20
-        const band = 36 + Math.sin(raw * Math.PI) * 48
-        const outer = buildWavePolygon(x, y, r + band * 0.45, phase, amp)
-        const inner = buildWavePolygon(x, y, Math.max(0, r - band * 0.55), phase, amp * 0.85)
-        const cut = buildWavePolygon(x, y, r, phase, amp)
-        const hairInner = buildWavePolygon(x, y, Math.max(0, r - 2.5), phase, amp)
+      const duration = 560
+      const easing = 'cubic-bezier(0.22, 1, 0.36, 1)'
+      try {
+        vtAnim = root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR.toFixed(1)}px at ${x}px ${y}px)`] },
+          { duration, easing, fill: 'forwards', pseudoElement: '::view-transition-new(root)' },
+        )
+      } catch { /* fallback if pseudoElement animation unsupported */ }
 
-        if (dynStyle) {
-          dynStyle.textContent =
-            `html[data-bloom-sweep]::view-transition-new(root){clip-path:polygon(${cut});}` +
-            `html[data-bloom-sweep]::view-transition-new(dsh-bloom-sweep-wave){clip-path:polygon(evenodd,${outer},${inner});}` +
-            `html[data-bloom-sweep]::view-transition-new(dsh-bloom-sweep-hair){clip-path:polygon(evenodd,${cut},${hairInner});}`
-        }
-        if (raw < 1) rafId = window.requestAnimationFrame(step)
-      }
-      rafId = window.requestAnimationFrame(step)
+      ringEl = doc.createElement('div')
+      ringEl.className = 'dsh-bloom-sweep-ring'
+      ringEl.dataset.dir = dir
+      const size = Math.round(maxR * 2)
+      ringEl.style.left = `${x}px`
+      ringEl.style.top = `${y}px`
+      ringEl.style.width = `${size}px`
+      ringEl.style.height = `${size}px`
+      doc.body?.appendChild(ringEl)
+      ringAnim = ringEl.animate(
+        [
+          { transform: 'translate(-50%, -50%) scale(0.01)', opacity: 0.9 },
+          { transform: 'translate(-50%, -50%) scale(0.55)', opacity: 0.72, offset: 0.5 },
+          { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 },
+        ],
+        { duration, easing, fill: 'forwards' },
+      )
     }).catch(() => {})
     Promise.resolve(transition?.finished).finally(cleanup)
   } catch {

@@ -864,40 +864,24 @@ html[data-bloom-sweep]::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; }
-html[data-bloom-sweep]::view-transition-new(root) { z-index: 2; }
-html[data-bloom-sweep] .dsh-bloom-sweep-wave {
-  view-transition-name: dsh-bloom-sweep-wave;
+html[data-bloom-sweep]::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(0px at var(--dsh-sweep-x, 50%) var(--dsh-sweep-y, 50%));
+}
+.dsh-bloom-sweep-ring {
   position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2147483644;
-  backdrop-filter: blur(22px) saturate(2.1) contrast(1.08);
-  -webkit-backdrop-filter: blur(22px) saturate(2.1) contrast(1.08);
-}
-html[data-bloom-sweep]::view-transition-group(dsh-bloom-sweep-wave) { z-index: 2147483645; animation: none; }
-html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-wave) { display: none; }
-html[data-bloom-sweep]::view-transition-new(dsh-bloom-sweep-wave) { animation: none; mix-blend-mode: normal; }
-.dsh-bloom-sweep-wave[data-dir="to-light"] {
-  background: radial-gradient(circle at 80% 10%, rgba(122, 152, 255, 0.14), rgba(160, 130, 255, 0.08) 50%, rgba(105, 195, 255, 0.10));
-}
-.dsh-bloom-sweep-wave[data-dir="to-dark"] {
-  background: radial-gradient(circle at 80% 10%, rgba(255, 190, 95, 0.16), rgba(242, 128, 92, 0.10) 50%, rgba(255, 214, 130, 0.10));
-}
-html[data-bloom-sweep] .dsh-bloom-sweep-hair {
-  view-transition-name: dsh-bloom-sweep-hair;
-  position: fixed;
-  inset: 0;
+  border-radius: 999px;
   pointer-events: none;
   z-index: 2147483645;
+  will-change: transform, opacity;
 }
-html[data-bloom-sweep]::view-transition-group(dsh-bloom-sweep-hair) { z-index: 2147483646; animation: none; }
-html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-hair) { display: none; }
-html[data-bloom-sweep]::view-transition-new(dsh-bloom-sweep-hair) { animation: none; mix-blend-mode: normal; }
-.dsh-bloom-sweep-hair[data-dir="to-light"] {
-  background: linear-gradient(135deg, rgba(190, 210, 255, 0.85), rgba(120, 165, 255, 0.72) 50%, rgba(220, 235, 255, 0.9));
+.dsh-bloom-sweep-ring[data-dir="to-light"] {
+  background: radial-gradient(circle, transparent 91%, rgba(122, 152, 255, 0.22) 95.5%, rgba(190, 210, 255, 0.55) 98%, transparent 100%);
+  box-shadow: 0 0 36px 8px rgba(122, 152, 255, 0.28);
 }
-.dsh-bloom-sweep-hair[data-dir="to-dark"] {
-  background: linear-gradient(135deg, rgba(255, 230, 175, 0.88), rgba(245, 168, 86, 0.76) 50%, rgba(255, 200, 120, 0.88));
+.dsh-bloom-sweep-ring[data-dir="to-dark"] {
+  background: radial-gradient(circle, transparent 91%, rgba(246, 182, 86, 0.24) 95.5%, rgba(255, 224, 155, 0.55) 98%, transparent 100%);
+  box-shadow: 0 0 36px 8px rgba(246, 182, 86, 0.30);
 }
 
 /* 「关于 Bloom」组：版本号与外链。

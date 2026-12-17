@@ -835,6 +835,23 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -1px;
 }
+.dsh-bloom-range-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.dsh-bloom-range {
+  width: 132px;
+  accent-color: var(--bloom-accent, #6b8f71);
+  cursor: pointer;
+}
+.dsh-bloom-range__val {
+  min-width: 38px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary, #777);
+}
 
 /* 「关于 Bloom」组：版本号与外链。
    2026-11-21（owner「配置项可以多一点，比如更新日志、GitHub 链接等介绍」）。

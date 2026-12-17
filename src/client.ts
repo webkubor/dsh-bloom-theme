@@ -37,14 +37,20 @@ import { BUTTON_CSS } from './css/button.js'
 import { ADAPTIVE_CSS } from './css/adaptive.js'
 import { SURFACES_CSS } from './css/surfaces.js'
 import {
+  applyBlurStrength,
   applyEdgeGlowEnabled,
+  applyFontScale,
   applyFrostEnabled,
+  applyLineHeight,
   applyMotion,
   applyTextTone,
   initBatteryMotionGuard,
   injectCSS,
+  readBlurStrength,
   readEdgeGlowEnabled,
+  readFontScale,
   readFrostEnabled,
+  readLineHeight,
   readMotion,
   readTextTone,
   readUpdateCheckEnabled,
@@ -97,6 +103,9 @@ function installSkin(): () => void {
     applyFrostEnabled(readFrostEnabled())
     applyEdgeGlowEnabled(readEdgeGlowEnabled())
     applyTextTone(readTextTone())
+    applyFontScale(readFontScale())
+    applyLineHeight(readLineHeight())
+    applyBlurStrength(readBlurStrength())
     initAppearanceSync()
     initAmbience()
     window.__dshBloomGlassOff__ ??= initGlassMode()

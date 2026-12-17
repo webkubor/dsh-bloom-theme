@@ -16,7 +16,7 @@ import { setVersionUpdatesActive } from './version.js'
 import { clearAppearanceSync } from './appearance.js'
 
 /** Bloom 写在 body / 消息节点上的 data-* 属性。 */
-const BODY_ATTRS = ['data-bloom-variant', 'data-bloom-glass', 'data-bloom-ambience-dark', 'data-bloom-ambience-light', 'data-bloom-typing', 'data-bloom-update', 'data-bloom-motion', 'data-bloom-frost', 'data-bloom-edge-glow', 'data-bloom-text-tone']
+const BODY_ATTRS = ['data-bloom-variant', 'data-bloom-glass', 'data-bloom-ambience-dark', 'data-bloom-ambience-light', 'data-bloom-typing', 'data-bloom-update', 'data-bloom-motion', 'data-bloom-frost', 'data-bloom-edge-glow', 'data-bloom-text-tone', 'data-bloom-font-scale', 'data-bloom-line-height']
 const NODE_ATTRS = ['data-bloom-think', 'data-bloom-think-body', 'data-bloom-live-turn']
 
 export function teardownBloom(): void {
@@ -38,7 +38,10 @@ export function teardownBloom(): void {
     .forEach((n) => n.remove())
 
   const body = document.body
-  if (body) for (const a of BODY_ATTRS) body.removeAttribute(a)
+  if (body) {
+    for (const a of BODY_ATTRS) body.removeAttribute(a)
+    body.style.removeProperty('--bloom-glass-blur')
+  }
   for (const a of NODE_ATTRS) document.querySelectorAll(`[${a}]`).forEach((n) => n.removeAttribute(a))
 
 }

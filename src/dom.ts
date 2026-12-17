@@ -6,9 +6,12 @@
  */
 import {
   PLUGIN_ID,
+  STORAGE_BLUR_STRENGTH_KEY,
   STORAGE_EDGE_GLOW_KEY,
+  STORAGE_FONT_SCALE_KEY,
   STORAGE_FROST_KEY,
   STORAGE_KEY,
+  STORAGE_LINE_HEIGHT_KEY,
   STORAGE_MOTION_KEY,
   STORAGE_MOTION_POWER_KEY,
   STORAGE_TEXT_TONE_KEY,
@@ -37,6 +40,64 @@ function writeBoolStorage(key: string, enabled: boolean, defaultOn = true): void
 
 export type MotionPowerMode = 'always' | 'plugged'
 export type TextToneMode = 'default' | 'soft'
+export type FontScaleMode = 'compact' | 'default' | 'large'
+export type LineHeightMode = 'compact' | 'default' | 'relaxed'
+
+export const DEFAULT_BLUR_STRENGTH = 22
+
+export function readFontScale(): FontScaleMode {
+  try {
+    const v = window.localStorage.getItem(STORAGE_FONT_SCALE_KEY)
+    return v === 'compact' || v === 'large' ? v : 'default'
+  } catch {
+    return 'default'
+  }
+}
+
+export function applyFontScale(mode: FontScaleMode): void {
+  if (mode === 'default') document.body?.removeAttribute('data-bloom-font-scale')
+  else document.body?.setAttribute('data-bloom-font-scale', mode)
+  try {
+    if (mode === 'default') window.localStorage.removeItem(STORAGE_FONT_SCALE_KEY)
+    else window.localStorage.setItem(STORAGE_FONT_SCALE_KEY, mode)
+  } catch { /* ignore private mode */ }
+}
+
+export function readLineHeight(): LineHeightMode {
+  try {
+    const v = window.localStorage.getItem(STORAGE_LINE_HEIGHT_KEY)
+    return v === 'compact' || v === 'relaxed' ? v : 'default'
+  } catch {
+    return 'default'
+  }
+}
+
+export function applyLineHeight(mode: LineHeightMode): void {
+  if (mode === 'default') document.body?.removeAttribute('data-bloom-line-height')
+  else document.body?.setAttribute('data-bloom-line-height', mode)
+  try {
+    if (mode === 'default') window.localStorage.removeItem(STORAGE_LINE_HEIGHT_KEY)
+    else window.localStorage.setItem(STORAGE_LINE_HEIGHT_KEY, mode)
+  } catch { /* ignore private mode */ }
+}
+
+export function readBlurStrength(): number {
+  try {
+    const raw = Number(window.localStorage.getItem(STORAGE_BLUR_STRENGTH_KEY))
+    if (Number.isFinite(raw) && raw >= 8 && raw <= 36) return Math.round(raw)
+  } catch { /* ignore private mode */ }
+  return DEFAULT_BLUR_STRENGTH
+}
+
+export function applyBlurStrength(px: number): void {
+  const clamped = Math.max(8, Math.min(36, Math.round(px)))
+  if (clamped === DEFAULT_BLUR_STRENGTH) document.body?.style.removeProperty('--bloom-glass-blur')
+  else document.body?.style.setProperty('--bloom-glass-blur', `${clamped}px`)
+  try {
+    if (clamped === DEFAULT_BLUR_STRENGTH) window.localStorage.removeItem(STORAGE_BLUR_STRENGTH_KEY)
+    else window.localStorage.setItem(STORAGE_BLUR_STRENGTH_KEY, String(clamped))
+  } catch { /* ignore private mode */ }
+}
 
 export function readMotionPower(): MotionPowerMode {
   try {

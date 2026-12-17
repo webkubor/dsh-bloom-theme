@@ -15,6 +15,9 @@ export const STORAGE_EDGE_GLOW_KEY = 'dsh-bloom-edge-glow'
 export const STORAGE_MOTION_POWER_KEY = 'dsh-bloom-motion-power'
 export const STORAGE_TEXT_TONE_KEY = 'dsh-bloom-text-tone'
 export const STORAGE_UPDATE_CHECK_KEY = 'dsh-bloom-update-check'
+export const STORAGE_FONT_SCALE_KEY = 'dsh-bloom-font-scale'
+export const STORAGE_LINE_HEIGHT_KEY = 'dsh-bloom-line-height'
+export const STORAGE_BLUR_STRENGTH_KEY = 'dsh-bloom-blur-strength'
 
 export const PLUGIN_ID = 'dsh-bloom-theme'
 

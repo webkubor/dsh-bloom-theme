@@ -216,4 +216,11 @@ export const DICT_EN: Record<string, string> = {
   "始终": "Always",
   "仅插电": "Plugged in",
   "自动检查更新": "Auto check updates",
+  "模糊强度": "Blur strength",
+  "排版与阅读": "Typography & reading",
+  "字号": "Font size",
+  "行高": "Line height",
+  "紧凑": "Compact",
+  "舒适": "Large",
+  "宽松": "Relaxed",
 }

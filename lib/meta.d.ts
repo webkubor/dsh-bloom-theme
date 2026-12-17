@@ -14,6 +14,9 @@ export declare const STORAGE_EDGE_GLOW_KEY = "dsh-bloom-edge-glow";
 export declare const STORAGE_MOTION_POWER_KEY = "dsh-bloom-motion-power";
 export declare const STORAGE_TEXT_TONE_KEY = "dsh-bloom-text-tone";
 export declare const STORAGE_UPDATE_CHECK_KEY = "dsh-bloom-update-check";
+export declare const STORAGE_FONT_SCALE_KEY = "dsh-bloom-font-scale";
+export declare const STORAGE_LINE_HEIGHT_KEY = "dsh-bloom-line-height";
+export declare const STORAGE_BLUR_STRENGTH_KEY = "dsh-bloom-blur-strength";
 export declare const PLUGIN_ID = "dsh-bloom-theme";
 /** 当前装的版本 —— 由 release-please 在 release PR 里连同 package.json 一起 bump
  *  （靠行尾的 x-release-please-version 标记，见 release-please-config.json 的

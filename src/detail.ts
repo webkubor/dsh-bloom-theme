@@ -99,18 +99,26 @@ function groupTitle(label: string, extra = ''): string {
  */
 import { readRotationMinutes, setRotationMinutes, ROTATION_MINUTES } from './rotation.js'
 import {
+  applyBlurStrength,
   applyEdgeGlowEnabled,
+  applyFontScale,
   applyFrostEnabled,
+  applyLineHeight,
   applyMotion,
   applyMotionPower,
   applyTextTone,
   applyUpdateCheckEnabled,
+  readBlurStrength,
   readEdgeGlowEnabled,
+  readFontScale,
   readFrostEnabled,
+  readLineHeight,
   readMotion,
   readMotionPower,
   readTextTone,
   readUpdateCheckEnabled,
+  type FontScaleMode,
+  type LineHeightMode,
   type MotionPowerMode,
   type TextToneMode,
 } from './dom.js'
@@ -194,12 +202,16 @@ export function buildDetailRowsHTML(): string {
   const edgeGlowOn = readEdgeGlowEnabled()
   const motionPower = readMotionPower()
   const textTone = readTextTone()
+  const fontScale = readFontScale()
+  const lineHeight = readLineHeight()
+  const blurStrength = readBlurStrength()
   const updateCheckOn = readUpdateCheckEnabled()
 
   return `${groupTitle(tr('质感'))}
     <div class="dsh-bloom-group__body">
       ${row('glass', tr('材质'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('质感')}">${glassChoices}</span>`)}
       <p class="dsh-bloom-hint" data-glass-hint hidden></p>
+      ${row('glass', tr('模糊强度'), `<span class="dsh-bloom-range-wrap"><input class="dsh-bloom-range" data-blur-range type="range" min="8" max="36" step="1" value="${blurStrength}" aria-label="${tr('模糊强度')}" /><span class="dsh-bloom-range__val" data-blur-val>${blurStrength}px</span></span>`)}
       ${row('glass', tr('季节霜凝边框'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('季节霜凝边框')}">
         <button type="button" class="dsh-bloom-icon-choice" data-frost="on" role="radio" aria-checked="${frostOn}" data-active="${frostOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-frost="off" role="radio" aria-checked="${!frostOn}" data-active="${!frostOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
@@ -207,6 +219,19 @@ export function buildDetailRowsHTML(): string {
       ${row('motion', tr('边缘光晕特效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('边缘光晕特效')}">
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="on" role="radio" aria-checked="${edgeGlowOn}" data-active="${edgeGlowOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="off" role="radio" aria-checked="${!edgeGlowOn}" data-active="${!edgeGlowOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
+      </span>`)}
+    </div>
+    ${groupTitle(tr('排版与阅读'))}
+    <div class="dsh-bloom-group__body">
+      ${row('changelog', tr('字号'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('字号')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-font-scale="compact" role="radio" aria-checked="${fontScale === 'compact'}" data-active="${fontScale === 'compact'}" title="${tr('紧凑')}" aria-label="${tr('紧凑')}"><span class="dsh-bloom-icon-choice__label">${tr('紧凑')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-font-scale="default" role="radio" aria-checked="${fontScale === 'default'}" data-active="${fontScale === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-font-scale="large" role="radio" aria-checked="${fontScale === 'large'}" data-active="${fontScale === 'large'}" title="${tr('舒适')}" aria-label="${tr('舒适')}"><span class="dsh-bloom-icon-choice__label">${tr('舒适')}</span></button>
+      </span>`)}
+      ${row('changelog', tr('行高'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('行高')}">
+        <button type="button" class="dsh-bloom-icon-choice" data-line-height="compact" role="radio" aria-checked="${lineHeight === 'compact'}" data-active="${lineHeight === 'compact'}" title="${tr('紧凑')}" aria-label="${tr('紧凑')}"><span class="dsh-bloom-icon-choice__label">${tr('紧凑')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-line-height="default" role="radio" aria-checked="${lineHeight === 'default'}" data-active="${lineHeight === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
+        <button type="button" class="dsh-bloom-icon-choice" data-line-height="relaxed" role="radio" aria-checked="${lineHeight === 'relaxed'}" data-active="${lineHeight === 'relaxed'}" title="${tr('宽松')}" aria-label="${tr('宽松')}"><span class="dsh-bloom-icon-choice__label">${tr('宽松')}</span></button>
       </span>`)}
       ${row('colorful', tr('暗色字色'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('暗色字色')}">
         <button type="button" class="dsh-bloom-icon-choice" data-text-tone="default" role="radio" aria-checked="${textTone === 'default'}" data-active="${textTone === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
@@ -292,6 +317,14 @@ function buildAboutHTML(updateCheckOn: boolean): string {
  * 埋点在各自分支里打。
  */
 export function bindDetailEvents(el: HTMLElement): () => void {
+  const onInput = (e: Event) => {
+    const range = (e.target as HTMLElement).closest<HTMLInputElement>('[data-blur-range]')
+    if (!range) return
+    const px = Number(range.value)
+    applyBlurStrength(px)
+    const val = el.querySelector<HTMLElement>('[data-blur-val]')
+    if (val) val.textContent = `${Math.round(px)}px`
+  }
   const onChange = (e: Event) => {
     const control = (e.target as HTMLElement).closest<HTMLSelectElement>('.dsh-bloom-rotation__select')
     if (control) {
@@ -411,6 +444,32 @@ export function bindDetailEvents(el: HTMLElement): () => void {
       })
       return
     }
+    const fontBtn = target.closest<HTMLButtonElement>('[data-font-scale]')
+    if (fontBtn) {
+      e.stopPropagation()
+      const val = fontBtn.dataset.fontScale
+      const mode: FontScaleMode = val === 'compact' || val === 'large' ? val : 'default'
+      applyFontScale(mode)
+      el.querySelectorAll<HTMLButtonElement>('[data-font-scale]').forEach(b => {
+        const active = b.dataset.fontScale === mode
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
+    const lhBtn = target.closest<HTMLButtonElement>('[data-line-height]')
+    if (lhBtn) {
+      e.stopPropagation()
+      const val = lhBtn.dataset.lineHeight
+      const mode: LineHeightMode = val === 'compact' || val === 'relaxed' ? val : 'default'
+      applyLineHeight(mode)
+      el.querySelectorAll<HTMLButtonElement>('[data-line-height]').forEach(b => {
+        const active = b.dataset.lineHeight === mode
+        b.dataset.active = String(active)
+        b.setAttribute('aria-checked', String(active))
+      })
+      return
+    }
     const powerBtn = target.closest<HTMLButtonElement>('[data-motion-power]')
     if (powerBtn) {
       e.stopPropagation()
@@ -446,10 +505,12 @@ export function bindDetailEvents(el: HTMLElement): () => void {
       return
     }
   }
+  el.addEventListener('input', onInput)
   el.addEventListener('change', onChange)
   el.addEventListener('click', onClick)
   syncGlassRow(el)
   return () => {
+    el.removeEventListener('input', onInput)
     el.removeEventListener('change', onChange)
     el.removeEventListener('click', onClick)
   }

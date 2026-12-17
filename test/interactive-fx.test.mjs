@@ -364,6 +364,10 @@ test('granular switches control frost, edge glow, text tone, power saving, and u
   await page.locator('#test-settings [data-frost="off"]').click()
   await page.locator('#test-settings [data-edge-glow="off"]').click()
   await page.locator('#test-settings [data-text-tone="soft"]').click()
+  await page.locator('#test-settings [data-font-scale="large"]').click()
+  await page.locator('#test-settings [data-line-height="relaxed"]').click()
+  await page.locator('#test-settings [data-blur-range]').fill('30')
+  await page.locator('#test-settings [data-blur-range]').dispatchEvent('input')
   await page.locator('#test-settings [data-motion-power="plugged"]').click()
   await page.locator('#test-settings [data-update-check="off"]').click()
 
@@ -376,6 +380,9 @@ test('granular switches control frost, edge glow, text tone, power saving, and u
     edgeGlow: document.body.getAttribute('data-bloom-edge-glow'),
     typing: document.body.getAttribute('data-bloom-typing'),
     textTone: document.body.getAttribute('data-bloom-text-tone'),
+    fontScale: document.body.getAttribute('data-bloom-font-scale'),
+    lineHeight: document.body.getAttribute('data-bloom-line-height'),
+    blurVar: document.body.style.getPropertyValue('--bloom-glass-blur'),
     power: localStorage.getItem('dsh-bloom-motion-power'),
     updEnabled: window.fx.readUpdateCheckEnabled(),
     frostDisplay: getComputedStyle(document.getElementById(window.fx.COMPOSER_FROST_ID)).display,
@@ -384,6 +391,9 @@ test('granular switches control frost, edge glow, text tone, power saving, and u
   assert.equal(state.edgeGlow, 'off')
   assert.equal(state.typing, null)
   assert.equal(state.textTone, 'soft')
+  assert.equal(state.fontScale, 'large')
+  assert.equal(state.lineHeight, 'relaxed')
+  assert.equal(state.blurVar, '30px')
   assert.equal(state.power, 'plugged')
   assert.equal(state.updEnabled, false)
   assert.equal(state.frostDisplay, 'none')

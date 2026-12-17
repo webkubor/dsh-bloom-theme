@@ -1,5 +1,14 @@
 export type MotionPowerMode = 'always' | 'plugged';
 export type TextToneMode = 'default' | 'soft';
+export type FontScaleMode = 'compact' | 'default' | 'large';
+export type LineHeightMode = 'compact' | 'default' | 'relaxed';
+export declare const DEFAULT_BLUR_STRENGTH = 22;
+export declare function readFontScale(): FontScaleMode;
+export declare function applyFontScale(mode: FontScaleMode): void;
+export declare function readLineHeight(): LineHeightMode;
+export declare function applyLineHeight(mode: LineHeightMode): void;
+export declare function readBlurStrength(): number;
+export declare function applyBlurStrength(px: number): void;
 export declare function readMotionPower(): MotionPowerMode;
 export declare function syncEffectiveMotion(): void;
 export declare function applyMotionPower(mode: MotionPowerMode): void;

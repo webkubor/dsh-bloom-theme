@@ -613,6 +613,7 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   assert.deepEqual(await state(), { dark: false, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await page.locator('.dsh-bloom-detail [data-glass="liquid"]').click()
   await menu.locator('[data-mode="dark"]').click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
   assert.deepEqual(await state(), { dark: true, material: 'liquid', light: 'wash', darkBackground: 'galaxy' })
   await page.reload()
   await page.addScriptTag({ content: outputFiles[0].text })

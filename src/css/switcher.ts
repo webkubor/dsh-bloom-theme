@@ -863,25 +863,19 @@ html[data-bloom-sweep]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; }
+html[data-bloom-sweep]::view-transition-group(root) { z-index: 1; }
+html[data-bloom-sweep]::view-transition-old(root) { z-index: 1; animation: none; }
 html[data-bloom-sweep]::view-transition-new(root) {
   z-index: 2;
-  clip-path: circle(0px at var(--dsh-sweep-x, 50%) var(--dsh-sweep-y, 50%));
-}
-.dsh-bloom-sweep-ring {
-  position: fixed;
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 2147483645;
-  will-change: transform, opacity;
-}
-.dsh-bloom-sweep-ring[data-dir="to-light"] {
-  background: radial-gradient(circle, transparent 91%, rgba(122, 152, 255, 0.22) 95.5%, rgba(190, 210, 255, 0.55) 98%, transparent 100%);
-  box-shadow: 0 0 36px 8px rgba(122, 152, 255, 0.28);
-}
-.dsh-bloom-sweep-ring[data-dir="to-dark"] {
-  background: radial-gradient(circle, transparent 91%, rgba(246, 182, 86, 0.24) 95.5%, rgba(255, 224, 155, 0.55) 98%, transparent 100%);
-  box-shadow: 0 0 36px 8px rgba(246, 182, 86, 0.30);
+  animation: none;
+  -webkit-mask-image: linear-gradient(225deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.65) 44%, rgba(0, 0, 0, 0.22) 56%, transparent 66%);
+  mask-image: linear-gradient(225deg, #000 0%, #000 32%, rgba(0, 0, 0, 0.65) 44%, rgba(0, 0, 0, 0.22) 56%, transparent 66%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 300% 300%;
+  mask-size: 300% 300%;
+  -webkit-mask-position: 22% 78%;
+  mask-position: 22% 78%;
 }
 
 /* 「关于 Bloom」组：版本号与外链。

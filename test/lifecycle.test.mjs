@@ -621,6 +621,7 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   assert.deepEqual(await state(), { dark: true, material: 'liquid', light: 'wash', darkBackground: 'galaxy' })
   await open()
   await menu.locator('[data-mode="light"]').click()
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
   assert.deepEqual(await state(), { dark: false, material: 'liquid', light: 'wash', darkBackground: 'galaxy' })
 
   // Seasonal frost chrome updates cleanly on open without disturbing menu box or focus

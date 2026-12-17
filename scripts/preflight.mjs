@@ -253,10 +253,13 @@ if (online) {
   if (!body) {
     skip('拿不到 Release 正文（gh 未登录 / 无网 / 还没发过版）')
   } else {
-    const hasImg = /!\[[^\]]*\]\(https?:\/\//.test(body) || /<img\s[^>]*src=["']https?:\/\//.test(body)
+    const hasMedia = /!\[[^\]]*\]\(https?:\/\//.test(body)
+      || /<img\s[^>]*src=["']https?:\/\//.test(body)
+      || /https:\/\/[^\s)]+\.(?:mp4|mov|webm|gif|webp|png|jpe?g)\b/i.test(body)
+      || /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}/i.test(body)
     const tag = sh('gh release view --json tagName -q .tagName 2>/dev/null') || '上一版'
-    hasImg
-      ? ok(`${tag} 的 Release 正文里有图`)
+    hasMedia
+      ? ok(`${tag} 的 Release 正文里有展示媒体`)
       : bad(`${tag} 的 Release 只有文字 —— 先按 CONTRIBUTING「Release notes 必须配图」补上再发新版。\n`
           + `      拍图前务必注入 scripts/redact-for-shot.js（它会自校验，漏脱敏会直接抛错）`)
   }

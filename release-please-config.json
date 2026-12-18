@@ -19,43 +19,47 @@
       "changelog-sections": [
         {
           "type": "feat",
-          "section": "✨ Features"
-        },
-        {
-          "type": "fix",
-          "section": "🐛 Bug Fixes"
+          "section": "✨ 新增特性"
         },
         {
           "type": "perf",
-          "section": "🚀 Performance"
+          "section": "🚀 体验与性能优化"
+        },
+        {
+          "type": "fix",
+          "section": "🐛 缺陷修复"
         },
         {
           "type": "revert",
-          "section": "⏪ Reverts"
+          "section": "⏪ 回退"
         },
         {
           "type": "docs",
-          "section": "📝 Documentation"
+          "hidden": true
         },
         {
           "type": "style",
-          "section": "🎨 Styling"
+          "hidden": true
         },
         {
-          "type": "chore(release)",
-          "section": "🚀 Release"
+          "type": "chore",
+          "hidden": true
         },
         {
           "type": "ci",
-          "section": "🛠️ CI / Build"
+          "hidden": true
         },
         {
           "type": "build",
-          "section": "🛠️ CI / Build"
+          "hidden": true
         },
         {
           "type": "refactor",
-          "section": "🧱 重构"
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "hidden": true
         }
       ]
     }

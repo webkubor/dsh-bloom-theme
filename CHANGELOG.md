@@ -15,36 +15,27 @@
 
 ## [0.34.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.33.0...v0.34.0) (2026-12-17)
 
+> **一句话摘要**：新增抛物线 WebGL 液态玻璃明暗切换动效与多项细粒度外观/省电开关，修复应用内「立即更新」失败问题，并将首页统计热力图迁出以保持皮肤轻量边界。
 
-### ✨ Features
+### ✨ 新增特性
 
-* **appearance:** add radial wave View Transitions sweep on dark/light switch ([f0197be](https://github.com/webkubor/dsh-bloom-theme/commit/f0197befc04a999857833c1e64afcac98d0d5d32))
-* **appearance:** add top-right suction spring and diagonal aurora veil ([e9a7038](https://github.com/webkubor/dsh-bloom-theme/commit/e9a703823ecd01055e2f8b5e850eef6a9cae996b))
-* **appearance:** parabolic WebGL liquid-glass wave and two-stage gather sweep ([06ef9e5](https://github.com/webkubor/dsh-bloom-theme/commit/06ef9e59f5f6cadba9f6d3a713a0bf4728ce0437))
-* **appearance:** upgrade radial wave sweep with organic refraction band ([23190d9](https://github.com/webkubor/dsh-bloom-theme/commit/23190d928901069ef24b93f62f196ca1a0b08b6b))
-* **glass:** 模型选择弹窗皮肤化，压平白色高光带并接管搜索框 ([34f6cb1](https://github.com/webkubor/dsh-bloom-theme/commit/34f6cb1c8ec6a1236ee895cf4afc74816fc96ed8))
-* **release:** 发版媒体允许纯图片，视频改为可选 ([2175a6f](https://github.com/webkubor/dsh-bloom-theme/commit/2175a6f42890a5b9482e7f5b6384922f6a774d45))
-* **release:** 发版媒体改为图/视频二选一，演示视频换琥珀深色 ([af4c5d9](https://github.com/webkubor/dsh-bloom-theme/commit/af4c5d91ebdd6ae0bd60baa3e68501f0a3d873eb))
-* **settings:** add blur slider, font scale, line height, and light mica depth ([4338363](https://github.com/webkubor/dsh-bloom-theme/commit/4338363820e0a571e7eb31a6f4f20bec06d2901b))
+* **明暗切换液态玻璃波脊动效**：切换深浅色时启用两段式蓄力与抛物线 WebGL 液态玻璃折射波脊（深色玫瑰紫珀 / 浅色天青蓝晶），不支持 WebGL 时自动平滑退化为羽化遮罩过渡（[06ef9e5](https://github.com/webkubor/dsh-bloom-theme/commit/06ef9e59f5f6cadba9f6d3a713a0bf4728ce0437)）。
+* **细粒度外观与省电开关**：在「设置 › Bloom」新增毛玻璃模糊强度滑块、字号缩放、行高调节、暗色柔和字色（#183）、季节霜凝边框开关（#174 / #172）、边缘光晕特效开关（#180 / #172）、仅插电启用动效省电策略（#179）及自动检查更新开关（#175）（[4338363](https://github.com/webkubor/dsh-bloom-theme/commit/4338363820e0a571e7eb31a6f4f20bec06d2901b)、[ff0743c](https://github.com/webkubor/dsh-bloom-theme/commit/ff0743c3fb43c5b5122e8b24f9717d89c6b496c7)）。
+* **模型选择弹窗皮肤化**：模型列表表面与搜索框接入官方主题变量，压平暖暗色下多余的白色内高光带（[34f6cb1](https://github.com/webkubor/dsh-bloom-theme/commit/34f6cb1c8ec6a1236ee895cf4afc74816fc96ed8)）。
 
+### 🚀 体验与性能优化
 
-### 🐛 Bug Fixes
+* **明暗过渡改为 GPU 合成**：以 View Transition 与硬件羽化遮罩替代逐帧重写样式，过渡更跟手（[be38be8](https://github.com/webkubor/dsh-bloom-theme/commit/be38be8f21834dbff230627909f5bf38f4677ea7)、[9c5c622](https://github.com/webkubor/dsh-bloom-theme/commit/9c5c6220fb329bbf938b1ba96dafbc0720d32242)）。
+* **浅色云母层次增强**：优化浅色模式玻璃层次与可读性（[4338363](https://github.com/webkubor/dsh-bloom-theme/commit/4338363820e0a571e7eb31a6f4f20bec06d2901b)）。
 
-* **hs:** 面板一屏装不下时欢迎页整体上移、面板适度上浮 ([50fbe11](https://github.com/webkubor/dsh-bloom-theme/commit/50fbe11a271138ae025136ff9cec39a6447ee445))
-* **settings:** add granular effect toggles, fix updateBundle 3rd arg, and drop home-studio overlap ([ff0743c](https://github.com/webkubor/dsh-bloom-theme/commit/ff0743c3fb43c5b5122e8b24f9717d89c6b496c7))
-* 小屏首页统计面板避开发送按钮 ([887b2c4](https://github.com/webkubor/dsh-bloom-theme/commit/887b2c49336265bcc94e7ae6e78807100472736d))
+### 🐛 缺陷修复
 
+* **修复应用内「立即更新」必败**：为 `pluginManager.updateBundle` 补齐必需的第 3 个参数 `{}`（#176，[ff0743c](https://github.com/webkubor/dsh-bloom-theme/commit/ff0743c3fb43c5b5122e8b24f9717d89c6b496c7)）。
+* **收拢皮肤职责边界**：从主题插件下线新建对话页 Home Studio 活动热力图（#185 / #184），统一归口至 `@dsh-plugins/dsh-llm-hub`（[ff0743c](https://github.com/webkubor/dsh-bloom-theme/commit/ff0743c3fb43c5b5122e8b24f9717d89c6b496c7)）。
 
-### 🚀 Performance
+### 破坏性变更与迁移
 
-* **appearance:** crisp diagonal feather and smooth easeInOutCubic sweep ([9c5c622](https://github.com/webkubor/dsh-bloom-theme/commit/9c5c6220fb329bbf938b1ba96dafbc0720d32242))
-* **appearance:** replace per-frame style rewrite with GPU-composited View Transition sweep ([be38be8](https://github.com/webkubor/dsh-bloom-theme/commit/be38be8f21834dbff230627909f5bf38f4677ea7))
-* **appearance:** smooth diagonal feathered sweep for dark/light transitions ([52b33a1](https://github.com/webkubor/dsh-bloom-theme/commit/52b33a1a739a8c97e3b889b9c9c8e594eec0e100))
-
-
-### 📝 Documentation
-
-* 发布媒体视频改为可选，说明纯图片发版与视频制作建议 ([dd33a92](https://github.com/webkubor/dsh-bloom-theme/commit/dd33a92197b6954d69465d22deaa8e888ac5db6e))
+* 无接口破坏性变更（向后兼容）；原开始页活动热力图已迁至 `@dsh-plugins/dsh-llm-hub`。
 
 ## [0.33.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.32.1...v0.33.0) (2026-12-09)
 

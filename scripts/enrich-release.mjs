@@ -63,10 +63,10 @@ if (!raw) { console.error('✗ 取不到 commit'); process.exit(1) }
 
 const commits = raw.split('END').map((chunk) => {
   const [hash, subject, body] = chunk.replace(/^\n/, '').split(sep)
-  return hash && subject ? { hash: hash.trim(), subject: subject.trim(), body: (body || '').trim() } : null
+  return hash && subject ? { hash: hash.trim(), subject: subject.trim(), body: (body || '').split('\n').filter((line) => !/^(?:Agent|Model|Task|Run|Session|Signed-off-by|Co-authored-by):\s/i.test(line.trim())).join('\n').trim() } : null
 }).filter(Boolean)
-  // release-please 的 release commit 没有信息量
-  .filter((c) => !/^chore\(main\): release /.test(c.subject))
+  // 剔除 release-please 与内部过程性提交（不把发版媒体/CI/门禁流水账暴露给用户）
+  .filter((c) => !/^(?:chore|ci|docs|test|style|build|refactor)(?:\([^)]*\))?:|^(?:feat|fix|perf)\((?:release|ci|docs|test|chore|workflow|bot)\):/i.test(c.subject))
   // 只有带 body 的才值得展开
   .filter((c) => c.body.length > 0)
 

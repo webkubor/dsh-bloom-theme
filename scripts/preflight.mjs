@@ -279,6 +279,16 @@ head('下版媒体预检与待收尾 Issue')
     ok(`下版媒体状态正常（release-media.json = ${mediaVer ?? '未配置'}）`)
   }
 
+  // 语言一致性检查：面向用户的 feat/fix/perf 提交标题须包含中文，避免 CHANGELOG 与 Release 中英混杂
+  const englishUserCommits = pendingCommits
+    .split('\n')
+    .filter((line) => /^[0-9a-f]+\s+(?:feat|fix|perf)(?:\([^)]*\))?:/i.test(line))
+    .filter((line) => !/^[0-9a-f]+\s+(?:feat|fix|perf)\((?:release|ci|docs|test|chore)\):/i.test(line))
+    .filter((line) => !/[\u4e00-\u9fff]/.test(line))
+  englishUserCommits.length === 0
+    ? ok('待发布的用户可见提交标题均已统一使用中文')
+    : bad(`发现 ${englishUserCommits.length} 条英文用户可见提交（请统一中文，避免 Release 中英混杂）：\n      ` + englishUserCommits.join('\n      '))
+
   if (online) {
     const staleFixed = sh(
       `gh issue list --state open --limit 30 --json number,title,comments `

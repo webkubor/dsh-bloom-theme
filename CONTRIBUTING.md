@@ -82,7 +82,7 @@ README、Release 或公开讨论使用的截图，必须先在当前页面注入
 ## 发布流程
 
 1. 在独立 worktree 完成源码、双语 README 和构建产物，按 [DSH Web 验收](./skills/bloom-web-ui/SKILL.md) 验证打包后的实际运行效果。
-2. 使用 `feat:` / `fix:` / `docs:` / `ci:` 等 Conventional Commits 提交，通过仓库交付流程合入 main。
+2. 使用 `feat:` / `fix:` / `perf:` / `docs:` / `chore:` 等 Conventional Commits 提交，**所有面向用户的提交标题（`feat` / `fix` / `perf`）及 GitHub Release 说明统一使用中文**，禁止中英混写；通过仓库交付流程合入 main。
 3. Release Please 工作流在 main push、每日定时巡检或手动触发时创建或更新 Release PR；以该 PR 的提议为下一版本真源，不手工 bump 版本或 CHANGELOG。
 4. 发布媒体：`release-media.json` 描述 README 和 Release 使用的展示素材。新的次版本或主版本必须提供**恰好一件**本版素材——展示图或演示视频二选一，有视频就不放图、有图就不放视频；`image*` 与 `video*` 两组字段成对填写恰好一组（成对缺省、只填一半、两组都填都会被门禁拒绝）。补丁版本（如 0.27.1）可沿用同一次版本已发布的素材，Release 中按素材自身版本标注（如“Bloom 0.27.0 showcase”），不冒充新素材。视频不要求实机录制：围绕本期亮点功能做简短演示（十几秒内），fixture 页面加确定性假数据代码生成即可（参考 `scripts/shot-v033-media.mjs`），画面布局要好看、不得出现真实会话数据。
 5. Release Artifact Rebuild 工作流在 Release PR 上同步版本并重新构建产物；核对完整 diff 和当前 head SHA 的 CI 结果。

@@ -76,3 +76,19 @@ test('passes release notes to gh on stdin without a shell or temporary file', ()
     assert.match(readFileSync(f.notes, 'utf8'), /User-visible detail/)
   } finally { cleanup(f.root) }
 })
+
+test('filters out internal process commits and strips agent/run trailers', () => {
+  const f = fixture()
+  try {
+    const gitBin = join(f.root, 'bin', 'git')
+    const src = readFileSync(gitBin, 'utf8').replace(
+      "abc123\\x01fix: example\\x01User-visible detail\\x01END\\n",
+      "aaa111\\x01chore(release): internal media\\x01Internal note\\nAgent: cli:x\\x01END\\nbbb222\\x01fix(ui): 修复边框显示\\x01修复细节\\n\\nAgent: cli:antigravity\\nRun: 12345\\x01END\\n",
+    )
+    writeFileSync(gitBin, src, { mode: 0o755 })
+    const result = spawnSync(process.execPath, [script, 'v1.2.3-rc.1', '--dry'], { cwd: f.root, env: f.env, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /修复细节/)
+    assert.doesNotMatch(result.stdout, /internal media|Agent:|Run:/)
+  } finally { cleanup(f.root) }
+})

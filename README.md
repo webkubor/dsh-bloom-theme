@@ -15,7 +15,7 @@
   <strong><a href="#安装">安装</a></strong> · <a href="#开始搭配">快速上手</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-![Bloom 0.34.0 抛物线液态玻璃明暗切换演示](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.34.0/bloom-demo-v0.34.0.gif)
+![Bloom 0.35.0 流星密度「不显示」档演示：一键关掉流星，只留星空](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.35.0/bloom-demo-v0.35.0.gif)
 
 ## 为什么选择 Bloom？
 

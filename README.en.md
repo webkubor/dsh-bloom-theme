@@ -15,7 +15,7 @@
   <strong><a href="#install">Install</a></strong> · <a href="#make-it-yours">Quick start</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-![Bloom 0.34.0 parabolic liquid-glass light/dark theme sweep demo](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.34.0/bloom-demo-v0.34.0.gif)
+![Bloom 0.35.0 meteor density "Off" demo: turn meteors off and keep the starry sky](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.35.0/bloom-demo-v0.35.0.gif)
 
 ## Why Bloom?
 

@@ -4,6 +4,7 @@
  */
 
 import { STORAGE_KEY } from './meta.js'
+import { mountStarfield, type Star, type StarCluster } from './starfield.js'
 
 interface ChoiceStore<T extends string> {
   read(): T
@@ -111,14 +112,9 @@ function sampleMotionColor(doc: Document, streamIndex: number): string {
   return view.getComputedStyle(doc.body).getPropertyValue(prop).trim()
 }
 
-export function buildSparkles(doc: Document, seed = 7): HTMLElement {
-  applyMeteorDensity(doc, readMeteorDensity())
-  applyMeteorSpeed(doc, readMeteorSpeed())
-  const layer = doc.createElement('div')
-  layer.id = LAYER_ID
-  layer.className = 'dsh-bloom-sparkles'
-  layer.setAttribute('aria-hidden', 'true')
-
+/** Deterministic star layout: the same seed always gives the same sky. */
+export function createStars(seed = 7): Star[] {
+  const stars: Star[] = []
   // Top-right cluster: the v0.26.0 corner starlight, same seed and parameters,
   // anchored in pixels to the corner so every preset keeps it unchanged.
   const r = rand(seed * 9973 + 17)
@@ -130,10 +126,10 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const dist = 50 + k * k * 560
     const big = r() < 0.15
     const size = big ? 1.8 + r() * 0.9 : 0.7 + r() * 1.0
-    const dot = makeDot(doc, r, 's-tr', size, Math.cos(ang) * dist, Math.sin(ang) * dist * 0.75, 6, 7, 1.1, 1.6, 0.55)
-    dot.style.right = `${(CORNER_W - (x / 100) * CORNER_W - size).toFixed(2)}px`
-    dot.style.top = `${((y / 100) * CORNER_H).toFixed(2)}px`
-    layer.appendChild(dot)
+    const star = makeStar(r, 's-tr', size, Math.cos(ang) * dist, Math.sin(ang) * dist * 0.75, 6, 7, 1.1, 1.6, 0.55)
+    star.x = CORNER_W - (x / 100) * CORNER_W - size
+    star.y = (y / 100) * CORNER_H
+    stars.push(star)
   }
 
   // Extra clusters for the wider presets use their own stream so the corner
@@ -145,7 +141,7 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const y = 74 + q() * 24
     const ang = (275 + q() * 85) * Math.PI / 180
     const dist = 30 + Math.pow(q(), 1.6) * 460
-    createParticle(doc, layer, q, x, y, ang, dist, 's-bl')
+    stars.push(createParticle(q, x, y, ang, dist, 's-bl'))
   }
 
   // Cluster 3: Ambient Cosmic Dust
@@ -154,7 +150,7 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const y = q() * 100
     const ang = q() * 360 * Math.PI / 180
     const dist = 25 + q() * 160
-    createParticle(doc, layer, q, x, y, ang, dist, 's-amb')
+    stars.push(createParticle(q, x, y, ang, dist, 's-amb'))
   }
 
   // Cluster 4: Bottom-Right Corner Starlight (extends coverage to the right-lower side)
@@ -163,7 +159,7 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const y = 58 + q() * 40
     const ang = (150 + q() * 120) * Math.PI / 180
     const dist = 35 + Math.pow(q(), 1.6) * 420
-    createParticle(doc, layer, q, x, y, ang, dist, 's-amb')
+    stars.push(createParticle(q, x, y, ang, dist, 's-amb'))
   }
 
   // Cluster 5: Full Bottom Horizon Starlight (spreads across the entire lower edge)
@@ -172,7 +168,7 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const y = 76 + q() * 23
     const ang = (195 + q() * 150) * Math.PI / 180
     const dist = 25 + Math.pow(q(), 1.6) * 320
-    createParticle(doc, layer, q, x, y, ang, dist, 's-amb')
+    stars.push(createParticle(q, x, y, ang, dist, 's-amb'))
   }
 
   // A separate deterministic stream adds glow around all four edges only in galaxy.
@@ -186,8 +182,20 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const y = side === 2 || side === 3 ? along : side === 0 ? inset : 100 - inset
     const angle = edge() * 2 * Math.PI
     const distance = 20 + edge() * 150
-    createParticle(doc, layer, edge, x, y, angle, distance, 's-galaxy-edge')
+    stars.push(createParticle(edge, x, y, angle, distance, 's-galaxy-edge'))
   }
+  return stars
+}
+
+export function buildSparkles(doc: Document, seed = 7): HTMLElement {
+  applyMeteorDensity(doc, readMeteorDensity())
+  applyMeteorSpeed(doc, readMeteorSpeed())
+  const layer = doc.createElement('div')
+  layer.id = LAYER_ID
+  layer.className = 'dsh-bloom-sparkles'
+  layer.setAttribute('aria-hidden', 'true')
+
+  mountStarfield(layer, createStars(seed))
 
   // Meteor shower for the galaxy preset: original shape and direction; density picks how many show.
   const m = rand(seed * 6151 + 29)
@@ -237,41 +245,27 @@ function makeMeteor(doc: Document, r: () => number, i: number): HTMLElement {
   return meteor
 }
 
-function makeDot(
-  doc: Document, r: () => number, cluster: string, size: number, dx: number, dy: number,
+function makeStar(
+  r: () => number, cluster: StarCluster, size: number, dx: number, dy: number,
   durBase: number, durSpan: number, twBase: number, twSpan: number, tintRatio: number,
-): HTMLElement {
+): Star {
   const peak = 0.35 + r() * 0.65
-  const dur = durBase + r() * durSpan
-  const tw = twBase + r() * twSpan
+  const drift = durBase + r() * durSpan
+  const twinkle = twBase + r() * twSpan
   const tint = r() < tintRatio
-  const dot = doc.createElement('i')
-  dot.className = tint ? `${cluster} t` : cluster
-  const st = dot.style
-  st.width = `${size.toFixed(2)}px`
-  st.height = `${size.toFixed(2)}px`
-  st.setProperty('--dx', `${dx.toFixed(1)}px`)
-  st.setProperty('--dy', `${dy.toFixed(1)}px`)
-  st.setProperty('--peak', peak.toFixed(2))
-  st.setProperty('--glow', `${(size * 2.4).toFixed(1)}px`)
-  st.animationDuration = `${dur.toFixed(2)}s, ${tw.toFixed(2)}s`
-  st.animationDelay = `${(-r() * dur).toFixed(2)}s, ${(-r() * tw).toFixed(2)}s`
-  return dot
+  return { cluster, tint, size, glow: size * 2.4, x: 0, y: 0, dx, dy, peak, drift, twinkle, driftPhase: r() * drift, twinklePhase: r() * twinkle }
 }
 
-function createParticle(
-  doc: Document, layer: HTMLElement, r: () => number,
-  x: number, y: number, ang: number, dist: number, cluster: string,
-): void {
+function createParticle(r: () => number, x: number, y: number, ang: number, dist: number, cluster: StarCluster): Star {
   const galaxyOnly = cluster === 's-amb' || cluster === 's-galaxy-edge'
   const big = r() < (galaxyOnly ? 0.32 : 0.15)
   const size = big ? 1.8 + r() * 0.9 : 0.7 + r() * 1.0
-  const dot = makeDot(doc, r, cluster, size, Math.cos(ang) * dist, Math.sin(ang) * dist * 0.75, 6.5, 7.5, 1.2, 1.8, 0.55)
+  const star = makeStar(r, cluster, size, Math.cos(ang) * dist, Math.sin(ang) * dist * 0.75, 6.5, 7.5, 1.2, 1.8, 0.55)
   if (galaxyOnly) {
-    dot.style.setProperty('--peak', Math.max(0.55, Number(dot.style.getPropertyValue('--peak'))).toFixed(2))
-    dot.style.setProperty('--glow', `${Math.max(3, size * 2.4).toFixed(1)}px`)
+    star.peak = Math.max(0.55, star.peak)
+    star.glow = Math.max(3, star.glow)
   }
-  dot.style.left = `${x.toFixed(2)}%`
-  dot.style.top = `${y.toFixed(2)}%`
-  layer.appendChild(dot)
+  star.x = x
+  star.y = y
+  return star
 }

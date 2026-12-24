@@ -593,6 +593,7 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     darkBackground: document.body.dataset.bloomAmbienceDark,
   }))
   await open()
+  // The scheme is applied inside a view transition, so it lands after the click returns.
   // 质感四选一：2026-11-21 设置页改版后文字进了 aria-label，按标签断言。
   // 2026-12-05 新增「关闭玻璃」性能档（#146/#158）。
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-glass]').evaluateAll(
@@ -601,15 +602,18 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     els => els.map(el => el.getAttribute('aria-label'))), ['漫天星辰', '代码矩阵', '不显示'])
   assert.equal(await page.locator('.dsh-bloom-detail .dsh-bloom-callout a[href*="feature_request.yml"]').count(), 1)
   await menu.locator('[data-mode="light"]').click()
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
   await page.locator('.dsh-bloom-detail [data-glass="matte"]').click()
   await page.locator('.dsh-bloom-detail [data-scheme="light"] [data-preset="wash"]').click()
   assert.deepEqual(await state(), { dark: false, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await menu.locator('[data-mode="dark"]').click()
+  await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
   await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="matrix"]').click()
   assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'matrix' })
   await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="galaxy"]').click()
   assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await menu.locator('[data-mode="light"]').click()
+  await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
   assert.deepEqual(await state(), { dark: false, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await page.locator('.dsh-bloom-detail [data-glass="liquid"]').click()
   await menu.locator('[data-mode="dark"]').click()

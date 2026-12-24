@@ -1,5 +1,6 @@
 import { mountSwitcher } from './switcher.js'
 import { buildSparkles } from './starlight.js'
+import { disposeStarfield } from './starfield.js'
 import { buildLiquidLens } from './liquid-lens.js'
 import { buildFogDefinitions } from './fog.js'
 import { buildTypingSparksLayer, TYPING_SPARKS_ID } from './typing.js'
@@ -61,6 +62,7 @@ export function createBloomComponents(React: HostReact, installUpdateCheck: (hos
         overlay = null
         onOverlayChange.forEach((sync) => sync())
         stopUpdates()
+        disposeStarfield(sparkles)
         sparkles.remove()
         lens.remove()
         fog.remove()

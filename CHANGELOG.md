@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.35.1](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.0...v0.35.1) (2026-12-24)
+
+
+### 🚀 体验与性能优化
+
+* **starlight:** 星空改为单画布绘制，流星辉光只栅格化一次 ([#191](https://github.com/webkubor/dsh-bloom-theme/issues/191)) ([8db235e](https://github.com/webkubor/dsh-bloom-theme/commit/8db235e3f1afaaff6971f0250adb70f51caa03f7))
+
 ## [0.35.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.34.0...v0.35.0) (2026-12-24)
 
 

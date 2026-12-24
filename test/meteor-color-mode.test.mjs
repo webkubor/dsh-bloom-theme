@@ -109,6 +109,15 @@ test('density controls DOM visibility and speed controls body attributes', async
   assert.equal(await page.evaluate(() => document.body.dataset.bloomMeteorDensity), 'dense')
   assert.equal(await meteorDisplay(page, 60), 'block')
 
+  await page.evaluate(() => window.starlight.applyMeteorDensity(document, 'none'))
+  assert.equal(await page.evaluate(() => document.body.dataset.bloomMeteorDensity), 'none')
+  assert.equal(await meteorDisplay(page, 1), 'none')
+  assert.equal(await meteorDisplay(page, 20), 'none')
+  assert.equal(await page.evaluate(() => window.starlight.writeMeteorDensity('none')), true)
+  assert.equal(await page.evaluate(() => window.starlight.readMeteorDensity()), 'none')
+  await page.evaluate(() => window.starlight.applyMeteorDensity(document, 'dense'))
+  assert.equal(await meteorDisplay(page, 1), 'block')
+
   await page.evaluate(() => window.starlight.applyMeteorSpeed(document, 'slow'))
   assert.equal(await page.evaluate(() => document.body.dataset.bloomMeteorSpeed), 'slow')
   await page.evaluate(() => window.starlight.applyMeteorSpeed(document, 'fast'))

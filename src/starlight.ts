@@ -46,10 +46,14 @@ function createChoiceStore<T extends string>(suffix: string, values: readonly T[
 }
 
 export type MeteorColorMode = 'colorful' | 'solid'
-export type MeteorDensity = 'sparse' | 'standard' | 'dense'
+export type MeteorDensity = 'none' | 'sparse' | 'standard' | 'dense'
 export type MeteorSpeed = 'slow' | 'standard' | 'fast'
 
-export const METEOR_DENSITIES: readonly MeteorDensity[] = ['sparse', 'standard', 'dense']
+export const METEOR_DENSITIES: readonly MeteorDensity[] = ['none', 'sparse', 'standard', 'dense']
+
+/** How many of the METEOR_MAX meteors each density shows; `none` turns the shower off (#186). */
+const METEOR_VISIBLE: Record<MeteorDensity, number> = { none: 0, sparse: 20, standard: 40, dense: Infinity }
+const isMeteorHidden = (density: MeteorDensity, index: number): boolean => index >= METEOR_VISIBLE[density]
 export const METEOR_SPEEDS: readonly MeteorSpeed[] = ['slow', 'standard', 'fast']
 export const METEOR_DENSITY_ATTR = 'data-bloom-meteor-density'
 export const METEOR_SPEED_ATTR = 'data-bloom-meteor-speed'
@@ -75,7 +79,7 @@ export function applyMeteorDensity(doc: Document, density: MeteorDensity): void 
   applyChoiceAttr(doc, METEOR_DENSITY_ATTR, density)
   doc.querySelectorAll<HTMLElement>('.s-met').forEach((meteor, index) => {
     meteor.dataset.meteorIndex = String(index + 1)
-    const hidden = (density === 'sparse' && index >= 20) || (density === 'standard' && index >= 40)
+    const hidden = isMeteorHidden(density, index)
     meteor.classList.toggle('dsh-bloom-meteor-hidden', hidden)
   })
 }
@@ -188,9 +192,10 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
   // Meteor shower for the galaxy preset: original shape and direction; density picks how many show.
   const m = rand(seed * 6151 + 29)
   for (let i = 0; i < METEOR_MAX; i++) layer.appendChild(makeMeteor(doc, m, i))
+  const density = readMeteorDensity()
   layer.querySelectorAll<HTMLElement>('.s-met').forEach((meteor, index) => {
     meteor.dataset.meteorIndex = String(index + 1)
-    const hidden = (readMeteorDensity() === 'sparse' && index >= 20) || (readMeteorDensity() === 'standard' && index >= 40)
+    const hidden = isMeteorHidden(density, index)
     meteor.classList.toggle('dsh-bloom-meteor-hidden', hidden)
   })
 

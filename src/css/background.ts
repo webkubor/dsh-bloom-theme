@@ -182,7 +182,8 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
 @media (prefers-reduced-motion: no-preference) {
   body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > b.s-met { display: block; }
   body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"]:not([data-bloom-meteor-density="dense"]) .dsh-bloom-sparkles > b.s-met:nth-of-type(n+41),
-  body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"][data-bloom-meteor-density="sparse"] .dsh-bloom-sparkles > b.s-met:nth-of-type(n+21) { display: none; }
+  body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"][data-bloom-meteor-density="sparse"] .dsh-bloom-sparkles > b.s-met:nth-of-type(n+21),
+  body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"][data-bloom-meteor-density="none"] .dsh-bloom-sparkles > b.s-met { display: none; }
   body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > b.s-met:not(.dsh-bloom-meteor-hidden) { display: block; }
 }
 body[data-bloom-meteor-speed="slow"] { --bloom-meteor-pace: 1.6; }

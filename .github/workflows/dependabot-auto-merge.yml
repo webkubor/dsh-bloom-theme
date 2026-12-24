@@ -1,0 +1,45 @@
+name: Dependabot 自动合并
+
+# 给 dependabot 的 PR 打开自动合并：必需检查 `check` 红了就挂住不合并，等人处理。
+#
+# 合并后不会直接发 npm —— 发布只由 v* tag 触发，tag 来自 Release PR。
+#
+# 为什么用 pull_request_target：dependabot 触发的 pull_request 事件里
+# GITHUB_TOKEN 只读、拿不到 secrets，无法启用自动合并。这里**不 checkout**
+# PR 代码，只用 API 打开自动合并开关，所以不存在执行不可信代码的风险。
+# 为什么用 PR_PAT：GITHUB_TOKEN 调合并相关接口容易被仓库策略拒绝。
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  enable-auto-merge:
+    # 双重闸门：只处理 dependabot 本人开的、且分支名符合 dependabot 规范的 PR
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 启用 squash 自动合并
+        env:
+          GH_TOKEN: ${{ secrets.PR_PAT }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+
+          # 已合并 / 已关闭 / 已开过自动合并的，直接跳过（synchronize 会重复触发）
+          state=$(gh pr view "$PR_URL" --json state,autoMergeRequest \
+            --jq '[.state, (.autoMergeRequest != null)] | @tsv')
+          read -r pr_state already <<<"$state"
+          if [ "$pr_state" != "OPEN" ] || [ "$already" = "true" ]; then
+            echo "跳过：state=$pr_state autoMergeRequest=$already"
+            exit 0
+          fi
+
+          # --auto：等必需检查全绿后由 GitHub 自动合并，不绿就一直挂着
+          gh pr merge "$PR_URL" --auto --squash

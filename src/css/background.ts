@@ -195,23 +195,24 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
   transform-origin: 0 50%;
   --c: var(--meteor-color, var(--bloom-motion-1, var(--bloom-accent, #6b8f71)));
   background: linear-gradient(90deg, #fff 0%, color-mix(in oklch, var(--c) 70%, #fff) 6%, color-mix(in oklch, var(--c), transparent 35%) 30%, transparent 100%);
-  filter: drop-shadow(0 0 3px color-mix(in oklch, var(--c) 80%, #fff)) drop-shadow(0 0 10px var(--c));
+  background-size: 0 0;
   animation: bloom-meteor linear infinite;
   will-change: transform, opacity;
+}
+/* The glow filter sits on a still child, so it is rasterised once into the moving layer.
+   On the moving element itself it is recomputed for every meteor on every frame (#158). */
+.dsh-bloom-sparkles > b.s-met::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: inherit;
+  filter: drop-shadow(0 0 3px color-mix(in oklch, var(--c) 80%, #fff)) drop-shadow(0 0 10px var(--c));
 }
 body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > b.s-met.dsh-bloom-meteor-hidden { display: none; }
 .dsh-bloom-sparkles > b.s-met.m2 { --c: var(--meteor-color, var(--bloom-motion-2, var(--bloom-accent, #6b8f71))); }
 .dsh-bloom-sparkles > b.s-met.m3 { --c: var(--meteor-color, var(--bloom-motion-3, var(--bloom-accent, #6b8f71))); }
 
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-amb.t,
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-bl.t {
-  background: color-mix(in oklch, var(--bloom-motion-2, var(--bloom-accent, #6b8f71)) 55%, #fff);
-  box-shadow: 0 0 calc(var(--glow, 3px) * 1.6) var(--bloom-motion-2, var(--bloom-accent, #6b8f71));
-}
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-amb:not(.t) {
-  background: color-mix(in oklch, var(--bloom-motion-3, var(--bloom-accent, #6b8f71)) 45%, #fff);
-  box-shadow: 0 0 calc(var(--glow, 3px) * 1.6) var(--bloom-motion-3, var(--bloom-accent, #6b8f71));
-}
 @keyframes bloom-meteor {
   0%   { transform: rotate(var(--rot)) translateX(0); opacity: 0; }
   2%   { opacity: var(--peak); }
@@ -220,60 +221,8 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
   100% { transform: rotate(var(--rot)) translateX(calc(var(--travel) * -1)); opacity: 0; }
 }
 
-.dsh-bloom-sparkles > i.s-bl,
-.dsh-bloom-sparkles > i.s-amb,
-.dsh-bloom-sparkles > i.s-galaxy-edge { display: none; }
-body[data-ds-dark-theme][data-bloom-ambience-dark="diagonal"] .dsh-bloom-sparkles > i.s-bl,
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-bl,
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-amb,
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-galaxy-edge { display: block; }
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-amb,
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-galaxy-edge {
-  animation-name: bloom-spark-drift, bloom-galaxy-firefly;
-}
-@keyframes bloom-galaxy-firefly {
-  0%, 100% { opacity: calc(var(--peak) * .24); }
-  22% { opacity: var(--peak); }
-  42% { opacity: calc(var(--peak) * .4); }
-  66% { opacity: calc(var(--peak) * .9); }
-  84% { opacity: calc(var(--peak) * .3); }
-}
-.dsh-bloom-sparkles > i {
-  display: block;
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0;
-  background: #fff;
-  box-shadow: 0 0 var(--glow, 3px) rgba(255, 255, 255, 0.7);
-  animation-name: bloom-spark-drift, bloom-spark-twinkle;
-  animation-timing-function: cubic-bezier(.25, .6, .35, 1), ease-in-out;
-  animation-iteration-count: infinite, infinite;
-  will-change: transform, opacity;
-}
-.dsh-bloom-sparkles > i.t {
-  background: color-mix(in oklch, var(--bloom-accent, #6b8f71) 40%, #fff);
-  box-shadow: 0 0 var(--glow, 3px) color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 15%);
-}
-
-@keyframes bloom-spark-drift {
-  0%   { transform: translate(0, 0) scale(.3); }
-  25%  { transform: translate(calc(var(--dx) * .35), calc(var(--dy) * .35)) scale(.9); }
-  100% { transform: translate(var(--dx), var(--dy)) scale(1); }
-}
-
-@keyframes bloom-spark-twinkle {
-  0%   { opacity: 0; }
-  20%  { opacity: var(--peak); }
-  35%  { opacity: calc(var(--peak) * .3); }
-  55%  { opacity: var(--peak); }
-  75%  { opacity: calc(var(--peak) * .15); }
-  100% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dsh-bloom-sparkles > i,
-  body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-amb,
-  body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > i.s-galaxy-edge { animation: none; opacity: .4; }
-}
+.dsh-bloom-starfield { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dsh-bloom-starfield[hidden] { display: none; }
 
 .dsh-bloom-ripples {
   display: none;

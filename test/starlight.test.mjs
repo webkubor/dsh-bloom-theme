@@ -12,7 +12,8 @@ const { outputFiles } = await build({
     contents: `import './test/slot-fixture.mjs';
       import * as React from 'react';
       import { createBloomComponents } from './src/ui.ts';
-      import { buildSparkles } from './src/starlight.ts';
+      import { buildSparkles, createStars } from './src/starlight.ts';
+      import { starFrame, starPaint, visibleStars } from './src/starfield.ts';
       import { GLASS_CSS } from './src/css/glass.ts';
       import { BACKGROUND_CSS } from './src/css/background.ts';
       import { COMPONENT_CSS } from './src/css/component.ts';
@@ -21,11 +22,23 @@ const { outputFiles } = await build({
       const layerState = () => {
         const el = document.getElementById('dsh-bloom-sparkles');
         const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-        const shown = c => Array.from(el.querySelectorAll('i.' + c)).filter(i => getComputedStyle(i).display !== 'none').length;
+        const stars = visibleStars(createStars(), document.body.dataset.bloomAmbienceDark);
+        const shown = c => stars.filter(star => star.cluster === c).length;
         return { display: cs.display, width: r.width, height: r.height, pe: cs.pointerEvents, bg: cs.backgroundImage,
           position: cs.position, tr: shown('s-tr'), bl: shown('s-bl'), amb: shown('s-amb') };
       };
-      window.fixture = { mount: () => window.fixtureSlots.inject('shell.overlay', () => window.fixtureSlots.register({name:'shell.overlay', id:'dsh-bloom-theme.decorations', order:-100}, Decorations)), buildSparkles, GLASS_CSS, BACKGROUND_CSS, COMPONENT_CSS, initAmbience, writeAmbience, readAmbience, clearAmbience, layerState };`,
+      // Lit pixels, read after the canvas had time to repaint.
+      const lit = async () => {
+        await new Promise(done => setTimeout(done, 120));
+        const canvas = document.querySelector('.dsh-bloom-starfield');
+        if (!canvas.clientWidth) return 0;
+        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+        let count = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 24) count++;
+        return count;
+      };
+      const pixels = () => document.querySelector('.dsh-bloom-starfield').toDataURL();
+      window.fixture = { createStars, starFrame, starPaint, visibleStars, lit, pixels, mount: () => window.fixtureSlots.inject('shell.overlay', () => window.fixtureSlots.register({name:'shell.overlay', id:'dsh-bloom-theme.decorations', order:-100}, Decorations)), buildSparkles, GLASS_CSS, BACKGROUND_CSS, COMPONENT_CSS, initAmbience, writeAmbience, readAmbience, clearAmbience, layerState };`,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
     loader: 'ts',
   },
@@ -89,18 +102,15 @@ test('dark presets change geometry and particle clusters; layer never covers con
 test('dark stars keep the v0.26.0 look: white points and palette-tinted points', async t => {
   const page = await setup(t, true)
   const r = await page.evaluate(() => {
-    const white = document.querySelector('#dsh-bloom-sparkles > i:not(.t)')
-    const tint = document.querySelector('#dsh-bloom-sparkles > i.t')
-    document.body.style.setProperty('--bloom-accent', '#b63d73')
-    const pink = getComputedStyle(tint).backgroundColor
-    document.body.style.setProperty('--bloom-accent', '#297cb5')
-    return { white: getComputedStyle(white).backgroundColor, pink, blue: getComputedStyle(tint).backgroundColor,
-      names: getComputedStyle(white).animationName }
+    const f = window.fixture, stars = f.createStars()
+    const white = stars.find(star => !star.tint), tint = stars.find(star => star.tint)
+    const paint = (star, accent) => f.starPaint(star, false, { accent, second: '#0f0', third: '#00f' })
+    return { white: paint(white, '#b63d73').fill, pink: paint(tint, '#b63d73').fill, blue: paint(tint, '#297cb5').fill,
+      parses: CSS.supports('color', paint(tint, '#b63d73').fill) }
   })
-  assert.equal(r.white, 'rgb(255, 255, 255)')
+  assert.equal(r.white, '#fff')
   assert.notEqual(r.pink, r.blue)
-  assert.match(r.names, /bloom-spark-drift/)
-  assert.match(r.names, /bloom-spark-twinkle/)
+  assert.ok(r.parses)
 })
 
 test('dark presets share the base backdrop, while off removes the background', async t => {
@@ -118,22 +128,57 @@ test('dark presets share the base backdrop, while off removes the background', a
   assert.equal(r[3], 'none')
 })
 
-test('reduced motion keeps dark stars visible and static', async t => {
+test('reduced motion keeps dark stars visible and static; motion off hides them', async t => {
   const page = await setup(t, true)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const state = await page.locator('#dsh-bloom-sparkles > i').first().evaluate(dot => ({
-    animation: getComputedStyle(dot).animationName, opacity: getComputedStyle(dot).opacity }))
-  assert.equal(state.animation, 'none')
-  assert.ok(Number(state.opacity) > 0)
+  const r = await page.evaluate(async () => {
+    const lit = await window.fixture.lit(), before = window.fixture.pixels()
+    await new Promise(done => setTimeout(done, 200))
+    const still = window.fixture.pixels() === before
+    document.body.dataset.bloomMotion = 'off'
+    return { lit, still, off: await window.fixture.lit() }
+  })
+  assert.ok(r.lit > 0); assert.ok(r.still); assert.equal(r.off, 0)
+})
+
+test('stars are one canvas: no element or compositor animation per star (#158)', async t => {
+  const page = await setup(t, true)
+  const r = await page.evaluate(async () => {
+    const f = window.fixture, layer = document.getElementById('dsh-bloom-sparkles')
+    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
+    const lit = await f.lit(), before = f.pixels()
+    await new Promise(done => setTimeout(done, 200))
+    const moves = f.pixels() !== before
+    const nodes = [...layer.children].filter(el => !el.matches('b.s-met')).map(el => el.tagName)
+    const filters = [...layer.querySelectorAll('b.s-met')].filter(el => getComputedStyle(el).filter !== 'none').length
+    const animations = document.getAnimations().length
+    document.body.setAttribute('data-bloom-ambience-dark', 'off')
+    const off = await f.lit()
+    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
+    const back = await f.lit()
+    const canvas = document.querySelector('.dsh-bloom-starfield')
+    window.unmountFixtureSlot('shell.overlay')
+    await new Promise(done => setTimeout(done, 120))
+    return { lit, moves, nodes, filters, animations, off, back, released: canvas.width }
+  })
+  assert.ok(r.lit > 100); assert.ok(r.moves)
+  assert.deepEqual(r.nodes, ['CANVAS'])
+  assert.equal(r.filters, 0, 'meteor glow must not be a per-frame filter')
+  assert.ok(r.animations <= 40, `only the 40 meteors animate: ${r.animations}`)
+  assert.equal(r.off, 0); assert.ok(r.back > 100, 'stars return when the preset is shown again')
+  assert.equal(r.released, 0, 'the canvas is released after teardown')
 })
 
 test('dots drift with a non-zero offset and the layout is seed-stable across remounts', async t => {
   const page = await setup(t, true)
   const r = await page.evaluate(() => {
-    const i = document.querySelector('#dsh-bloom-sparkles > i')
-    const offset = parseFloat(i.style.getPropertyValue('--dx')) + parseFloat(i.style.getPropertyValue('--dy'))
-    const a = window.fixture.buildSparkles(document).innerHTML
-    const b = window.fixture.buildSparkles(document).innerHTML
+    const star = window.fixture.createStars()[0]
+    const start = window.fixture.starFrame(star, -star.driftPhase + star.drift, false)
+    const later = window.fixture.starFrame(star, -star.driftPhase + star.drift * 1.5, false)
+    const offset = Math.abs(later.dx - start.dx) + Math.abs(later.dy - start.dy)
+    const layout = () => window.fixture.buildSparkles(document).innerHTML + JSON.stringify(window.fixture.createStars())
+    const a = layout()
+    const b = layout()
     window.unmountFixtureSlot('shell.overlay')
     const gone = !document.getElementById('dsh-bloom-sparkles')
     window.remountFixtureSlot('shell.overlay')
@@ -201,16 +246,17 @@ test('ambience persists per scheme, rejects foreign presets and survives private
 test('extra edge starlight appears only in dark starry sky and covers all four sides', async t => {
   const page = await setup(t, true)
   const result = await page.evaluate(() => {
-    const dots = [...document.querySelectorAll('#dsh-bloom-sparkles > i.s-galaxy-edge')]
+    const edge = star => star.cluster === 's-galaxy-edge'
+    const dots = window.fixture.createStars().filter(edge)
     const sides = [0, 0, 0, 0]
     for (const [i, dot] of dots.entries()) {
-      const x = parseFloat(dot.style.left), y = parseFloat(dot.style.top)
+      const { x, y } = dot
       if (i % 4 === 0 && y <= 17) sides[0]++
       if (i % 4 === 1 && y >= 83) sides[1]++
       if (i % 4 === 2 && x <= 17) sides[2]++
       if (i % 4 === 3 && x >= 83) sides[3]++
     }
-    const visible = () => dots.filter(dot => getComputedStyle(dot).display !== 'none').length
+    const visible = () => window.fixture.visibleStars(window.fixture.createStars(), document.body.dataset.bloomAmbienceDark).filter(edge).length
     const modes = {}
     for (const mode of ['corner', 'diagonal', 'galaxy', 'off']) {
       document.body.setAttribute('data-bloom-ambience-dark', mode)
@@ -228,24 +274,18 @@ test('extra edge starlight appears only in dark starry sky and covers all four s
 test('starry-sky fireflies stay visibly present across animation phases', async t => {
   const page = await setup(t, true)
   const samples = await page.evaluate(() => {
-    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
-    const dots = [...document.querySelectorAll('#dsh-bloom-sparkles > i.s-galaxy-edge, #dsh-bloom-sparkles > i.s-amb')]
-    // Freeze the real CSS animations at several moments; their original negative
-    // delays preserve independent, non-uniform phases across the particles.
-    const counts = []
-    for (const time of [0, 450, 900, 1350, 1800]) {
-      for (const dot of dots) for (const animation of dot.getAnimations()) { animation.pause(); animation.currentTime = time }
-      counts.push(dots.filter(dot => parseFloat(getComputedStyle(dot).opacity) >= 0.5 && parseFloat(getComputedStyle(dot).width) >= 1.5).length)
-    }
-    const clearPeaks = dots.filter(dot => parseFloat(dot.style.width) >= 1.8 && parseFloat(dot.style.getPropertyValue('--peak')) >= 0.55).length
-    const minGlow = Math.min(...dots.map(dot => parseFloat(dot.style.getPropertyValue('--glow'))))
-    return {counts, clearPeaks, minGlow, animations: getComputedStyle(dots[0]).animationName, meteors: document.querySelectorAll('#dsh-bloom-sparkles > b.s-met').length}
+    const f = window.fixture
+    const stars = f.createStars().filter(star => ['s-galaxy-edge', 's-amb'].includes(star.cluster))
+    const counts = [0, .45, .9, 1.35, 1.8].map(time =>
+      stars.filter(star => f.starFrame(star, time, true).opacity >= 0.5 && star.size >= 1.5).length)
+    return { counts, clearPeaks: stars.filter(star => star.size >= 1.8 && star.peak >= 0.55).length,
+      minGlow: Math.min(...stars.map(star => star.glow)),
+      dimmest: Math.min(...Array.from({ length: 50 }, (_, i) => f.starFrame(stars[0], i / 10, true).opacity)) }
   })
-  assert.match(samples.animations, /bloom-galaxy-firefly/)
   assert.ok(samples.clearPeaks >= 45, `too few clearly sized fireflies: ${samples.clearPeaks}`)
   assert.ok(samples.minGlow >= 3, `small fireflies lost their glow: ${samples.minGlow}`)
   assert.ok(samples.counts.every(count => count >= 18), `too few clearly lit fireflies across phases: ${samples.counts}`)
-  assert.equal(samples.meteors, 60)
+  assert.ok(samples.dimmest > 0, 'fireflies never go fully dark')
 })
 
 test('meteor shower shows only in dark galaxy, follows the palette and respects reduced motion', async t => {

@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.35.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.34.0...v0.35.0) (2026-12-24)
+
+
+### ✨ 新增特性
+
+* **meteor:** 流星密度新增「不显示」档，可彻底关闭流星 ([bd3cf07](https://github.com/webkubor/dsh-bloom-theme/commit/bd3cf07d84bbc46bf374a856627949be9834804a)), refs [#186](https://github.com/webkubor/dsh-bloom-theme/issues/186)
+
 ## [0.34.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.33.0...v0.34.0) (2026-12-17)
 
 > **一句话摘要**：新增抛物线 WebGL 液态玻璃明暗切换动效与多项细粒度外观/省电开关，修复应用内「立即更新」失败问题，并将首页统计热力图迁出以保持皮肤轻量边界。

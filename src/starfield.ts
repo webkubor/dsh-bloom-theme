@@ -94,7 +94,14 @@ export function starPaint(star: Star, galaxy: boolean, palette: Palette): { fill
   return { fill: '#fff', glow: 'rgba(255, 255, 255, 0.7)', radius: star.glow }
 }
 
-/** Paint `stars` into `layer` while it is on screen. Stops for good once the layer is removed. */
+const disposers = new WeakMap<HTMLElement, () => void>()
+
+/** Stop painting into `layer` and release its canvas. */
+export function disposeStarfield(layer: HTMLElement): void {
+  disposers.get(layer)?.()
+}
+
+/** Paint `stars` into `layer` while it is on screen. */
 export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void {
   const doc = layer.ownerDocument
   const view = doc.defaultView
@@ -166,7 +173,11 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
     })
   }
 
+  const pixelRatio = () => Math.min(view.devicePixelRatio || 1, 2)
+
   const tick = (now: number) => {
+    // Moving to a display with another pixel ratio does not resize the layer.
+    if (pixelRatio() !== dpr) { sync(); return }
     raf = view.requestAnimationFrame(tick)
     // A small slack keeps 60 Hz displays on every second frame.
     if (now - last < FRAME_MS - 3) return
@@ -177,20 +188,15 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
   const sync = () => {
     view.cancelAnimationFrame(raf)
     raf = 0
-    if (!layer.isConnected) {
-      resize.disconnect()
-      attributes.disconnect()
-      reduced.removeEventListener('change', sync)
-      canvas.width = canvas.height = atlas.width = atlas.height = 0
-      return
-    }
+    if (!layer.isConnected) { dispose(); return }
     // A hidden layer has no size: light scheme, other presets and the solid material.
     width = layer.clientWidth
     height = layer.clientHeight
-    const off = doc.body.dataset.bloomMotion === 'off'
+    // The system preference wins: it shows still stars instead of none.
+    const off = doc.body.dataset.bloomMotion === 'off' && !reduced.matches
     canvas.hidden = off
     if (!width || !height || off) return
-    dpr = Math.min(view.devicePixelRatio || 1, 2)
+    dpr = pixelRatio()
     const w = Math.round(width * dpr), h = Math.round(height * dpr)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     buildAtlas()
@@ -200,6 +206,17 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
       raf = view.requestAnimationFrame(tick)
     }
   }
+
+  const dispose = () => {
+    view.cancelAnimationFrame(raf)
+    raf = 0
+    resize.disconnect()
+    attributes.disconnect()
+    reduced.removeEventListener('change', sync)
+    canvas.width = canvas.height = atlas.width = atlas.height = 0
+    disposers.delete(layer)
+  }
+  disposers.set(layer, dispose)
 
   // Also fires when the layer is attached, hidden, shown or removed.
   const resize = new view.ResizeObserver(sync)

@@ -136,9 +136,29 @@ test('reduced motion keeps dark stars visible and static; motion off hides them'
     await new Promise(done => setTimeout(done, 200))
     const still = window.fixture.pixels() === before
     document.body.dataset.bloomMotion = 'off'
-    return { lit, still, off: await window.fixture.lit() }
+    const both = await window.fixture.lit()
+    return { lit, still, both }
   })
-  assert.ok(r.lit > 0); assert.ok(r.still); assert.equal(r.off, 0)
+  assert.ok(r.lit > 0); assert.ok(r.still); assert.ok(r.both > 0, 'the system preference keeps still stars')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await page.evaluate(() => window.fixture.lit()), 0, 'motion off alone hides them')
+})
+
+test('a hidden starfield is released at once, and a new pixel ratio re-renders it', async t => {
+  const page = await setup(t, true)
+  const cdp = await page.context().newCDPSession(page)
+  await page.evaluate(() => document.body.setAttribute('data-bloom-ambience-dark', 'galaxy'))
+  await page.evaluate(() => window.fixture.lit())
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 800, deviceScaleFactor: 2, mobile: false })
+  await page.evaluate(() => window.fixture.lit())
+  assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-starfield').width), 2400)
+  assert.equal(await page.evaluate(async () => {
+    document.body.removeAttribute('data-ds-dark-theme')
+    await window.fixture.lit()
+    const canvas = document.querySelector('.dsh-bloom-starfield')
+    window.unmountFixtureSlot('shell.overlay')
+    return canvas.width
+  }), 0)
 })
 
 test('stars are one canvas: no element or compositor animation per star (#158)', async t => {

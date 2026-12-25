@@ -4,42 +4,45 @@ name: Dependabot 自动合并
 #
 # 合并后不会直接发 npm —— 发布只由 v* tag 触发，tag 来自 Release PR。
 #
-# 为什么用 pull_request_target：dependabot 触发的 pull_request 事件里
-# GITHUB_TOKEN 只读、拿不到 secrets，无法启用自动合并。这里**不 checkout**
-# PR 代码，只用 API 打开自动合并开关，所以不存在执行不可信代码的风险。
+# 为什么用定时巡检：GitHub 默认禁止公开仓库使用 pull_request_target，那样写每次都启动失败；
+# dependabot 触发的 pull_request 事件又拿不到 secrets。定时任务跑在 main 上，不 checkout
+# 也不执行 PR 代码，只用 API 打开自动合并开关。
 # 为什么用 PR_PAT：GITHUB_TOKEN 调合并相关接口容易被仓库策略拒绝。
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
+  schedule:
+    # 每天 UTC 02:30（北京时间 10:30），排在 dependabot 周一开 PR 之后
+    - cron: '30 2 * * *'
+  workflow_dispatch:
 
 permissions:
-  pull-requests: write
   contents: read
 
 jobs:
   enable-auto-merge:
-    # 双重闸门：只处理 dependabot 本人开的、且分支名符合 dependabot 规范的 PR
-    if: >-
-      github.actor == 'dependabot[bot]' &&
-      startsWith(github.head_ref, 'dependabot/')
     runs-on: ubuntu-latest
     steps:
       - name: 启用 squash 自动合并
         env:
           GH_TOKEN: ${{ secrets.PR_PAT }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
 
-          # 已合并 / 已关闭 / 已开过自动合并的，直接跳过（synchronize 会重复触发）
-          state=$(gh pr view "$PR_URL" --json state,autoMergeRequest \
-            --jq '[.state, (.autoMergeRequest != null)] | @tsv')
-          read -r pr_state already <<<"$state"
-          if [ "$pr_state" != "OPEN" ] || [ "$already" = "true" ]; then
-            echo "跳过：state=$pr_state autoMergeRequest=$already"
+          # 只处理 dependabot 本人开的、本仓 dependabot/ 分支上、还没开自动合并的 PR
+          prs=$(gh pr list --state open --base main --author app/dependabot --limit 50 \
+            --json number,headRefName,isCrossRepository,isDraft,autoMergeRequest \
+            --jq '.[] | select((.headRefName | startswith("dependabot/")) and (.isCrossRepository | not) and (.isDraft | not) and .autoMergeRequest == null) | .number')
+          if [ -z "$prs" ]; then
+            echo "没有待处理的 dependabot PR"
             exit 0
           fi
 
-          # --auto：等必需检查全绿后由 GitHub 自动合并，不绿就一直挂着
-          gh pr merge "$PR_URL" --auto --squash
+          # --auto：等必需检查全绿后由 GitHub 自动合并，不绿就一直挂着。
+          # 已经全绿的 PR 不能再开 --auto，这时直接合并（必需检查仍由分支保护把关）。
+          failed=0
+          for pr in $prs; do
+            echo "处理 #$pr"
+            gh pr merge "$pr" --auto --squash || gh pr merge "$pr" --squash || failed=1
+          done
+          exit "$failed"

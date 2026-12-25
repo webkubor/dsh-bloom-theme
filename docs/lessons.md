@@ -318,6 +318,7 @@
   1. CHANGELOG 小节标题改成中文后，打包脚本只认英文 `feature` / `fix`，两边没有共用同一份配置，也没有测试。
   2. preflight 用当前版本号当标签去取提交，候选版的标签还没打，拿到空值就崩溃，后面的检查一项没跑；`gh` 查询失败又被当成“没有”。
   3. 选择器漂移检查的兜底宿主版本比最低支持版本还旧，下载出错也被当成“没有这个包”。
+  4. dependabot 自动合并用了 `pull_request_target`，GitHub 默认禁止公开仓库使用，每个 PR 都启动失败却没人处理。已改为定时巡检。
 - **规范**：
   1. 已发现的问题全部修完才能发版，规则与放行口径写在 CONTRIBUTING「发布流程」，由 `scripts/preflight.mjs` 第 8 组检查。
   2. 更新说明统一走 `scripts/changelog-lib.mjs`，类型直接读 `release-please-config.json`；测试要求当前版本的条目已经打进产物。

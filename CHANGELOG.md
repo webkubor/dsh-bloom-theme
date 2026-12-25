@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.35.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.1...v0.35.2) (2026-12-25)
+
+
+### 🐛 缺陷修复
+
+* **surfaces:** 修复浮动玻璃顶栏被聊天区盖住、按钮点不到 ([#193](https://github.com/webkubor/dsh-bloom-theme/issues/193)) ([6ae8f5c](https://github.com/webkubor/dsh-bloom-theme/commit/6ae8f5c6a47a3031bb6a8a5d5cd5ba1588ed108e))
+
 ## [0.35.1](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.0...v0.35.1) (2026-12-24)
 
 

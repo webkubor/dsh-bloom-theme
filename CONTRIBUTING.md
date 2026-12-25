@@ -51,10 +51,11 @@ npm run build
 npm run check
 npm run test:browser
 npm pack --dry-run
-npm run preflight    # 发布候选完成后联网核对远端真源
+npm run preflight    # 修复合入后在 main 上跑，必须全绿
+npm run preflight -- --candidate    # 检出 Release PR 最新提交后跑，必须全绿
 ```
 
-`check` 覆盖打包契约、版本真源、选择器与范围边界、脚本测试和配色对比度；不等于运行时验证。`test:browser` 使用临时隔离的浏览器测试夹具验证交互，也不能代替真实宿主安装验收。`preflight` 会联网检查 npm、GitHub、版本、工作树及收录状态；记录失败项的实际原因，不把未提交的开发分支称为已发布。
+`check` 覆盖打包契约、版本真源、选择器与范围边界、脚本测试和配色对比度；不等于运行时验证。`test:browser` 使用临时隔离的浏览器测试夹具验证交互，也不能代替真实宿主安装验收。`preflight` 会联网检查 npm、GitHub、版本、工作树、收录状态、面板更新说明和未修完的 Issue；记录失败项的实际原因，不把未提交的开发分支称为已发布。
 
 CI 在 PR 和 main push 上执行 `npm ci`、现有产物语法检查、check、test:browser 和 dry-run 包内容检查；它不自动构建普通 PR 的产物，因此提交前必须完成 build。提交前确认包含 `lib/index.js`、`lib/client.js`、`cordis.patch.yml`、README 与 LICENSE，且没有无关改动。
 
@@ -81,13 +82,19 @@ README、Release 或公开讨论使用的截图，必须先在当前页面注入
 
 ## 发布流程
 
+**发版前提：已发现的问题全部修完。** 每个新版本都一样，补丁版也不例外；验收、评审或发版过程中新发现的问题，先修完、合入 main、重新生成候选版，再继续发布。不能写进“已知问题”后照发。
+
+- 发现问题就开 Issue 或直接修。`npm run preflight` 会逐条读开放 Issue，有没修完的就不通过；查询失败或离线也算不通过。
+- 只有两类开放 Issue 不拦发版，preflight 会逐条列出：`enhancement` / `question`（新需求和提问），以及 `awaiting-feedback`（修复已经发布，在等提单人复测）。同时带 `bug` 的需求单照样拦。
+- `awaiting-feedback` 只能在修复已发布、并已在单里回复版本号之后加。提单人反馈仍有问题时立刻去掉。别人提的 Issue 由提单人确认后再关闭。
+
 1. 在独立 worktree 完成源码、双语 README 和构建产物，按 [DSH Web 验收](./skills/bloom-web-ui/SKILL.md) 验证打包后的实际运行效果。
 2. 使用 `feat:` / `fix:` / `perf:` / `docs:` / `chore:` 等 Conventional Commits 提交，**所有面向用户的提交标题（`feat` / `fix` / `perf`）及 GitHub Release 说明统一使用中文**，禁止中英混写；通过仓库交付流程合入 main。
 3. Release Please 工作流在 main push、每日定时巡检或手动触发时创建或更新 Release PR；以该 PR 的提议为下一版本真源，不手工 bump 版本或 CHANGELOG。
 4. 发布媒体：`release-media.json` 描述 README 和 Release 使用的展示素材。新的次版本或主版本必须提供**恰好一件**本版素材——展示图或演示视频二选一，有视频就不放图、有图就不放视频；`image*` 与 `video*` 两组字段成对填写恰好一组（成对缺省、只填一半、两组都填都会被门禁拒绝）。补丁版本（如 0.27.1）可沿用同一次版本已发布的素材，Release 中按素材自身版本标注（如“Bloom 0.27.0 showcase”），不冒充新素材。视频不要求实机录制：围绕本期亮点功能做简短演示（十几秒内），fixture 页面加确定性假数据代码生成即可（参考 `scripts/shot-v033-media.mjs`），画面布局要好看、不得出现真实会话数据。
 5. Release Artifact Rebuild 工作流在 Release PR 上同步版本并重新构建产物；核对完整 diff 和当前 head SHA 的 CI 结果。
 6. main push、每日定时巡检及默认的手动触发只准备 Release PR。`auto_merge_release` 默认 `false`，因此不会自动启用合并。候选版到此仍未正式发布。
-7. 核对 npm `latest`、候选精确版本和 Git 标签。完成真实 DSH Web 安装验收、所发布 head SHA 的 CI 和独立代码评审，逐项处理所有评审发现，再运行 `npm run preflight`。发布负责人确认目标版本与验收证据后，才可在本仓库显式执行：
+7. 核对 npm `latest`、候选精确版本和 Git 标签。完成真实 DSH Web 安装验收、所发布 head SHA 的 CI 和独立代码评审，逐项处理所有评审发现。先在 main 上运行 `npm run preflight`，再检出 Release PR 最新提交运行 `npm run preflight -- --candidate`，两次都全绿才能继续。验收时把界面切到中文，确认设置面板「本版更新」列出了这一版的条目。发布负责人确认目标版本与验收证据后，才可在本仓库显式执行：
 
    ```bash
    gh workflow run release-please.yml -f auto_merge_release=true \

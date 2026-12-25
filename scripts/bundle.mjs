@@ -21,6 +21,7 @@ import { build, context } from 'esbuild'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { extractChangelog, visibleSections } from './changelog-lib.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
@@ -30,22 +31,8 @@ const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
    本地开发时顶部是上一个已发布版本，版本号对不上就只给空列表（面板只显示「完整日志」链接），
    免得把旧版的更新点当成新版展示。 */
 function readChangelog() {
-  let md = ''
-  try { md = readFileSync(resolve(root, 'CHANGELOG.md'), 'utf8') } catch { return { version: pkg.version, items: [] } }
-  const head = md.match(/^## \[?(\d+\.\d+\.\d+)\]?.*$/m)
-  if (!head || head[1] !== pkg.version) return { version: pkg.version, items: [] }
-  const start = head.index + head[0].length
-  const next = md.slice(start).search(/^## /m)
-  const section = next < 0 ? md.slice(start) : md.slice(start, start + next)
-  const items = []
-  let kind = ''
-  for (const line of section.split('\n')) {
-    const h = line.match(/^### (.+)$/)
-    if (h) { kind = /feature/i.test(h[1]) ? 'feat' : /fix/i.test(h[1]) ? 'fix' : /perf|性能/i.test(h[1]) ? 'perf' : ''; continue }
-    const b = line.match(/^\* (?:\*\*[^*]+:\*\* )?(.+?)(?: \(\[[0-9a-f]{7}\]\(.*)?$/)
-    if (b && kind) items.push({ kind, text: b[1].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim() })
-  }
-  return { version: pkg.version, items: items.slice(0, 8) }
+  const config = JSON.parse(readFileSync(resolve(root, 'release-please-config.json'), 'utf8'))
+  return extractChangelog(readFileSync(resolve(root, 'CHANGELOG.md'), 'utf8'), pkg.version, visibleSections(config))
 }
 
 const options = {

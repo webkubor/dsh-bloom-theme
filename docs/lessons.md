@@ -311,3 +311,14 @@
   1. `ci.yml` 补跑 `node scripts/readme-gate.mjs`（与 `prepublishOnly` 同源），修复 `%` 宽度解析误判；`publish.yml` 增加 npm registry 落库与 `dist.integrity` 回读步骤。
   2. `scripts/check.mjs` 新增「回归护栏」：`updateBundle` 3 参校验、6 项用户细粒度退出开关存在性校验、设置选项按钮可见文字校验、客户端禁挂 Home Studio 与私有 `storages/` 读取上限棘轮。
   3. `scripts/preflight.mjs` 统一识别图片/动图/视频 Release 媒体，并新增下版 minor 媒体预检与「已在 main」待关闭 Issue 提醒。
+
+### [LES-43] 0.35.2 带着已知问题发布：先修完再发（2026-12-25）
+- **现象**：0.35.2 发布前已经发现面板「本版更新」是空的、preflight 会中途崩溃，仍然照发，只能再补一版。
+- **根因**：
+  1. CHANGELOG 小节标题改成中文后，打包脚本只认英文 `feature` / `fix`，两边没有共用同一份配置，也没有测试。
+  2. preflight 用当前版本号当标签去取提交，候选版的标签还没打，拿到空值就崩溃，后面的检查一项没跑；`gh` 查询失败又被当成“没有”。
+  3. 选择器漂移检查的兜底宿主版本比最低支持版本还旧，下载出错也被当成“没有这个包”。
+- **规范**：
+  1. 已发现的问题全部修完才能发版，规则与放行口径写在 CONTRIBUTING「发布流程」，由 `scripts/preflight.mjs` 第 8 组检查。
+  2. 更新说明统一走 `scripts/changelog-lib.mjs`，类型直接读 `release-please-config.json`；测试要求当前版本的条目已经打进产物。
+  3. 检查脚本查询失败必须报错，不能当成没有问题。漂移检查的宿主版本写在 `scripts/dsh-drift-baseline.json` 的 `target`，落后于 DSH 正式版时 preflight 不通过。

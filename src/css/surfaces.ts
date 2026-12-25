@@ -118,6 +118,18 @@ ${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"]::before {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* 浮动玻璃顶栏兼容（如 @michengai/dsh-codex-ui 的 [data-dsh-glass-float] 云母浮动模式）：
+   该模式用 margin-top: -95px 让 [data-conversation-scroll] 滚动区穿过悬浮顶栏，
+   并依赖 header 的 z-index: 8 保持顶栏压在滚动区之上。上面 scope() 用更高特异度
+   把 header 的 z-index 压成了 0，叠加 component.ts 给 _scrollBody 加的 position: relative，
+   导致 DOM 靠后的聊天滚动区直接画在顶栏之上，文字盖住顶栏并吞掉全部 hover 与点击
+   （只有挂在 overlayLayer z-index: 80 的 Bloom 切换器能点）。在浮动模式下恢复 z-index: 8，
+   仍低于输入框(9)/拖拽柄(11)/overlay(20)/抽屉(71)/切换器(80)，非浮动模式不受影响。 */
+html[data-dsh-glass-float] body[data-bloom-variant]:is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme])) [data-phase=active] header[class*="_header"],
+${ROOT} [data-dsh-glass-float] [data-phase=active] header[class*="_header"] {
+  z-index: 8;
+}
 @media (prefers-reduced-transparency: reduce) {
   ${ROOT}:not([data-bloom-glass]) {
     --bloom-surface-filter: none;

@@ -57,6 +57,42 @@ test('macOS host sidebar tint does not cover the glass surface', async t => {
   assert.equal(result.image,'none','host fixed blue gradient must not cover theme glass')
 })
 
+test('floating glass header keeps z-index above overlapping scroll body', async t => {
+  const page = await setup(t, true)
+  const result = await page.evaluate(() => {
+    document.documentElement.setAttribute('data-dsh-glass-float', '')
+    const root = document.createElement('div')
+    root.dataset.phase = 'active'
+    const header = document.createElement('header')
+    header.className = 'x_header'
+    header.style.cssText = 'position:relative;height:76px;width:600px;margin:12px auto 0'
+    const btn = document.createElement('button')
+    btn.id = 'float-header-btn'
+    btn.textContent = 'ComfyUI'
+    header.append(btn)
+    const scroll = document.createElement('div')
+    scroll.className = 'x_scrollBody'
+    scroll.setAttribute('data-conversation-scroll', '')
+    scroll.style.cssText = 'margin-top:-95px;padding-top:107px;height:400px;width:600px;margin-left:auto;margin-right:auto'
+    scroll.textContent = 'chat text'
+    root.append(header, scroll)
+    document.body.prepend(root)
+    const codex = document.createElement('style')
+    codex.textContent = '[data-dsh-glass-float] [data-phase=active] header { z-index: 8; position: relative; }'
+    document.head.prepend(codex)
+    const r = btn.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return {
+      zIndex: getComputedStyle(header).zIndex,
+      scrollPos: getComputedStyle(scroll).position,
+      hitId: hit?.id ?? null,
+    }
+  })
+  assert.equal(result.scrollPos, 'relative', '_scrollBody is positioned by component.ts')
+  assert.equal(result.zIndex, '8', 'floating header must keep z-index: 8 above overlapping scroll area')
+  assert.equal(result.hitId, 'float-header-btn', 'clicks on floating header buttons must not be swallowed by scroll body')
+})
+
 for (const dark of [false, true]) {
   test(`${dark ? 'dark' : 'light'} shell uses shared pseudo-element glass in each material`, async t => {
     const page = await setup(t, dark)

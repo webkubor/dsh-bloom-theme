@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { awaitingRelease, classifyIssues, nonChineseUserCommits } from '../scripts/release-rules.mjs'
+import { awaitingRelease, classifyIssues, nonChineseUserCommits } from '../scripts/preflight-rules.mjs'
 
 const issue = (number, labels = [], comments = []) =>
   ({ number, title: `t${number}`, labels: labels.map((name) => ({ name })), comments: comments.map((body) => ({ body })) })

@@ -25,7 +25,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { AWAITING, awaitingRelease, classifyIssues, nonChineseUserCommits } from './release-rules.mjs'
+import { AWAITING, awaitingRelease, classifyIssues, nonChineseUserCommits } from './preflight-rules.mjs'
 import { dirname, resolve } from 'node:path'
 import { bundled, extractChangelog, visibleSections } from './changelog-lib.mjs'
 

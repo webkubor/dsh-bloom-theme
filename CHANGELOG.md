@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.35.3](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.2...v0.35.3) (2026-12-25)
+
+
+### 🐛 缺陷修复
+
+* **switcher:** 设置面板「本版更新」恢复显示更新说明，并修正英文界面漏译与截断 ([#197](https://github.com/webkubor/dsh-bloom-theme/issues/197)) ([62a2a62](https://github.com/webkubor/dsh-bloom-theme/commit/62a2a629beae0cb4fffa4026e818db1360109f3e))
+
 ## [0.35.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.1...v0.35.2) (2026-12-25)
 
 

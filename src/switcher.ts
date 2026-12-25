@@ -33,7 +33,7 @@ function escapeHTML(s: string): string {
 
 /** 「本版更新」：最多 8 条，新功能 / 修复各一个小标签 */
 function changelogHTML(): string {
-  const tag = (k: string) => k === 'feat' ? tr('新') : k === 'fix' ? tr('修') : tr('优')
+  const tag = (k: string) => k === 'feat' ? tr('新') : k === 'fix' ? tr('修') : k === 'revert' ? tr('退') : tr('优')
   // CHANGELOG 只有中文：非中文界面不展示条目，只留「完整日志」链接，免得英文界面冒出一段中文
   const list = CHANGELOG.items.length && getLang() === 'zh'
     ? `<ul class="dsh-bloom-log__list">${CHANGELOG.items.map((it, i) =>
@@ -295,7 +295,6 @@ export function buildSwitcherHTML(currentVariant) {
           <span class="dsh-bloom-dsh-label">DSH</span>
           <span class="dsh-bloom-dsh-ver" data-dsh-current>—</span>
           <span class="dsh-bloom-dsh-platform" data-dsh-platform hidden></span>
-          <span class="dsh-bloom-dsh-state" data-dsh-state></span>
           <span class="dsh-bloom-dsh-spacer"></span>
           <button type="button" class="dsh-bloom-dsh-btn" data-act="refresh" title="${tr('重新检查 DSH 最新版')}">↻</button>
           <button type="button" class="dsh-bloom-dsh-btn dsh-bloom-dsh-btn--primary" data-act="copy" title="${tr('检查到可用版本后，把升级命令直接填进下方输入框')}">${tr('填入')}</button>
@@ -303,6 +302,7 @@ export function buildSwitcherHTML(currentVariant) {
         <div class="dsh-bloom-dsh-row dsh-bloom-dsh-row--latest">
           <span class="dsh-bloom-dsh-label">${tr('最新')}</span>
           <span class="dsh-bloom-dsh-ver" data-dsh-latest>${tr('检查中…')}</span>
+          <span class="dsh-bloom-dsh-state" data-dsh-state></span>
         </div>
         <div class="dsh-bloom-dsh-hint" data-dsh-hint hidden></div>
         <div class="dsh-bloom-dsh-row">

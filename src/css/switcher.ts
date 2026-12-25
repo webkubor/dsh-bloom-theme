@@ -407,6 +407,8 @@ body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-
   text-overflow: ellipsis;
   transition: color var(--bloom-dur-fast, 120ms) var(--bloom-ease-out, cubic-bezier(0.22,1,0.36,1));
 }
+/* 英文名更长（Osmanthus、Silver Rose），缩半号才能在格子里显示完整 */
+.dsh-bloom-menu[lang="en"] .dsh-bloom-option__name { font-size: 10px; letter-spacing: -.02em; }
 .dsh-bloom-option:hover .dsh-bloom-option__name { color: var(--dsw-alias-label-secondary, #777); }
 .dsh-bloom-option[data-active="true"] .dsh-bloom-option__name {
   color: var(--dsw-alias-label-primary, #222);
@@ -1077,7 +1079,8 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
 /* 版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
    原来是三行——版本、最新、两个大按钮各占一行，菜单被撑得很长（owner 反馈"太拥挤"）。 */
 .dsh-bloom-dsh-spacer { flex: 1; }
-.dsh-bloom-dsh-row--latest { opacity: .72; }
+/* 只压淡文字，不压状态 chip，保住它的对比度 */
+.dsh-bloom-dsh-row--latest > :is(.dsh-bloom-dsh-label, .dsh-bloom-dsh-ver) { opacity: .72; }
 .dsh-bloom-dsh-update {
   display: flex;
   flex-direction: column;
@@ -1108,11 +1111,10 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
    「版本未知」变成竖排字。推右交给 .dsh-bloom-dsh-spacer（flex:1），
    不再用 margin-left:auto，两份「吃光自由空间」会互相抵消语义。 */
 .dsh-bloom-dsh-state {
-  /* 原来 flex:none —— 报错原文一长就不肯缩，把同一行的「检查 / 填入」挤出面板
-     （2026-11-04 截图：中文下「填入」被裁掉一半）。改成可缩 + 省略号，全文在 title。 */
+  /* 放在「最新」那一行：和两个按钮同行时只剩一个字宽，「已是最新」读不全。
+     报错原文可能很长，超出整行才省略，全文在 title。 */
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 132px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

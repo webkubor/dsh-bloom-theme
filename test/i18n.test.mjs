@@ -185,6 +185,29 @@ for (const language of ['zh', 'en']) {
     } finally { await context.close() }
   })
 }
+for (const language of ['zh', 'en']) {
+  test(`${language}: palette names and the DSH up-to-date state are not truncated`, async () => {
+    const { page, context } = await setup('en-US', language)
+    try {
+      await click(page, '.dsh-bloom-trigger')
+      await click(page, '.dsh-bloom-more')
+      await page.clock.fastForward(500)
+      const cut = await page.evaluate(text => {
+        // 真实宿主里同行还有平台标签，最容易挤；补成最挤的样子再量
+        const platform = document.querySelector('[data-dsh-platform]')
+        platform.hidden = false; platform.textContent = 'Desktop'
+        document.querySelector('[data-dsh-current]').textContent = '0.30.10-alpha.10'
+        document.querySelector('[data-dsh-latest]').textContent = '0.30.10-alpha.10'
+        document.querySelector('[data-dsh-state]').textContent = text
+        const names = [...document.querySelectorAll('.dsh-bloom-option__name')]
+        for (const n of names) n.style.fontWeight = '600' // 选中态加粗最宽
+        return [...names, document.querySelector('[data-dsh-state]')]
+          .filter(n => !n.clientWidth || n.scrollWidth > n.clientWidth).map(n => `${n.textContent} ${n.scrollWidth}>${n.clientWidth}`)
+      }, language === 'zh' ? '✓ 已是最新' : '✓ up to date')
+      assert.deepEqual(cut, [])
+    } finally { await context.close() }
+  })
+}
 // 对齐不等于看得见：量纸面像素尺寸、格内完整不裁切、印章占比与居中、
 // 印 / 印文 / 选中环合成后的对比度。
 // 页面 <html lang> 故意和 DSH 语言相反 —— 色块与语言无关，但文案（aria-label）必须跟 DSH 语言走。

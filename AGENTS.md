@@ -33,6 +33,7 @@ npm run test:browser     # 隔离夹具的浏览器回归
 - **DSH Web 优先**：开发验收和正式发布在真实 DSH Web 中进行，使用独立测试 profile。桌面端仅在明确要求复现桌面问题时启动。
 - **配色改动必过对比度护栏**：调任何颜色后跑 ui-craft，不达标不许合入 —— 这是本项目的核心卖点，破了就是砸招牌。
 - **零运行时依赖**是承诺，新增 dependency 前先想清楚。
+- **先修完再发版（owner 2026-12-25）**：每个新版本都必须先把已发现的问题全部修完才能发布，发版过程中新发现的也一样，不得带着已知问题发出去再补。`npm run preflight` 会检查开放 Issue，不是全绿不放行；放行口径见 CONTRIBUTING「发布流程」。
 - 版本与 CHANGELOG 由 release-please 的 Release PR 决定，Publish 工作流负责 npm 发布；不要手工 bump 版本或改历史 CHANGELOG。release-sync 只检查已登记的当前版本副本。
 - 安装、升级和恢复正式版使用宿主插件管理界面或官方 `plugin_manager`；先列已有 bundle，再安装本仓绝对路径或精确发布版本。禁止复制或改写 profile 的 `node_modules` / 依赖清单。
 - 按安装结果的 `application` / `nextStep` 完成重启并核对实际加载版本；本地 build、刷新页面或相同 Slot ID 都不能证明更新已应用。

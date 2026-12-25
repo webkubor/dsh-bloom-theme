@@ -8,7 +8,8 @@
  *   · 2026-10-02 `_tableScroll`/`_sessionRow`/`_groupSection` 等消失
  * 现有 check.mjs 只查「没硬编码 hash」，查不出「语义名已经不存在」。
  *
- * 做法：把目标 DSH 版本的 client 包从 npm 下到本地缓存，逐个语义名做**子串**匹配
+ * 做法：把目标 DSH 版本的 client-ui 包从 npm 并行下到用户级缓存（多个 worktree 共用），
+ * 在 client.js 与 lib 内的 *.module.css 里逐个语义名做**子串**匹配
  * （必须用子串：DSH 用的是 class*=，`_composer` 命中 `_composerSeat` 才算对）。
  *
  * 退出码：出现**不在基线里**的缺失 → 1（挡住新漂移）；只有基线内的 → 0 并打印清单。
@@ -16,58 +17,30 @@
  * 每一条都要写清为什么还没改。
  *
  * 用法：
- *   node scripts/dsh-drift.mjs                # 自动探测 DSH 版本
- *   node scripts/dsh-drift.mjs --dsh 0.2.1-rc.5
+ *   node scripts/dsh-drift.mjs                # 基线文件里 target 写的 DSH 版本
+ *   node scripts/dsh-drift.mjs --dsh 0.3.0-rc.4
  *   node scripts/dsh-drift.mjs --offline      # 只用缓存（CI 无网/快速本地循环）
  *   node scripts/dsh-drift.mjs --update-baseline   # 把当前缺失写进基线（谨慎）
  */
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { defaultCacheRoot, definesClass, ensureSources, readSources } from './dsh-sources.mjs'
 
 const repoDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const cacheRoot = resolve(repoDir, 'node_modules/.cache/dsh-drift')
 const baselinePath = resolve(repoDir, 'scripts/dsh-drift-baseline.json')
 const args = process.argv.slice(2)
 const offline = args.includes('--offline')
 const updateBaseline = args.includes('--update-baseline')
+const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
 
-/** 目标 DSH 版本：--dsh > 环境变量 > 本机桌面应用 > profile 声明 > 兜底。 */
+/** 目标 DSH 版本：--dsh > 环境变量 > 基线里的 target。
+ *  不再探测本机安装：那样每台机器查的版本不同，CI 兜底值还一度比最低支持版本更旧。
+ *  target 是否跟上 npm latest 由 preflight 核对。 */
 function targetVersion () {
   const i = args.indexOf('--dsh')
   if (i !== -1 && args[i + 1]) return args[i + 1]
-  if (process.env.DSH_VERSION) return process.env.DSH_VERSION
-  // 桌面 profile 在新版本里只声明插件，不再带宿主版本；优先读应用自身的清单。
-  // Node 的 fs 不识别 asar 虚拟目录，macOS Info.plist 的版本可直接用 plutil 读取。
-  if (process.platform === 'darwin') {
-    const app = '/Applications/DeepSeek Harness.app/Contents/Info.plist'
-    if (existsSync(app)) {
-      try {
-        const version = execFileSync('/usr/libexec/PlistBuddy',
-          ['-c', 'Print :CFBundleShortVersionString', app], { encoding: 'utf8' }).trim()
-        if (/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) return version
-      } catch { /* 应用清单不可读，试 profile */ }
-    }
-  }
-  // 兼容旧版 profile 的宿主依赖声明。
-  for (const p of ['desktop', 'desktop-local']) {
-    const f = resolve(homedir(), '.dsh/profiles', p, 'package.json')
-    if (!existsSync(f)) continue
-    try {
-      const deps = JSON.parse(readFileSync(f, 'utf8')).dependencies ?? {}
-      for (const [k, v] of Object.entries(deps)) {
-        // ⚠️ 别写 `!k.includes('cli')` —— "client" 里就含 "cli"，那样会把
-        // @deepseek-ai/dsh-client-* 全部排除掉（Cursor reviewer 2026-10-02 指出的）。
-        // 真正要排除的是独立发版的 @deepseek-ai/dsh-cli 本体，所以按全名比。
-        if (!k.startsWith('@deepseek-ai/dsh-')) continue
-        if (k === '@deepseek-ai/dsh-cli') continue
-        return String(v).replace(/^[\^~]/, '')
-      }
-    } catch { /* 读不动就下一个 */ }
-  }
-  return '0.2.1-rc.5'
+  return process.env.DSH_VERSION || baseline.target
 }
 
 /**
@@ -94,75 +67,19 @@ function themeNames () {
   return [...names].sort()
 }
 
-/** DSH 全部 client-ui 包的版本化缓存目录；缺了就下。 */
-async function ensureDshSources (version) {
-  const dir = join(cacheRoot, version)
-  const marker = join(dir, '.done')
-  if (existsSync(marker)) return dir
-  if (offline) {
-    throw new Error(`缓存里没有 DSH ${version}（--offline）。先联网跑一次。`)
-  }
-  rmSync(dir, { recursive: true, force: true })
-  mkdirSync(dir, { recursive: true })
-
-  // 先问 registry 有哪些 client-ui 包，再挑有该版本的那些下。
-  //
-  // ⚠️ 别用 `npm search`：它默认只返回 20 条（--searchlimit 才改），本机实测
-  // 56 个包里只拿到 20 个 → 少下的那 36 个包的语义名全被判成「漂移」，
-  // 一次报出 4 个假阳性。**门禁报假警比没有门禁更坏**，所以这里直接打 registry API
-  // 并显式要 size=250。
-  const res = await fetch('https://registry.npmjs.org/-/v1/search?text=@deepseek-ai/dsh-client-ui&size=250')
-  if (!res.ok) throw new Error(`registry 搜索失败：HTTP ${res.status}`)
-  const names = (await res.json()).objects
-    .map((o) => o.package.name)
-    .filter((n) => n.startsWith('@deepseek-ai/dsh-client-ui'))
-  if (names.length < 30) {
-    // 数量突然塌下来 = 接口变了或被限流。宁可报错也不要拿半个清单去判漂移。
-    throw new Error(`只拿到 ${names.length} 个 client-ui 包，明显偏少（正常 50+）—— 拒绝据此判漂移`)
-  }
-
-  let ok = 0
-  for (const name of names) {
-    try {
-      execFileSync('npm', ['pack', `${name}@${version}`, '--silent'], {
-        cwd: dir, stdio: 'ignore',
-      })
-    } catch { continue } // 该包没有这个版本 —— 正常，跳过
-    ok += 1
-  }
-  if (ok === 0) throw new Error(`一个包都没下到：DSH ${version} 存在吗？`)
-  for (const f of readdirSync(dir)) {
-    if (!f.endsWith('.tgz')) continue
-    const sub = join(dir, f.replace(/^deepseek-ai-/, '').replace(/-[\d.]+-rc\.[\d.]+\.tgz$|-\d+\.\d+\.\d+\.tgz$/, ''))
-    mkdirSync(sub, { recursive: true })
-    try { execFileSync('tar', ['xzf', join(dir, f), '-C', sub], { stdio: 'ignore' }) } catch { /* 坏包跳过 */ }
-  }
-  writeFileSync(marker, `${new Date().toISOString()}\n`)
-  return dir
-}
-
-/** 在缓存目录里做子串匹配（和浏览器里 class*= 的语义一致）。 */
-function exists (dir, name) {
-  try {
-    execFileSync('grep', ['-rql', `_${name}`, '--include=client.js', '.'], { cwd: dir, stdio: 'ignore' })
-    return true
-  } catch { return false }
-}
-
 const version = targetVersion()
 const names = themeNames()
-let dir
+let sources
 try {
-  dir = await ensureDshSources(version)
+  sources = readSources(await ensureSources(version, { root: defaultCacheRoot(), offline }))
 } catch (e) {
   console.error(`⚠️  拿不到 DSH ${version} 的源码：${e.message}`)
-  console.error('    漂移检查跳过（不阻塞）—— 但它没跑就等于没查。')
-  process.exit(0)
+  // 本地离线开发不拦；CI 里没查成就是没过。
+  console.error(process.env.CI ? '    CI 里必须查完，判失败。' : '    漂移检查跳过（不阻塞）—— 但它没跑就等于没查。')
+  process.exit(process.env.CI ? 1 : 0)
 }
 
-const missing = names.filter((n) => !exists(dir, n))
-let baseline = { note: '', names: {} }
-if (existsSync(baselinePath)) baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
+const missing = names.filter((n) => !definesClass(sources, n))
 const known = new Set(Object.keys(baseline.names ?? {}))
 
 if (updateBaseline) {

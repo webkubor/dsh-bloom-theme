@@ -14,12 +14,20 @@
  *     截图一张都没注册，市场详情页只能从 README 瞎抽
  * 这些都得对照**外部真源**（npm registry / git remote / awesome list）才能发现。
  *
- * 用法：npm run preflight        无网络时自动跳过联网项并标注
+ * 用法：
+ *   npm run preflight                   合入修复后在 main 上跑，全绿才能放行 Release PR
+ *   npm run preflight -- --candidate    检出 Release PR 的最新提交后跑：版本还没发、tag 还没打，
+ *                                       分支与本机安装按候选版判断
+ *
+ * 发版规则（owner 2026-12-25）：已发现的问题全部修完才能发布。第 8 组据此检查开放 Issue，
+ * 查不到结果也算没过；离线时只能看静态项，不能当作发版依据。
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { AWAITING, awaitingRelease, classifyIssues, nonChineseUserCommits } from './preflight-rules.mjs'
 import { dirname, resolve } from 'node:path'
+import { bundled, extractChangelog, visibleSections } from './changelog-lib.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (p) => readFileSync(resolve(root, p), 'utf8')
@@ -31,12 +39,19 @@ const sh = (cmd) => {
 let failed = 0, skipped = 0, n = 0
 const G = '\x1b[32m', R = '\x1b[31m', Y = '\x1b[33m', D = '\x1b[2m', X = '\x1b[0m'
 const head = (t) => console.log(`\n${++n}. ${t}`)
+/** gh 的 JSON 输出；失败返回 null，由调用方报错 —— 查询失败不能当成「没有」。 */
+const ghJson = (cmd) => { try { return JSON.parse(sh(cmd)) } catch { return null } }
 const ok = (m) => console.log(`   ${G}✓${X} ${m}`)
 const bad = (m) => { failed++; console.log(`   ${R}✗${X} ${m}`) }
 const skip = (m) => { skipped++; console.log(`   ${Y}—${X} ${D}${m}${X}`) }
 
 const pkg = JSON.parse(read('package.json'))
+const candidate = process.argv.includes('--candidate')
 const online = sh('curl -sf -m 5 -o /dev/null -w "%{http_code}" https://registry.npmjs.org') === '200'
+
+// 标签决定「待发布」区间，先取齐；取不到时下面会按缺标签报错，不会崩
+if (online) sh('git fetch -q --tags origin')
+const npmVersion = online ? sh(`npm view ${pkg.name} version`) : null
 
 // ── 1. 版本真源：本地三处 + npm + git tag 五方一致 ───────────────
 head('版本真源（本地三处 + npm + tag）')
@@ -55,10 +70,11 @@ head('版本真源（本地三处 + npm + tag）')
     : bad(`本地版本不一致：package.json=${pkg.version} manifest=${manifest} PLUGIN_VERSION=${pv.join(',')}`)
 
   if (online) {
-    const npmVer = sh(`npm view ${pkg.name} version 2>/dev/null`)
-    npmVer === pkg.version
-      ? ok(`npm 上是 ${npmVer}，与本地一致`)
-      : console.log(`   ${Y}—${X} ${D}npm 上是 ${npmVer}，本地 ${pkg.version}（未发布的改动，release PR 合并后会对齐）${X}`)
+    if (!npmVersion) bad('查不到 npm 上的版本')
+    else if (npmVersion === pkg.version) {
+      candidate ? bad(`${pkg.version} 已经在 npm 上了，这不是候选版`) : ok(`npm 上是 ${npmVersion}，与本地一致`)
+    } else if (candidate) ok(`npm 上是 ${npmVersion}，候选版 ${pkg.version} 尚未发布`)
+    else bad(`npm 上是 ${npmVersion}，本地是 ${pkg.version} —— 上一版没发成功，或本地落后`)
   } else skip('离线，跳过 npm 版本核对')
 
   // tag 必须指向 package.json 里写着同一版本号的 commit —— v0.6.0 曾指向 0.4.0 的 commit，
@@ -70,23 +86,36 @@ head('版本真源（本地三处 + npm + tag）')
     tv === pkg.version
       ? ok(`tag ${tag} 指向的 commit 里 version 也是 ${tv}`)
       : bad(`tag ${tag} 指向的 commit version 是 ${tv} —— tag 打错了 commit（Publish 会因此失败）`)
-  } else skip(`tag ${tag} 还不存在（release PR 合并后由 release-please 打）`)
+  } else if (candidate) ok(`tag ${tag} 还没打（Release PR 合并后由 release-please 打）`)
+  else bad(`tag ${tag} 不存在 —— 上一版没打标签；如果这是 Release PR 的检出，请加 --candidate`)
 }
 
 // ── 2. git 状态：分支 / 同步 / 僵尸分支 ─────────────────────────
 head('git 状态（分支 / 与远端同步 / 僵尸分支）')
 {
   const branch = sh('git rev-parse --abbrev-ref HEAD')
-  branch === 'main' ? ok('当前在 main') : bad(`当前在 ${branch} —— 本项目发版只从 main 走`)
+  const headSha = sh('git rev-parse HEAD')
+  if (!candidate) {
+    branch === 'main' ? ok('当前在 main') : bad(`当前在 ${branch} —— 本项目发版只从 main 走；检查 Release PR 请加 --candidate`)
+  } else if (online) {
+    const prs = ghJson("gh pr list --state open --base main --limit 50 --json number,title,headRefName,headRefOid")
+    const pr = prs?.find((p) => p.headRefName.startsWith('release-please--') && p.title === `chore(main): release ${pkg.version}`)
+    if (!prs) bad('查不到 Release PR（gh 未登录或请求失败）')
+    else if (!pr) bad(`没有 ${pkg.version} 的 Release PR`)
+    else if (pr.headRefOid !== headSha) bad(`当前提交不是 Release PR #${pr.number} 的最新提交，重新检出再验`)
+    else ok(`当前就是 Release PR #${pr.number} 的最新提交`)
+  } else skip('离线，跳过 Release PR 核对')
 
   const dirty = sh('git status --porcelain')
   dirty ? bad(`工作区有未提交改动（${dirty.split('\n').length} 个文件）`) : ok('工作区干净')
 
   if (online) {
-    sh('git fetch -q origin')
+    if (sh('git fetch -q origin') === null) bad('git fetch 失败，下面的同步结果可能过期')
     const ahead = sh('git rev-list --count origin/main..HEAD')
     const behind = sh('git rev-list --count HEAD..origin/main')
-    ahead === '0' && behind === '0'
+    candidate && behind === '0'
+      ? ok(`已包含 origin/main 全部提交（另有 ${ahead} 个发版提交）`)
+      : ahead === '0' && behind === '0'
       ? ok('与 origin/main 同步')
       : bad(`与 origin/main 不同步：本地领先 ${ahead}、落后 ${behind}`)
   } else skip('离线，跳过远端同步核对')
@@ -94,13 +123,16 @@ head('git 状态（分支 / 与远端同步 / 僵尸分支）')
   // 已并入 main 却还留着的分支 —— 全局规则要求合并后立即删
   const merged = (sh('git branch --merged origin/main') || '')
     .split('\n').map((s) => s.replace(/^[*+]?\s*/, '').trim())
-    .filter((b) => b && b !== 'main')
+    .filter((b) => b && b !== 'main' && b !== branch)
   merged.length === 0
     ? ok('无已合并的僵尸分支')
     : bad(`这些分支已并入 main 但还没删：${merged.join(', ')}`)
 
-  const worktrees = (sh('git worktree list') || '').split('\n').filter((l) => l && !l.includes('[main]'))
-  worktrees.length === 0 ? ok('无残留 worktree') : bad(`残留 worktree：${worktrees.length} 个`)
+  // 主检出永远是第一条；候选版所在的检出是正在用的，不算残留
+  const worktrees = (sh('git worktree list --porcelain') || '').split('\n')
+    .filter((l) => l.startsWith('worktree ')).map((l) => l.slice('worktree '.length)).slice(1)
+    .filter((path) => path !== sh('git rev-parse --show-toplevel'))
+  worktrees.length === 0 ? ok('无残留 worktree') : bad(`残留 worktree：${worktrees.join('、')}`)
 }
 
 // ── 3. 展示资源完整性 ───────────────────────────────────────────
@@ -195,6 +227,8 @@ head('本地 DSH profile 装的版本')
 {
   const home = process.env.HOME
   const profiles = ['web', 'desktop']
+  // 候选版还没发布，本机日常 profile 应当停在已发布的那一版
+  const expected = candidate && npmVersion ? npmVersion : pkg.version
   let any = false
   for (const prof of profiles) {
     const pkgPath = `${home}/.dsh/profiles/${prof}/package.json`
@@ -211,10 +245,10 @@ head('本地 DSH profile 装的版本')
     // 直接覆盖文件、绕过了依赖声明，所以开发时一直「看着是最新的」；直到某次
     // pnpm install 按声明把插件打回 0.3.4（4 变体、无玻璃），才暴露出来。
     const m = /^[\^~]?(\d+)\.(\d+)\./.exec(declared)
-    const cur = /^(\d+)\.(\d+)\./.exec(pkg.version)
+    const cur = /^(\d+)\.(\d+)\./.exec(expected)
     const satisfied = m && cur && declared.startsWith('^') && m[1] === '0'
       ? m[1] === cur[1] && m[2] === cur[2]     // 0.x：caret 锁次版本号
-      : installed === pkg.version               // 其余情况以实装版本为准
+      : installed === expected               // 其余情况以实装版本为准
     // pnpm 11 默认 minimumReleaseAge = 24h（防供应链劫持：不装刚发布的版本）。
     // 本包的作者就是本机用户，风险为零，所以 profile 的 pnpm-workspace.yaml 里
     // 应当豁免它 —— 而且必须写成**不带版本号**的形式。
@@ -236,9 +270,9 @@ head('本地 DSH profile 装的版本')
       }
     }
 
-    if (installed === pkg.version && satisfied) ok(`${prof}: 声明 ${declared}，实装 ${installed}`)
-    else if (installed === pkg.version) bad(`${prof}: 实装 ${installed} 是对的，但声明 ${declared} 不匹配 —— 下次 pnpm install 会把它打回去`)
-    else bad(`${prof}: 声明 ${declared} / 实装 ${installed}，当前版本是 ${pkg.version}`)
+    if (installed === expected && satisfied) ok(`${prof}: 声明 ${declared}，实装 ${installed}`)
+    else if (installed === expected) bad(`${prof}: 实装 ${installed} 是对的，但声明 ${declared} 不匹配 —— 下次 pnpm install 会把它打回去`)
+    else bad(`${prof}: 声明 ${declared} / 实装 ${installed}，应为 ${expected}`)
   }
   if (!any) skip('本机没有 ~/.dsh/profiles，跳过')
 }
@@ -251,7 +285,7 @@ head('上一版 Release 配图')
 if (online) {
   const body = sh('gh release view --json body -q .body 2>/dev/null')
   if (!body) {
-    skip('拿不到 Release 正文（gh 未登录 / 无网 / 还没发过版）')
+    bad('拿不到上一版 Release 正文（gh 未登录或请求失败）')
   } else {
     const hasMedia = /!\[[^\]]*\]\(https?:\/\//.test(body)
       || /<img\s[^>]*src=["']https?:\/\//.test(body)
@@ -265,39 +299,66 @@ if (online) {
   }
 } else skip('离线，跳过')
 
-// ── 7. 下版媒体预检与待收尾 Issue（0.34.0 复盘新增） ──────────────
-head('下版媒体预检与待收尾 Issue')
+// ── 7. 待发布提交与面板更新说明 ─────────────────────────────────
+head('待发布提交与更新说明')
 {
-  const lastTag = `v${pkg.version}`
-  const pendingCommits = sh(`git log ${lastTag}..HEAD --oneline 2>/dev/null`)
-  const hasFeat = /^([0-9a-f]+)\s+feat(\([^)]*\))?:/m.test(pendingCommits)
-  let mediaVer = null
-  try { mediaVer = JSON.parse(read('release-media.json')).version } catch {}
-  if (hasFeat && mediaVer === pkg.version) {
-    skip(`检测到 feat 提交（下版将升 minor），release-media.json 仍在 ${mediaVer} —— 合发版 PR 前记得补新 minor 展示媒体`)
-  } else {
-    ok(`下版媒体状态正常（release-media.json = ${mediaVer ?? '未配置'}）`)
+  // 区间起点取 HEAD 之前最近的版本标签，不拿当前版本号去猜 —— 候选版的标签本来就还没打，
+  // 0.35.2 发版前这里拿到空值直接崩溃，后面的检查一项都没跑。
+  const lastTag = sh("git describe --tags --abbrev=0 --match 'v[0-9]*'")
+  const log = lastTag && sh(`git log ${lastTag}..HEAD --oneline`)
+  if (log === null) bad('找不到上一个版本标签，待发布的提交没法核对（先 git fetch --tags）')
+  else {
+    const hasFeat = /^[0-9a-f]+\s+feat(\([^)]*\))?!?:/m.test(log)
+    let mediaVer = null
+    try { mediaVer = JSON.parse(read('release-media.json')).version } catch {}
+    // 次版本必须有自己的素材；补丁版沿用同一次版本的。Release PR 的 CI 会强制检查，这里提前提醒
+    const minor = (v) => String(v).split('.').slice(0, 2).join('.')
+    hasFeat && !candidate && minor(mediaVer) === minor(pkg.version)
+      ? skip(`${lastTag} 之后有 feat 提交（下版升次版本），release-media.json 还是 ${mediaVer} —— 合 Release PR 前补新版展示媒体`)
+      : ok(`展示媒体配置正常（release-media.json = ${mediaVer ?? '未配置'}）`)
+
+    const english = nonChineseUserCommits(log)
+    english.length === 0
+      ? ok(`${lastTag} 之后的用户可见提交标题均为中文`)
+      : bad(`发现 ${english.length} 条英文用户可见提交（请统一中文，避免 Release 中英混杂）：\n      ` + english.join('\n      '))
   }
 
-  // 语言一致性检查：面向用户的 feat/fix/perf 提交标题须包含中文，避免 CHANGELOG 与 Release 中英混杂
-  const englishUserCommits = pendingCommits
-    .split('\n')
-    .filter((line) => /^[0-9a-f]+\s+(?:feat|fix|perf)(?:\([^)]*\))?:/i.test(line))
-    .filter((line) => !/^[0-9a-f]+\s+(?:feat|fix|perf)\((?:release|ci|docs|test|chore)\):/i.test(line))
-    .filter((line) => !/[\u4e00-\u9fff]/.test(line))
-  englishUserCommits.length === 0
-    ? ok('待发布的用户可见提交标题均已统一使用中文')
-    : bad(`发现 ${englishUserCommits.length} 条英文用户可见提交（请统一中文，避免 Release 中英混杂）：\n      ` + englishUserCommits.join('\n      '))
+  // 面板「本版更新」的内容：CHANGELOG 有这一版，就必须能认出条目，且已经打进产物
+  const { items } = extractChangelog(read('CHANGELOG.md'), pkg.version, visibleSections(JSON.parse(read('release-please-config.json'))))
+  if (items.length === 0) bad(`CHANGELOG 里认不出 ${pkg.version} 的更新条目，面板「本版更新」会是空的`)
+  else if (!bundled(read('lib/client.js'), items)) bad(`lib/client.js 里没有 ${pkg.version} 的更新说明，先 npm run build`)
+  else ok(`面板「本版更新」有 ${items.length} 条，已打进产物`)
+}
 
-  if (online) {
-    const staleFixed = sh(
-      `gh issue list --state open --limit 30 --json number,title,comments `
-      + `--jq '[.[] | select(.comments | any(.body | test("已在 main"))) | "#\\(.number) \\(.title)"] | join(" | ")' 2>/dev/null`,
-    )
-    staleFixed
-      ? skip(`以下开放 Issue 含「已在 main」待发版回复，发版后别忘回复并关闭：${staleFixed}`)
-      : ok('无挂起待发版关闭的「已在 main」Issue')
-  } else skip('离线，跳过开放 Issue 巡检')
+// ── 8. 已发现的问题是否全部修完 ─────────────────────────────────
+head('已发现的问题是否全部修完')
+{
+  if (!online) bad('离线，查不了开放 Issue —— 不能据此发版')
+  else {
+    const issues = ghJson('gh issue list --state open --limit 200 --json number,title,labels,comments')
+    if (!issues) bad('查不到开放 Issue（gh 未登录或请求失败）—— 没查到不等于没有')
+    else {
+      const name = (i) => `#${i.number} ${i.title}`
+      const { blocking, waiting, ideas } = classifyIssues(issues)
+      blocking.length === 0
+        ? ok('没有未修完的问题')
+        : bad(`还有 ${blocking.length} 个问题没修完，修完再发：\n      ` + blocking.map(name).join('\n      '))
+      if (waiting.length) skip(`修复已发布、等提单人复测（${AWAITING}）：${waiting.map(name).join(' | ')}`)
+      if (ideas.length) skip(`需求与提问，不算问题：${ideas.map(name).join(' | ')}`)
+
+      const stale = awaitingRelease(issues)
+      stale.length
+        ? skip(`含「已在 main」回复，发版后记得回复并关闭：${stale.map(name).join(' | ')}`)
+        : ok('没有等发版后关闭的 Issue')
+    }
+
+    // 选择器漂移检查比对的宿主版本要跟上正式版，否则宿主改名了也查不出来
+    const dsh = sh('npm view @deepseek-ai/dsh version')
+    const { target } = JSON.parse(read('scripts/dsh-drift-baseline.json'))
+    !dsh ? bad('查不到 DSH 最新版本')
+      : dsh === target ? ok(`选择器检查比对的是 DSH 最新版 ${dsh}`)
+      : bad(`DSH 最新版是 ${dsh}，选择器检查还在比对 ${target} —— 更新 scripts/dsh-drift-baseline.json 的 target 后重跑 npm run check`)
+  }
 }
 
 // ── 结果 ────────────────────────────────────────────────────────

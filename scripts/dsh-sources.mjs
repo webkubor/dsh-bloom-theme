@@ -29,11 +29,19 @@ async function download (url, fetchImpl) {
   throw new Error(`下载失败 ${url}：${last.message}`)
 }
 
+/** 限并发执行。有一个失败就不再取新任务，并等在途的都收尾再抛错，调用方才能安全清理目录。 */
 async function eachLimited (items, limit, fn) {
   const queue = [...items]
-  await Promise.all(Array.from({ length: limit }, async () => {
-    while (queue.length) await fn(queue.shift())
+  const results = await Promise.allSettled(Array.from({ length: limit }, async () => {
+    try {
+      while (queue.length) await fn(queue.shift())
+    } catch (e) {
+      queue.length = 0
+      throw e
+    }
   }))
+  const failed = results.find((r) => r.status === 'rejected')
+  if (failed) throw failed.reason
 }
 
 /** 返回该版本源码目录；缺了就并行下载，下完整了才改名落位，中断不会留下半份缓存。 */

@@ -63,6 +63,13 @@ If DSH Web is already running, restart it as prompted after installation. Each p
 
 For local development and candidate-package validation, follow [Contributing](CONTRIBUTING.md) and [Bloom Web validation](skills/bloom-web-ui/SKILL.md). Use an isolated test profile to check candidate behaviour.
 
+## More from the author
+
+Bloom stays free. Two other tools by the same author, in case they help:
+
+- [Social Hub](https://social-hub.webkubor.online): manage assets, drafts and schedules for multiple social accounts on your own computer, on macOS and Windows. The basic edition is free; Pro is a one-time US$19 purchase.
+- [SkillHub](https://skillhub.webkubor.online): see which Skills are installed across Claude Code, Codex and other AI assistants, and find name conflicts. The tool is free and open source; an offline inventory report tool (Chinese only) is sold separately for US$15.
+
 Like Bloom? [Leave a ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) so more people find it, and share your palette.
 
 <sub>Demo recorded in a pre-release DSH Web build with a redacted example session; the panel still shows v0.26.0 while the new features are demonstrated. Screenshot and recording depend on host support; if the desktop picker cannot open, use your system capture tools.</sub>

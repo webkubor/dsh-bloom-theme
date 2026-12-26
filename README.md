@@ -63,6 +63,13 @@ dsh --profile web
 
 本地开发与候选包验收见 [贡献指南](CONTRIBUTING.md) 和 [Bloom Web 验收](skills/bloom-web-ui/SKILL.md)；使用独立测试 profile 核对候选行为。
 
+## 作者的其他工具
+
+Bloom 会一直免费。如果你也用得上，可以看看同一作者的两个工具：
+
+- [Social Hub](https://social-hub.webkubor.online)：在本机管理多个社交账号的素材、草稿和排期，支持 macOS 与 Windows。基础版免费，Pro 为 19 美元一次买断。
+- [SkillHub](https://skillhub.webkubor.online)：盘点 Claude Code、Codex 等 AI 助手里装了哪些 Skill，找出同名冲突。本体免费开源，可另购 15 美元的离线盘点报告工具。
+
 喜欢 Bloom？[点一颗 ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) 让更多人看到它，也欢迎分享你的配色。
 
 <sub>演示录自 DSH Web 的发行前功能构建，录制时面板仍显示 v0.26.0；使用脱敏示例会话。截图和录屏功能依宿主支持；当前桌面端若无法打开选择器，请使用系统截图或录屏工具。</sub>

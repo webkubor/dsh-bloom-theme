@@ -28,6 +28,8 @@ function ensureObserver(): void {
       'data-content-phase',
       'hidden',
       'aria-modal',
+      'data-bloom-frost',
+      'data-bloom-season-choice',
       'data-bloom-season-override',
       'data-bloom-daypart-override',
     ],

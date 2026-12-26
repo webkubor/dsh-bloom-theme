@@ -303,6 +303,10 @@ body[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::afte
   animation-play-state: running;
   filter: brightness(1.18) saturate(1.1);
 }
+/* 一段时间没动静就停在原地，弧光仍在（typing.ts 打标，#158）。 */
+body[data-bloom-halo-rest]:not([data-bloom-typing="true"]) div[class*="_composer"] div[class*="_card"]::after {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
   div[class*="_composer"] div[class*="_card"]::after { animation: none; }
 }
@@ -458,9 +462,10 @@ pre code {
 
 /* 上面那条会在层叠里输给 DSH 自己的 .md-table-wide 修饰类（实测 2026-10-24：
    ._tableScroll_哈希.md-table-wide => overflow-x:hidden，权重 (0,2,0) > 单属性选择器
-   的 (0,1,0)，宽表被无声裁掉右半边）。双写属性选择器把权重抬到 (0,2,0) 打平，
-   再靠注入序取胜 —— 插件 <style> 在 DSH <link> 之后注入，平权重时后者赢，
-   这也是本主题其它同权重覆盖能生效的同一前提。hidden 改 auto 对「本就放得下」
+   的 (0,1,0)，宽表被无声裁掉右半边）。双写属性选择器把权重抬到 (0,2,0)。
+   ⚠️ 不能指望平权重时靠注入序取胜：DSH 的 Markdown 样式在第一条回答出现时才加载，
+   排在插件 <style> 之后（#199，DSH 0.3.0-rc.5 实测）。真正兜底的是下面带
+   body[data-bloom-variant] 的规则。hidden 改 auto 对「本就放得下」
    的表格零影响（无溢出就没有滚动条），只在内容实在放不下时把「裁掉」换成「可滚」。 */
 [class*="_tableScroll"][class*="_tableScroll"],
 [class*="_tablePane"][class*="_tablePane"] {
@@ -496,13 +501,31 @@ body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]).md-
 body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]).md-table-wide:is(:hover, :focus-visible) {
   scrollbar-color: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 62%) transparent;
 }
-:is([class*="_tableScroll"], [class*="_tablePane"]) > table {
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table {
   border-collapse: separate;
   border-spacing: 0;
   border: 1px solid var(--bloom-hairline);
   border-radius: 10px;
   background: rgba(var(--bloom-morandi), 0.02);
-  overflow: clip;
+  overflow: visible;
+}
+/* 宿主相邻表格之间没有间距；加了外框后会粘成一张，按段落间距隔开（#199）。 */
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) + :is([class*="_tableScroll"], [class*="_tablePane"]) {
+  margin-top: var(--dsl-markdown-paragraph-gap, 16px);
+}
+/* #199: 不在 <table> 上用 overflow: clip（会裁切贴边的首/末列内容），
+   改为四角单元格自带 9px 内圆角（10px 外框 - 1px 边框），兜住表头/斑马纹/悬停底色。 */
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table > :is(thead, tbody):not(thead + tbody) > tr:first-child > :is(th, td):first-child {
+  border-top-left-radius: 9px;
+}
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table > :is(thead, tbody):not(thead + tbody) > tr:first-child > :is(th, td):last-child {
+  border-top-right-radius: 9px;
+}
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table > :is(thead, tbody, tfoot):last-child > tr:last-child > :is(th, td):first-child {
+  border-bottom-left-radius: 9px;
+}
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table > :is(thead, tbody, tfoot):last-child > tr:last-child > :is(th, td):last-child {
+  border-bottom-right-radius: 9px;
 }
 body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]).md-table-wide > table {
   width: max-content;
@@ -520,12 +543,16 @@ body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) td 
   border-right-style: solid;
   border-bottom-width: 1px;
 }
-:is([class*="_tableScroll"], [class*="_tablePane"]) th:last-child,
-:is([class*="_tableScroll"], [class*="_tablePane"]) td:last-child { border-right: 0; }
-:is([class*="_tableScroll"], [class*="_tablePane"]) tr:last-child th,
-:is([class*="_tableScroll"], [class*="_tablePane"]) tr:last-child td { border-bottom: 0; }
-:is([class*="_tableScroll"], [class*="_tablePane"]) th:first-child,
-:is([class*="_tableScroll"], [class*="_tablePane"]) td:first-child { padding-left: 16px; }
+/* #199: 选择器带上 > table，权重 (0,3,3) 高于宿主晚加载的首末列规则 (0,2,1)，
+   也高于宿主宽表专用的 .md-table-wide > table th:last-child (0,3,2)，
+   确保首/末列始终保留 16px 内边距；外框已由 <table> 绘制，末列右边框、末行底边框清零。 */
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table th:first-child,
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table td:first-child { padding-left: 16px; }
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table th:last-child,
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table td:last-child { border-right: 0; padding-right: 16px; }
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table > :is(thead, tbody, tfoot):last-child > tr:last-child > :is(th, td) {
+  border-bottom: 0;
+}
 :is([class*="_tableScroll"], [class*="_tablePane"]) thead th {
   background: rgba(var(--bloom-morandi), 0.10);
   font-weight: 600;
@@ -533,7 +560,11 @@ body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) td 
   border-bottom-color: var(--bloom-hairline-strong);
   color: var(--dsw-alias-label-secondary, currentColor);
 }
-:is([class*="_tableScroll"], [class*="_tablePane"]) tbody tr:hover { background: rgba(var(--bloom-morandi), 0.06); }
+/* 底色画在单元格而非 <tr> 上，配合 overflow: visible 让末行悬停也能贴合底部 9px 圆角；
+   权重 (0,3,5) 高于 glass.ts 暗色斑马纹 (0,3,4)。 */
+body[data-bloom-variant] :is([class*="_tableScroll"], [class*="_tablePane"]) > table > tbody > tr:hover > :is(td, th) {
+  background: rgba(var(--bloom-morandi), 0.06);
+}
 /* 空 cell 视觉降权：透明度 0.35，省得缺值列（P1 状态空）显得行"断了一截" */
 :is([class*="_tableScroll"], [class*="_tablePane"]) td:empty { opacity: 0.35; }
 

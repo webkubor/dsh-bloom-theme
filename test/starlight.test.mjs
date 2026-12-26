@@ -358,6 +358,55 @@ test('meteors keep the established shape: top-right to bottom-left, 60 streaks, 
   assert.ok(Math.abs(r.originY - r.height / 2) < 0.01, `origin ${r.originY} is not the middle of ${r.height}`)
 })
 
+test('meteors animate only in flight, then wait out the cycle and fly again (#158)', async t => {
+  const page = await setup(t, true)
+  const r = await page.evaluate(async () => {
+    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
+    const seconds = value => parseFloat(value)
+    // The layer handles these events after the listeners below, so read the result a frame later.
+    const frame = () => new Promise(done => requestAnimationFrame(() => done()))
+    const ms = [...document.querySelectorAll('#dsh-bloom-sparkles > b.s-met')].filter(m => getComputedStyle(m).display !== 'none')
+    const flying = () => ms.filter(m => m.getAnimations().some(a => a.effect.getComputedTiming().progress !== null)).length
+    const share = flying() / ms.length
+    const meteor = ms[0], first = getComputedStyle(meteor), before = { name: first.animationName, delay: first.animationDelay, duration: seconds(first.animationDuration), count: first.animationIterationCount }
+    const landed = new Promise(done => meteor.addEventListener('animationend', done, { once: true }))
+    meteor.getAnimations()[0].finish()
+    await landed; await frame()
+    const next = getComputedStyle(meteor)
+    const after = { name: next.animationName, delay: seconds(next.animationDelay), phase: meteor.getAnimations()[0]?.effect.getComputedTiming().progress }
+    // Hiding the sky in flight restores the initial spread.
+    const launched = new Promise(done => meteor.addEventListener('animationstart', done, { once: true }))
+    meteor.getAnimations()[0].currentTime = after.delay * 1000 + 100
+    await launched; await frame()
+    const cancelled = new Promise(done => meteor.addEventListener('animationcancel', done, { once: true }))
+    document.body.setAttribute('data-bloom-ambience-dark', 'corner')
+    await cancelled; await frame()
+    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
+    return { share, before, after, restored: getComputedStyle(meteor).animationDelay }
+  })
+  assert.ok(r.share < .5, `most meteors rest between flights: ${r.share}`)
+  assert.equal(r.before.count, '1')
+  assert.notEqual(r.after.name, r.before.name, 'a new name restarts the flight')
+  assert.equal(r.after.phase, null, 'it waits before flying again')
+  assert.ok(Math.abs(r.after.delay / r.before.duration - .76 / .24) < .05, `cycle length changed: ${JSON.stringify(r)}`)
+  assert.equal(r.restored, r.before.delay)
+})
+
+test('an idle sky wakes the page about 30 times a second, not on every frame (#158)', async t => {
+  const page = await setup(t, true)
+  const frames = await page.evaluate(async () => {
+    const native = window.requestAnimationFrame.bind(window)
+    let count = 0
+    window.requestAnimationFrame = callback => { count++; return native(callback) }
+    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
+    await new Promise(done => setTimeout(done, 300))
+    count = 0
+    await new Promise(done => setTimeout(done, 1000))
+    return count
+  })
+  assert.ok(frames >= 5 && frames <= 40, `frames requested per second: ${frames}`)
+})
+
 test('switching palette re-colours meteors one cycle at a time, not all at once', async t => {
   const page = await setup(t, true)
   await page.evaluate(() => document.body.setAttribute('data-bloom-ambience-dark', 'galaxy'))
@@ -367,8 +416,8 @@ test('switching palette re-colours meteors one cycle at a time, not all at once'
     ms[0].style.setProperty('--meteor-color', '#ff0000')
     document.body.style.setProperty('--bloom-motion-1', '#00ff00')
     const before = ms[0].style.getPropertyValue('--meteor-color')
-    // Fire the animationiteration handler the way the browser does.
-    ms[0].dispatchEvent(new AnimationEvent('animationiteration', { bubbles: true }))
+    // Fire the animationstart handler the way the browser does.
+    ms[0].dispatchEvent(new AnimationEvent('animationstart', { bubbles: true }))
     const after = ms[0].style.getPropertyValue('--meteor-color')
     return { before, after, other: ms[1].style.getPropertyValue('--meteor-color') }
   })

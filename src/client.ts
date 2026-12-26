@@ -66,7 +66,7 @@ import { createBloomComponents, type HostReact } from './ui.js'
 import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
-import { initComposerFrost } from './season.js'
+import { initComposerFrost, initSeasonChoice } from './season.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
@@ -100,6 +100,7 @@ function installSkin(): () => void {
     injectCSS(SWITCHER_CSS, 'switcher.css')
     document.body.dataset.bloomVariant = variant
     applyMotion(readMotion())
+    initSeasonChoice()
     applyFrostEnabled(readFrostEnabled())
     applyEdgeGlowEnabled(readEdgeGlowEnabled())
     applyTextTone(readTextTone())

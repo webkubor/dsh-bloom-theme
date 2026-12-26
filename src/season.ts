@@ -2,16 +2,19 @@
  * 季节与时段感知 —— 让顶栏下拉面板的玻璃边缘随现实季节与昼夜光线变化。
  *
  *   - 冬季（12–2 月）：玻璃四周凝起细密霜花与冷银冰缘（「玻璃边上被冰霜凝住」）
- *   - 春季（3–5 月）：晨露青岚微光边
- *   - 夏季（6–8 月）：晴光棱镜折光边
- *   - 秋季（9–11 月）：琥珀暖金暮光边
+ *   - 春季（3–5 月）：晨露青岚微光边，四角新枝、小花与露珠
+ *   - 夏季（6–8 月）：晴光棱镜折光边，四角日光与虹弧
+ *   - 秋季（9–11 月）：琥珀暖金暮光边，四角枫叶
+ *
+ * 默认跟随当前月份，也可以在快捷面板或设置页固定某一季，或整体关掉。
  *
  * 零常驻计时器，仅在构建或每次打开面板时按当前时间计算一次；
  * 支持通过 body[data-bloom-season-override] / body[data-bloom-daypart-override] 在测试中覆盖。
  */
 import { tr } from './lang.js'
 import { subscribeDomMutations } from './dom-observer.js'
-import { readFrostEnabled } from './dom.js'
+import { applyFrostEnabled, readFrostEnabled } from './dom.js'
+import { STORAGE_SEASON_KEY } from './meta.js'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 export type Daypart = 'dawn' | 'day' | 'dusk' | 'night'
@@ -52,9 +55,64 @@ function isDaypart(value: string | undefined): value is Daypart {
   return value === 'dawn' || value === 'day' || value === 'dusk' || value === 'night'
 }
 
+/** `auto` follows the calendar, a season pins it, `off` hides the edge. */
+export type SeasonChoice = 'auto' | Season | 'off'
+export const SEASON_CHOICES: readonly SeasonChoice[] = ['auto', 'spring', 'summer', 'autumn', 'winter', 'off']
+
+export function readSeasonChoice(): SeasonChoice {
+  if (!readFrostEnabled()) return 'off'
+  // The body attribute is the live choice, so it also works when storage is blocked.
+  const live = document.body?.dataset.bloomSeasonChoice
+  if (isSeason(live)) return live
+  return 'auto'
+}
+
+/** Apply the stored season once at startup. */
+export function initSeasonChoice(): void {
+  let stored: string | undefined
+  try { stored = window.localStorage.getItem(STORAGE_SEASON_KEY) ?? undefined } catch { /* private mode */ }
+  if (isSeason(stored)) document.body.dataset.bloomSeasonChoice = stored
+  else delete document.body.dataset.bloomSeasonChoice
+}
+
+export function applySeasonChoice(choice: SeasonChoice): void {
+  if (choice !== 'off') {
+    if (choice === 'auto') delete document.body.dataset.bloomSeasonChoice
+    else document.body.dataset.bloomSeasonChoice = choice
+    try {
+      if (choice === 'auto') window.localStorage.removeItem(STORAGE_SEASON_KEY)
+      else window.localStorage.setItem(STORAGE_SEASON_KEY, choice)
+    } catch { /* the session choice survives */ }
+  }
+  applyFrostEnabled(choice !== 'off')
+}
+
+const CHOICE_LABEL: Record<SeasonChoice, string> = { auto: '自动', spring: '春', summer: '夏', autumn: '秋', winter: '冬', off: '关' }
+const CHOICE_TITLE: Record<SeasonChoice, string> = { auto: '跟随当前季节', spring: '春露', summer: '夏晴', autumn: '秋珀', winter: '冬凝', off: '停用' }
+
+/** Buttons shared by the quick panel and the settings page. */
+export function seasonChoiceButtons(className: string, labelClass: string): string {
+  const current = readSeasonChoice()
+  return SEASON_CHOICES.map((choice) => {
+    const on = choice === current
+    return `<button type="button" class="${className}" data-frost="${choice}" role="radio" aria-checked="${on}" data-active="${on}" title="${tr(CHOICE_TITLE[choice])}" aria-label="${tr(CHOICE_TITLE[choice])}"><span class="${labelClass}">${tr(CHOICE_LABEL[choice])}</span></button>`
+  }).join('')
+}
+
+export function syncSeasonChoiceButtons(root: ParentNode): void {
+  const current = readSeasonChoice()
+  root.querySelectorAll<HTMLElement>('[data-frost]').forEach((button) => {
+    const on = button.dataset.frost === current
+    button.dataset.active = String(on)
+    button.setAttribute('aria-checked', String(on))
+  })
+}
+
 export function resolveSeason(date: Date = new Date()): Season {
   const override = typeof document !== 'undefined' ? document.body?.dataset.bloomSeasonOverride : undefined
   if (isSeason(override)) return override
+  const chosen = typeof document !== 'undefined' ? document.body?.dataset.bloomSeasonChoice : undefined
+  if (isSeason(chosen)) return chosen
   const month = date.getMonth()
   if (month >= 2 && month <= 4) return 'spring'
   if (month >= 5 && month <= 7) return 'summer'

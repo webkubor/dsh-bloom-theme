@@ -156,6 +156,17 @@ test('light typing halo never starts while idle and stops after input ends', asy
   }
 })
 
+test('a resting halo pauses in place and typing resumes it (#158)', async t => {
+  const page = await setup(t)
+  const state = () => page.evaluate(() => getComputedStyle(document.getElementById('card'), '::after').animationPlayState)
+  await page.evaluate(() => { const card = document.getElementById('card'); card.tabIndex = 0; card.focus() })
+  assert.equal(await state(), 'running')
+  await page.evaluate(() => document.body.setAttribute('data-bloom-halo-rest', ''))
+  assert.equal(await state(), 'paused')
+  await page.evaluate(() => { document.body.dataset.bloomTyping = 'true' })
+  assert.equal(await state(), 'running')
+})
+
 test('dark typing runs the same silk halo', async t => {
   const page = await setup(t, { dark: true })
   await page.evaluate(() => document.body.setAttribute('data-bloom-typing', 'true'))

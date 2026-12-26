@@ -608,6 +608,17 @@ export function renderDshUpdate() {
     hintEl.textContent = ''
   }
 
+  // 已是最新时，结论并进第一行，不再为同一个版本号多占一行；填入按钮只在用得上时出现。
+  const settled = !runtime.updateManagedBy && dshLatestVersion != null && !!runtime.currentVersion
+    && cmpVersion(dshLatestVersion, runtime.currentVersion) <= 0
+  if (btnCopy && !runtime.updateManagedBy) btnCopy.hidden = settled
+  const upToDate = settled && cmpVersion(dshLatestVersion, runtime.currentVersion) === 0
+  if (upToDate) root.querySelector?.('.dsh-bloom-dsh-spacer')?.after(stEl)
+  else root.querySelector?.('.dsh-bloom-dsh-row--latest')?.append(stEl)
+
+  // 结论就在旁边，刷新只留图标；没有结论时才写全「↻ 检查」。
+  if (btnRefresh && upToDate) btnRefresh.textContent = '↻'
+
   if (btnRefresh && !btnRefresh.dataset.bloomBound) {
     btnRefresh.dataset.bloomBound = '1'
     btnRefresh.addEventListener('click', async (ev) => {
@@ -645,6 +656,7 @@ export function renderDshUpdate() {
         })
         btnRefresh.disabled = false
         btnRefresh.textContent = label
+        renderDshUpdate()
       }
     })
   }

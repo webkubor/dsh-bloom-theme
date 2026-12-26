@@ -646,6 +646,7 @@ body[data-ds-dark-theme] .dsh-bloom-option[data-active="true"] .dsh-bloom-option
 .dsh-bloom-hint[hidden] { display: none; }
 .dsh-bloom-appearance__seg {
   display: flex;
+  box-sizing: border-box;      /* 内边距算进宽度，右缘才和色板、字幕对齐 */
   width: 100%;                 /* 撑满面板宽度，里面三个按钮才能真正三等分
                                   （inline-flex 时宽度被内容决定，"跟随系统"四个字
                                   把那格撑到别人的两倍） */
@@ -1035,13 +1036,14 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
    而不是一次全亮。 */
 .dsh-bloom-log {
   /* 和 .dsh-bloom-version / DSH 行同一套 14px 左右内边距，不然贴边 */
-  padding: 6px 14px 8px;
-  border-bottom: 1px solid var(--bloom-hairline, rgba(0,0,0,.08));
-  margin-bottom: 6px;
+  margin: 0 14px;
+  padding: 12px 0;
+  /* 两端渐隐的细线，像一笔收锋，不切断面板 */
+  background: linear-gradient(90deg, transparent, var(--bloom-hairline-strong, rgba(0,0,0,.14)) 18% 82%, transparent) top / 100% 1px no-repeat;
 }
 .dsh-bloom-log__head {
   display: flex; align-items: baseline; justify-content: space-between;
-  gap: 8px; margin-bottom: 6px;
+  gap: 8px; margin-bottom: 8px;
 }
 .dsh-bloom-log__title {
   font-size: 11px; font-weight: 600; letter-spacing: .02em;
@@ -1053,10 +1055,10 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
   transition: color .15s ease;
 }
 .dsh-bloom-log__all:hover { color: var(--bloom-accent, #6b8f71); text-decoration: underline; }
-.dsh-bloom-log__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dsh-bloom-log__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .dsh-bloom-log__item {
-  display: flex; gap: 6px; align-items: flex-start;
-  font-size: 11px; line-height: 1.45;
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 11.5px; line-height: 1.6;
   color: var(--dsw-alias-label-secondary, #777);
   animation: dsh-bloom-log-in .26s var(--bloom-ease, ease) both;
   animation-delay: calc(var(--i, 0) * 18ms);
@@ -1065,26 +1067,26 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
+/* 小印章：新增用实印（朱文反白），修复与优化用空印，一眼分得出轻重。 */
 .dsh-bloom-log__tag {
-  flex: 0 0 auto; margin-top: 1px;
-  font-size: 9.5px; line-height: 1.5; padding: 0 4px; border-radius: 3px;
-  background: color-mix(in oklch, var(--bloom-accent, #6b8f71) 16%, transparent);
-  color: color-mix(in oklch, var(--bloom-accent, #6b8f71) 78%, var(--dsw-alias-label-primary, #222));
+  flex: 0 0 auto; box-sizing: border-box;
+  width: 16px; height: 16px; margin-top: 1px;
+  display: inline-grid; place-items: center;
+  font: 600 10px/1 'Songti SC', STSong, SimSun, serif;
+  border-radius: 3px;
+  border: 1px solid var(--bloom-accent, #6b8f71);
+  color: var(--bloom-accent, #6b8f71);
 }
-.dsh-bloom-log__tag[data-kind="fix"] {
-  background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 9%, transparent);
-  color: var(--dsw-alias-label-secondary, #777);
+.dsh-bloom-log__tag[data-kind="feat"] {
+  background: var(--bloom-accent, #6b8f71);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
 }
 @media (prefers-reduced-motion: reduce) {
   .dsh-bloom-log__item { animation: none; }
 }
 
-/* ── 遥测开关 ──────────────────────────────────────────────── */
-.dsh-bloom-telemetry {
-  display: flex; align-items: center; gap: 6px;
-  margin-top: 8px; cursor: pointer; width: fit-content;
-  font-size: 11px; color: var(--dsw-alias-label-tertiary, #999);
-}
+/* ── 遥测开关（外形见 .dsh-bloom-tool） ─────────────────────── */
+.dsh-bloom-telemetry { position: relative; }
 .dsh-bloom-telemetry__box {
   position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
 }
@@ -1107,7 +1109,6 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
 .dsh-bloom-telemetry__box:focus-visible + .dsh-bloom-telemetry__box-ui {
   outline: 2px solid var(--bloom-accent, #6b8f71); outline-offset: 2px;
 }
-.dsh-bloom-telemetry:hover .dsh-bloom-telemetry__text { color: var(--dsw-alias-label-secondary, #777); }
 
 /* 快捷面板里的季节边框：与设置页是同一个选项。 */
 .dsh-bloom-season-choice__row { padding: 0 14px; }
@@ -1118,7 +1119,9 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
 body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
 
 /* ── DSH 升级检查区块（紧贴 Bloom 版本行下方）── */
-/* 版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
+/* 展开区分三组：本版更新 / DSH 版本 / 工具，组间 12px 留白加一条细线。
+   DSH 已是最新时只有一行；有新版才出现「最新」行和填入按钮。
+   版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
    原来是三行——版本、最新、两个大按钮各占一行，菜单被撑得很长（owner 反馈"太拥挤"）。 */
 .dsh-bloom-dsh-spacer { flex: 1; }
 /* 只压淡文字，不压状态 chip，保住它的对比度 */
@@ -1126,12 +1129,39 @@ body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
 .dsh-bloom-dsh-update {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-  padding: 2px 14px 6px;
+  gap: 8px;
+  margin: 0 14px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 94%);
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary, #999);
 }
+/* 状态并到第一行后，「最新」行没有新信息，收起。 */
+.dsh-bloom-dsh-row--latest:not(:has([data-dsh-state])) { display: none; }
+/* 状态并到第一行时不再套底色，紧挨着刷新，读作一句「✓ 已是最新 ↻」。 */
+.dsh-bloom-dsh-update .dsh-bloom-dsh-spacer + .dsh-bloom-dsh-state[data-state] { padding: 0; background: none; font-size: 11px; }
+/* 三枚等宽小格，和上方分段条、色板同一套圆角与底色。 */
+.dsh-bloom-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 6px 14px 12px;
+}
+.dsh-bloom-tool {
+  box-sizing: border-box; min-width: 0; min-height: 50px; margin: 0; padding: 8px 4px 7px;
+  width: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 7px;
+  appearance: none; border: 0; border-radius: 9px; cursor: pointer;
+  background: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 94%);
+  color: var(--dsw-alias-label-secondary, #777);
+  font: inherit; font-size: 11px; line-height: 1.2; text-align: center; text-decoration: none;
+  transition: background-color .14s ease, color .14s ease;
+}
+.dsh-bloom-tool:hover { background: color-mix(in oklch, var(--bloom-accent, #6b8f71), transparent 87%); color: var(--dsw-alias-label-primary, #222); }
+.dsh-bloom-tool:focus-visible, .dsh-bloom-tool:has(:focus-visible) { outline: 2px solid var(--bloom-accent, #6b8f71); outline-offset: -2px; }
+.dsh-bloom-tool .dsh-bloom-foot__icon { width: 16px; height: 16px; }
+.dsh-bloom-tool .dsh-bloom-telemetry__box-ui { margin: 2px 0; }
 .dsh-bloom-dsh-row {
   display: flex;
   align-items: center;
@@ -1244,6 +1274,9 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-state[data-state="err"] {
   cursor: pointer;
   transition: background .15s var(--bloom-ease), color .15s var(--bloom-ease), border-color .15s var(--bloom-ease);
 }
+/* 重新检查是次要操作，不描边，免得和版本号抢。 */
+.dsh-bloom-dsh-btn[data-act="refresh"] { border-color: transparent; padding-inline: 6px; margin-right: -6px; font-weight: 500; }
+.dsh-bloom-dsh-btn[data-act="refresh"]:has(+ .dsh-bloom-dsh-btn--primary:not([hidden])) { margin-right: 0; }
 .dsh-bloom-dsh-btn:hover {
   background: color-mix(in oklch, var(--bloom-accent, #c47b4a) 14%, transparent);
   border-color: color-mix(in oklch, var(--bloom-accent, #c47b4a) 40%, transparent);
@@ -1447,15 +1480,14 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
 }
 /* 设置入口提示行 —— 细节行迁去设置后，下拉里留一行指路 */
 .dsh-bloom-settings-hint {
-  margin: 8px 12px 4px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 4%, transparent);
-  border: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 6%, transparent);
+  margin: 10px 14px 14px;
   font-size: 11px;
   line-height: 1.45;
   color: var(--dsw-alias-label-secondary, #888);
 }
+
+/* 看版本信息时先收起这句指路，把高度让给正文。 */
+.dsh-bloom-menu:has(.dsh-bloom-more-body[data-open="true"]) > .dsh-bloom-settings-hint { visibility: hidden; height: 0; margin-block: 0 6px; overflow: hidden; }
 
 /* 设置 › Bloom 外观 内容容器 */
 .dsh-bloom-detail {

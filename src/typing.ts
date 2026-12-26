@@ -6,6 +6,8 @@
  *      停手 900ms 或失焦后撤掉。
  *   2. 粒子渲染统一走 #dsh-bloom-typing-sparks 内的单个 <canvas>，零 DOM 节点插删、
  *      零样式重算、零 setTimeout 定时器；有活跃粒子时按单条 rAF 渲染，归零立即停帧。
+ *   3. 输入框光晕靠自定义属性转动，浏览器每帧都要在主线程重算样式；DSH 一打开就聚焦
+ *      输入框，它就永远不停。所以没动静一段时间后打上 data-bloom-halo-rest 让它原地停住。
  */
 
 import { isMotionAllowed, readEdgeGlowEnabled } from './dom.js'
@@ -14,6 +16,9 @@ const TYPING_ATTR = 'data-bloom-typing'
 export const TYPING_SPARKS_ID = 'dsh-bloom-typing-sparks'
 const CANVAS_CLASS = 'dsh-bloom-typing-canvas'
 const IDLE_MS = 900
+const HALO_REST_ATTR = 'data-bloom-halo-rest'
+/** 光晕在聚焦或输入后转两圈，之后停在原地（#158）。 */
+const HALO_ACTIVE_MS = 15000
 const SPARK_THROTTLE_MS = 32
 const MAX_ACTIVE_SPARKS = 96
 
@@ -110,6 +115,7 @@ export function initTypingGlow(): () => void {
   disposeCurrent?.()
 
   let idleTimer: number | undefined
+  let haloTimer: number | undefined
   let emitRafId = 0
   let animRafId = 0
   let lastEmitAt = 0
@@ -344,8 +350,19 @@ export function initTypingGlow(): () => void {
     }
   }
 
+  const wakeHalo = () => {
+    window.clearTimeout(haloTimer)
+    document.body?.removeAttribute(HALO_REST_ATTR)
+    haloTimer = window.setTimeout(() => document.body?.setAttribute(HALO_REST_ATTR, ''), HALO_ACTIVE_MS)
+  }
+
+  const onFocusIn = (e: Event) => {
+    if (isComposerInput(e.target)) wakeHalo()
+  }
+
   const onInput = (e: Event) => {
     if (!isComposerInput(e.target)) return
+    wakeHalo()
     if (!readEdgeGlowEnabled()) return
     setTyping(true)
     clearIdle()
@@ -373,10 +390,15 @@ export function initTypingGlow(): () => void {
 
   document.addEventListener('input', onInput, true)
   document.addEventListener('focusout', onFocusOut, true)
+  document.addEventListener('focusin', onFocusIn, true)
+  wakeHalo()
 
   const dispose = () => {
     document.removeEventListener('input', onInput, true)
     document.removeEventListener('focusout', onFocusOut, true)
+    document.removeEventListener('focusin', onFocusIn, true)
+    window.clearTimeout(haloTimer)
+    document.body?.removeAttribute(HALO_REST_ATTR)
     clearIdle()
     if (emitRafId !== 0) {
       window.cancelAnimationFrame(emitRafId)

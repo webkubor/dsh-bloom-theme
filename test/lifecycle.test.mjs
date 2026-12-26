@@ -674,10 +674,10 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     await menu.locator(`[data-frost="${season}"]`).click()
     const now = await seasonState()
     assert.deepEqual([now.checked, now.season, now.stored, now.off], [season, season, season, null])
-    assert.match(now.art, /data:image\/svg\+xml/, `${season} has corner artwork`)
+    assert.notEqual(now.art, 'none', `${season} changes the glass edge`)
     artwork.add(now.art)
   }
-  assert.equal(artwork.size, 4, 'every season has its own artwork')
+  assert.equal(artwork.size, 4, 'every season has its own edge')
   await menu.locator('[data-frost="off"]').click()
   const offState = await seasonState()
   assert.deepEqual([offState.checked, offState.off, offState.rim], ['off', 'off', 'none'])

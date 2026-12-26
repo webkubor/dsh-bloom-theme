@@ -2,6 +2,8 @@
  * 顶栏主题切换器与外观菜单样式。
  * 路由：conversation.session.header.utilities 提供锚点，shell.overlay 承载控件。
  */
+import { dewLayer, sunLayer } from '../season-art.js'
+
 function frostCornerSvg(stroke: string, glow: string, highlight: string, flipX = false, flipY = false): string {
   const tx = flipX ? 'translate(96 0) scale(-1 1)' : flipY ? 'translate(0 96) scale(1 -1)' : ''
   const xf = flipX && flipY ? 'translate(96 96) scale(-1 -1)' : tx
@@ -37,58 +39,6 @@ function winterFrostLayer(dark: boolean): string {
     frostCornerSvg(stroke, glow, hi, true, true) + ' bottom right / 72px 72px no-repeat',
     'linear-gradient(180deg, ' + topFade + ' 0%, transparent 16%, transparent 86%, ' + botFade + ' 100%)',
   ].join(', ')
-}
-
-/** Corner artwork for the other seasons, drawn from the top-left corner in a 96px box. */
-const leaf = (x: number, y: number, turn: number, len: number): string =>
-  `<path transform="translate(${x} ${y}) rotate(${turn})" d="M0 0C${len * .3} ${-len * .36} ${len * .75} ${-len * .3} ${len} 0C${len * .75} ${len * .3} ${len * .3} ${len * .36} 0 0Z"/>`
-const blossom = (x: number, y: number, r: number): string =>
-  `<g transform="translate(${x} ${y})">` + [0, 72, 144, 216, 288].map((turn) =>
-    `<ellipse transform="rotate(${turn})" cy="${-r * .62}" rx="${r * .4}" ry="${r * .58}" fill="#f29abb" fill-opacity=".62"/>`).join('') +
-  `<circle r="${r * .22}" fill="#f6cf6a"/></g>`
-const dew = (x: number, y: number, r: number): string =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="#bfeee0" fill-opacity=".45" stroke="#6cc4a6" stroke-width=".5" stroke-opacity=".7"/>`
-const maple = (x: number, y: number, turn: number, size: number, fill: string): string =>
-  `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" fill="${fill}" d="M0-10 2.4-5.6 6-7.4 5.2-3 9.6-2.6 6.4.6 7.6 3.2 1 3.4.6 9h-1.2L-1 3.4-7.6 3.2-6.4.6-9.6-2.6-5.2-3-6-7.4-2.4-5.6Z"/>`
-const rays = Array.from({ length: 9 }, (_, i) => {
-  const a = (5 + i * 10) * Math.PI / 180, to = i % 2 ? 31 : 39
-  const at = (r: number) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`
-  return `M${at(22)}L${at(to)}`
-}).join('')
-const arc = (r: number, stroke: string): string => `<path d="M${r} 0A${r} ${r} 0 0 1 0 ${r}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-opacity=".42"/>`
-
-/** [glow, full motif, sparse motif] — full only top right, where neither the composer nor the panel starts its text; sparse elsewhere. */
-const SEASON_ART = {
-  spring: ['#a8e6c6',
-    '<path d="M2 58C5 34 20 14 60 3M9 36C14 34 20 35 24 40M30 15C33 19 38 21 44 20" fill="none" stroke="#5cb188" stroke-width=".9" stroke-opacity=".7" stroke-linecap="round"/><g fill="#62bb8f" fill-opacity=".52">' +
-      leaf(5, 45, -20, 11) + leaf(24, 40, 20, 9) + leaf(12, 30, -115, 9) + leaf(44, 20, 5, 9) + leaf(38, 10, -62, 8) + leaf(58, 4, 24, 10) + '</g>' +
-      blossom(20, 19, 8) + blossom(48, 8, 4.6) + blossom(6, 55, 4.2) + dew(33, 29, 1.9) + dew(28, 7, 1.3) + dew(14, 48, 1.4),
-    '<path d="M2 34C5 20 14 9 34 3" fill="none" stroke="#5cb188" stroke-width=".9" stroke-opacity=".6" stroke-linecap="round"/><g fill="#62bb8f" fill-opacity=".48">' +
-      leaf(5, 25, -18, 9) + leaf(17, 11, 38, 9) + leaf(33, 3, 18, 8) + '</g>' + blossom(10, 13, 4.4) + dew(22, 22, 1.5)],
-  summer: ['#ffe39a',
-    '<path d="M0 0H15A15 15 0 0 1 0 15Z" fill="#ffc94d" fill-opacity=".5"/><path d="' + rays + '" stroke="#f3ae35" stroke-width="1.3" stroke-opacity=".66" stroke-linecap="round"/>' +
-      arc(48, '#f58b6b') + arc(51, '#f7cf57') + arc(54, '#6fd0a4') + arc(57, '#5bb6f2') + arc(60, '#a48bf0') +
-      '<g fill="#fff" fill-opacity=".8" stroke="#6cc3f5" stroke-width=".4"><path d="M44 30l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2Z"/><path d="M23 47l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9Z"/></g>',
-    arc(26, '#f7cf57') + arc(29, '#6fd0a4') + arc(32, '#5bb6f2') +
-      '<g fill="#ffd977" fill-opacity=".75"><circle cx="11" cy="13" r="1.8"/><circle cx="19" cy="7" r="1.1"/><circle cx="6" cy="20" r="1"/></g>'],
-  autumn: ['#ffd9a0',
-    '<path d="M2 54C8 34 22 18 58 4M14 33C19 33 24 36 27 42M34 14C38 18 43 19 49 17" fill="none" stroke="#b5793f" stroke-width=".9" stroke-opacity=".62" stroke-linecap="round"/><g fill-opacity=".66">' +
-      maple(18, 18, -38, .98, '#d9683a') + maple(43, 10, 24, .62, '#e6a03c') + maple(8, 44, -78, .6, '#e0913a') + maple(29, 43, 130, .5, '#c9503a') + maple(60, 9, 70, .42, '#d9683a') + '</g>',
-    '<g fill-opacity=".58">' + maple(13, 14, 155, .7, '#e6a03c') + maple(31, 8, 48, .42, '#d9683a') + maple(8, 32, -30, .4, '#c9503a') + '</g>'],
-} as const
-
-function seasonLayer(season: keyof typeof SEASON_ART): string {
-  const [glow, full, sparse] = SEASON_ART[season]
-  const corner = (body: string, flip: string): string => 'url("data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><defs><radialGradient id="g" cx="0" cy="0" r="72" gradientUnits="userSpaceOnUse">' +
-    `<stop offset="0" stop-color="${glow}" stop-opacity=".34"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs>` +
-    `<g transform="${flip}"><rect width="96" height="96" fill="url(#g)"/>${body}</g></svg>`) + '")'
-  return [
-    corner(sparse, '') + ' top left',
-    corner(full, 'translate(96 0) scale(-1 1)') + ' top right',
-    corner(sparse, 'translate(0 96) scale(1 -1)') + ' bottom left',
-    corner(sparse, 'translate(96 96) scale(-1 -1)') + ' bottom right',
-  ].map((layer) => layer + ' / var(--bloom-season-art, 72px) var(--bloom-season-art, 72px) no-repeat').join(', ')
 }
 
 export const SWITCHER_CSS = `
@@ -1582,36 +1532,38 @@ body[data-ds-dark-theme] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bl
     inset 0 1px 7px rgba(215, 240, 255, 0.26);
 }
 
-/* 春（晨露青岚）/ 夏（晴光棱镜）/ 秋（暖金琥珀）对应季节玻璃边 */
+/* 春：玻璃边凝着露珠，透一点青绿 */
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="spring"]::before {
   opacity: 0.85;
-  background: linear-gradient(var(--bloom-frost-angle), rgba(145, 212, 184, 0.65), rgba(242, 216, 228, 0.35) 50%, rgba(165, 222, 196, 0.6));
+  background: linear-gradient(var(--bloom-frost-angle), rgba(120, 204, 172, 0.7), rgba(214, 244, 232, 0.35) 50%, rgba(136, 212, 182, 0.65));
 }
-:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::before {
-  opacity: 0.85;
-  background: linear-gradient(var(--bloom-frost-angle), rgba(140, 212, 250, 0.7), rgba(255, 244, 198, 0.38) 50%, rgba(130, 206, 246, 0.6));
-}
-:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::before {
-  opacity: 0.85;
-  background: linear-gradient(var(--bloom-frost-angle), rgba(236, 188, 128, 0.7), rgba(214, 148, 108, 0.3) 50%, rgba(242, 204, 148, 0.6));
-}
-
-/* 三季四角纹理：右上角是完整图案，其余三角只点一下，不压住文字和按钮；面板里再小一号，让出关闭按钮。 */
-.dsh-bloom-menu { --bloom-season-art: 54px; }
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="spring"]::after {
-  opacity: .8;
-  background: ${seasonLayer('spring')};
-  box-shadow: inset 0 0 16px rgba(120, 205, 165, 0.16);
+  opacity: .92;
+  background: ${dewLayer()};
+  box-shadow: inset 0 0 14px rgba(110, 204, 168, 0.18);
+}
+/* 夏：阳光从右上穿过玻璃边，折出一小段细彩光 */
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::before {
+  opacity: 0.95;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 150px), rgba(255, 122, 107, .9) calc(100% - 128px), rgba(255, 214, 90, .95) calc(100% - 100px), rgba(111, 220, 156, .9) calc(100% - 76px), rgba(92, 192, 255, .9) calc(100% - 54px), rgba(167, 139, 255, .8) calc(100% - 34px), transparent calc(100% - 14px)) top / 100% 3px no-repeat,
+    linear-gradient(var(--bloom-frost-angle), rgba(255, 220, 130, 0.62), rgba(255, 246, 214, 0.3) 50%, rgba(160, 214, 244, 0.5));
 }
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::after {
   opacity: .8;
-  background: ${seasonLayer('summer')};
-  box-shadow: inset 0 0 16px rgba(255, 205, 100, 0.16);
+  background: ${sunLayer()};
+}
+/* 秋：琥珀边，暖金色的光从右侧渗进来 */
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::before {
+  opacity: 0.95;
+  background: linear-gradient(270deg, rgba(240, 160, 58, 0.95), rgba(226, 150, 74, 0.5) 40%, rgba(214, 160, 104, 0.32));
 }
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::after {
-  opacity: .8;
-  background: ${seasonLayer('autumn')};
-  box-shadow: inset 0 0 16px rgba(232, 160, 80, 0.16);
+  opacity: 1;
+  background:
+    linear-gradient(270deg, rgba(255, 206, 120, .5), transparent 7px),
+    radial-gradient(38% 130% at 100% 45%, rgba(238, 158, 52, .18), rgba(232, 150, 60, .06) 55%, transparent);
+  box-shadow: inset -10px 0 22px -10px rgba(224, 134, 34, 0.34), inset 0 0 12px rgba(232, 164, 84, 0.12);
 }
 
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,

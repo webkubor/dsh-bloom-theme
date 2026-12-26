@@ -253,7 +253,7 @@ export function buildSwitcherHTML(currentVariant) {
         <span class="dsh-bloom-dot" style="${dotStyle(currentVariant)}"></span>
         <span data-head-name>${variantName(currentVariant)}</span>
       </span>
-      <span class="dsh-bloom-season-pill" data-season-pill title="${snap.hint}">${snap.iconSVG}<span>${snap.label}</span></span>
+      <span class="dsh-bloom-season-pill" data-season-pill title="${snap.pillTitle}">${snap.pillHTML}</span>
       <button type="button" class="dsh-bloom-close" aria-label="${tr('关闭')}">✕</button>
     </div>
     <div class="dsh-bloom-section">${tr('主题')}</div>
@@ -411,8 +411,8 @@ function syncSeasonPill(el: HTMLElement) {
   }
   const pill = el.querySelector<HTMLElement>('[data-season-pill]')
   if (pill) {
-    pill.title = snap.hint
-    pill.innerHTML = `${snap.iconSVG}<span>${snap.label}</span>`
+    pill.title = snap.pillTitle
+    pill.innerHTML = snap.pillHTML
   }
   // 同一个选项在设置页也能改，打开面板时重读。
   syncSeasonChoiceButtons(el)

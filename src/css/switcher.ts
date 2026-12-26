@@ -182,16 +182,17 @@ export const SWITCHER_CSS = `
   background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 5%, transparent);
   border: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 8%, transparent);
 }
-.dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
+body:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
   color: #2f6c96;
   background: rgba(190, 228, 255, 0.24);
   border-color: rgba(145, 202, 242, 0.42);
 }
-body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
+body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
   color: #cbe7ff;
   background: rgba(168, 218, 255, 0.12);
   border-color: rgba(205, 236, 255, 0.24);
 }
+.dsh-bloom-season-pill__season { display: inline-flex; align-items: center; gap: 4px; }
 .dsh-bloom-season-pill__icon { flex: none; display: block; opacity: .9; }
 .dsh-bloom-close {
   appearance: none; border: 0; background: transparent; cursor: pointer;
@@ -1570,8 +1571,9 @@ body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
 body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
 body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after,
-body[data-bloom-frost="off"] .dsh-bloom-composer-frost,
-body[data-bloom-frost="off"] .dsh-bloom-season-pill { display: none; }
+body[data-bloom-frost="off"] .dsh-bloom-composer-frost { display: none; }
+/* 关掉季节边框后标签只留时辰。 */
+body[data-bloom-frost="off"] .dsh-bloom-season-pill__season { display: none; }
 @media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }

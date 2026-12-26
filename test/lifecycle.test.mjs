@@ -682,6 +682,8 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   const offState = await seasonState()
   assert.deepEqual([offState.checked, offState.off, offState.rim], ['off', 'off', 'none'])
   assert.equal(await menu.isVisible(), true, 'choosing keeps the panel open')
+  assert.equal(await menu.locator('.dsh-bloom-season-pill__season').isVisible(), false, 'no season name while the edge is off')
+  assert.equal(await menu.locator('[data-shichen]').isVisible(), true, 'the time stays')
   await menu.locator('[data-frost="auto"]').focus(); await page.keyboard.press('Enter')
   assert.deepEqual([(await seasonState()).checked, (await seasonState()).stored], ['auto', null])
   await page.evaluate(() => { document.body.dataset.bloomSeasonChoice = 'autumn' })

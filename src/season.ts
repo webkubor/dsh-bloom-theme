@@ -11,7 +11,7 @@
  * 零常驻计时器，仅在构建或每次打开面板时按当前时间计算一次；
  * 支持通过 body[data-bloom-season-override] / body[data-bloom-daypart-override] 在测试中覆盖。
  */
-import { tr } from './lang.js'
+import { getLang, tr } from './lang.js'
 import { subscribeDomMutations } from './dom-observer.js'
 import { applyFrostEnabled, readFrostEnabled } from './dom.js'
 import { STORAGE_SEASON_KEY } from './meta.js'
@@ -31,6 +31,21 @@ const DAYPART_KEY: Record<Daypart, string> = {
   day: '昼',
   dusk: '暮',
   night: '夜',
+}
+
+/** 十二时辰与古称，子时从 23 点起，每两小时一个。 */
+const SHICHEN: readonly (readonly [string, string])[] = [
+  ['子时', '夜半'], ['丑时', '鸡鸣'], ['寅时', '平旦'], ['卯时', '日出'], ['辰时', '食时'], ['巳时', '隅中'],
+  ['午时', '日中'], ['未时', '日昳'], ['申时', '晡时'], ['酉时', '日入'], ['戌时', '黄昏'], ['亥时', '人定'],
+]
+
+export interface Shichen { name: string; title: string }
+
+export function resolveShichen(date: Date = new Date()): Shichen {
+  const index = Math.floor(((date.getHours() + 1) % 24) / 2)
+  const [name, alias] = SHICHEN[index]
+  const clock = (hour: number): string => `${String((hour + 24) % 24).padStart(2, '0')}:00`
+  return { name: tr(name), title: `${tr(name)} · ${tr(alias)} ${clock(index * 2 - 1)}–${clock(index * 2 + 1)}` }
 }
 
 const SEASON_HINT_KEY: Record<Season, string> = {
@@ -133,18 +148,23 @@ export function resolveDaypart(date: Date = new Date()): Daypart {
 export interface SeasonSnapshot {
   season: Season
   daypart: Daypart
-  label: string
-  hint: string
-  iconSVG: string
+  /** 季节标签的内容：图标、季节名、时辰（英文界面写 Day / Night，时辰放在悬停提示里）。 */
+  pillHTML: string
+  pillTitle: string
 }
 
 export function getSeasonSnapshot(date: Date = new Date()): SeasonSnapshot {
   const season = resolveSeason(date)
   const daypart = resolveDaypart(date)
-  const label = `${tr(SEASON_KEY[season])} · ${tr(DAYPART_KEY[daypart])}`
-  const hint = tr(SEASON_HINT_KEY[season])
+  const shichen = resolveShichen(date)
+  const time = getLang() === 'en' ? tr(DAYPART_KEY[daypart]) : shichen.name
   const iconSVG = `<svg class="dsh-bloom-season-pill__icon" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEASON_ICON_BODY[season]}</svg>`
-  return { season, daypart, label, hint, iconSVG }
+  return {
+    season,
+    daypart,
+    pillHTML: `<span class="dsh-bloom-season-pill__season">${iconSVG}${tr(SEASON_KEY[season])} ·</span><span data-shichen>${time}</span>`,
+    pillTitle: readFrostEnabled() ? `${shichen.title}\n${tr(SEASON_HINT_KEY[season])}` : shichen.title,
+  }
 }
 
 export const COMPOSER_FROST_ID = 'dsh-bloom-composer-frost'

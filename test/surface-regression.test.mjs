@@ -18,6 +18,8 @@ main { width:748px; padding:20px; }
 .fixture_tableScroll table { border-collapse:collapse; width:max-content; max-width:max-content; }
 .fixture_tableFill table { width:100%; max-width:none; }
 .fixture_tableScroll th,.fixture_tableScroll td { padding:10px 16px; min-width:100px; }
+.fixture_tableScroll th:first-child,.fixture_tableScroll td:first-child { padding-left:0; }
+.fixture_tableScroll td:last-child { padding-right:0; }
 .fixture_tableScroll td { white-space:nowrap; }
 .fixture_reasoning[data-expanded] [data-open] [data-disclosure-header] { z-index:1; background:var(--dsw-alias-bg-base); position:sticky; top:0; }
 .fixture_trigger { background:var(--dsw-alias-turn-trigger-bg,var(--dsw-alias-markdown-code-block)); }
@@ -35,6 +37,8 @@ const html = `<main>
 <div id="short" tabindex="0" class="fixture_tableScroll md-table-wide"><table>${row()}</table></div>
 <div id="wide" tabindex="0" class="fixture_tableScroll md-table-wide"><table>${row(true)}</table></div>
 <div id="fill" class="fixture_tableScroll fixture_tableFill"><table><tr><td>A</td><td>B</td></tr></table></div>
+<div class="fixture_body"><div id="wideHeaded" class="fixture_tableScroll md-table-wide"><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div><div id="adjacent" class="fixture_tableScroll fixture_tableFill"><table><tr><td>A</td></tr></table></div></div>
+<div id="headed" class="fixture_tableScroll fixture_tableFill"><table><thead><tr><th><code>col1</code></th><th>col2</th></tr></thead><tbody><tr><td><code>alpha</code></td><td>beta</td></tr><tr><td><code>gamma</code></td><td>delta</td></tr></tbody></table></div>
 <div class="fixture_reasoning" data-variant="think" data-expanded><div data-open><button id="reasoning" data-disclosure-header>Thinking</button><div>Reasoning details</div></div></div>
 <div id="trigger" class="fixture_trigger" data-turn-trigger>Turn trigger</div>
 <div id="preview" class="fixture_card fixture_preview"><pre>File change preview</pre></div>
@@ -108,6 +112,75 @@ const before = await page.evaluate(measure);
   assert.equal(switched.preview, 'rgb(40, 30, 30)', 'hover preview follows dark surface');
   await page.hover('#trigger');
   assert.notEqual((await page.evaluate(measure)).trigger, switched.trigger, 'trigger retains palette hover');
+
+  // #199: late-loaded host Markdown CSS must not restore border-collapse:collapse or zero out
+  // first/last-column padding, and table keeps overflow:visible with 9px corner cells.
+  await page.evaluate(() => {
+    const late = document.createElement('style')
+    late.textContent = '.fixture_tableScroll table{border-collapse:collapse}.fixture_tableScroll th:first-child,.fixture_tableScroll td:first-child{padding-left:0}.fixture_tableScroll td:last-child{padding-right:0}.fixture_body .md-table-wide > table th:last-child{padding-right:0}'
+    document.head.appendChild(late)
+  })
+  const headed = await page.evaluate(() => {
+    const t = document.querySelector('#headed > table')
+    const ts = getComputedStyle(t)
+    const thFirst = t.querySelector('thead tr:first-child th:first-child')
+    const thLast = t.querySelector('thead tr:first-child th:last-child')
+    const tdFirstRow = t.querySelector('tbody tr:first-child td:first-child')
+    const tdLastFirst = t.querySelector('tbody tr:last-child td:first-child')
+    const tdLastLast = t.querySelector('tbody tr:last-child td:last-child')
+    const codeRect = thFirst.querySelector('code').getBoundingClientRect()
+    const tableRect = t.getBoundingClientRect()
+    const fillTdFirst = document.querySelector('#fill td:first-child')
+    const fillTdLast = document.querySelector('#fill td:last-child')
+    return {
+      borderCollapse: ts.borderCollapse,
+      overflowX: ts.overflowX,
+      overflowY: ts.overflowY,
+      tableRadius: ts.borderTopLeftRadius,
+      thFirstPadL: getComputedStyle(thFirst).paddingLeft,
+      thLastPadR: getComputedStyle(thLast).paddingRight,
+      thLastBorderR: getComputedStyle(thLast).borderRightWidth,
+      tdFirstPadL: getComputedStyle(tdFirstRow).paddingLeft,
+      tdLastFirstPadL: getComputedStyle(tdLastFirst).paddingLeft,
+      tdLastFirstBorderB: getComputedStyle(tdLastFirst).borderBottomWidth,
+      tdLastLastPadR: getComputedStyle(tdLastLast).paddingRight,
+      thFirstTL: getComputedStyle(thFirst).borderTopLeftRadius,
+      thLastTR: getComputedStyle(thLast).borderTopRightRadius,
+      tdFirstRowTL: getComputedStyle(tdFirstRow).borderTopLeftRadius,
+      tdLastFirstBL: getComputedStyle(tdLastFirst).borderBottomLeftRadius,
+      tdLastLastBR: getComputedStyle(tdLastLast).borderBottomRightRadius,
+      codeInsetLeft: codeRect.left - tableRect.left,
+      wideLastPadR: getComputedStyle(document.querySelector('#wideHeaded th:last-child')).paddingRight,
+      adjacentGap: document.querySelector('#adjacent').getBoundingClientRect().top - document.querySelector('#wideHeaded').getBoundingClientRect().bottom,
+      fillTL: getComputedStyle(fillTdFirst).borderTopLeftRadius,
+      fillBL: getComputedStyle(fillTdFirst).borderBottomLeftRadius,
+      fillTR: getComputedStyle(fillTdLast).borderTopRightRadius,
+      fillBR: getComputedStyle(fillTdLast).borderBottomRightRadius,
+    }
+  })
+  assert.equal(headed.borderCollapse, 'separate', 'late host CSS cannot force border-collapse:collapse and flatten radius')
+  assert.equal(headed.overflowX, 'visible', 'table does not clip corner content')
+  assert.equal(headed.overflowY, 'visible')
+  assert.equal(headed.tableRadius, '10px')
+  assert.equal(headed.thFirstPadL, '16px', 'first header cell keeps 16px left padding even after late host CSS')
+  assert.equal(headed.thLastPadR, '16px', 'last header cell keeps 16px right padding')
+  assert.equal(headed.thLastBorderR, '0px', 'last column has no duplicate right border against table frame')
+  assert.equal(headed.tdFirstPadL, '16px', 'first body cell keeps 16px left padding')
+  assert.equal(headed.tdLastFirstPadL, '16px')
+  assert.equal(headed.tdLastFirstBorderB, '0px', 'last row has no duplicate bottom border against table frame')
+  assert.equal(headed.tdLastLastPadR, '16px', 'last body cell keeps 16px right padding even after late host CSS')
+  assert.equal(headed.thFirstTL, '9px')
+  assert.equal(headed.thLastTR, '9px')
+  assert.equal(headed.tdFirstRowTL, '0px', 'tbody first row does not get top radius when thead exists')
+  assert.equal(headed.tdLastFirstBL, '9px')
+  assert.equal(headed.tdLastLastBR, '9px')
+  assert.ok(headed.codeInsetLeft >= 15, `first-column code stays clear of rounded border (got ${headed.codeInsetLeft}px)`)
+  assert.equal(headed.wideLastPadR, '16px', 'wide-table header keeps right padding against the host wide-table rule')
+  assert.equal(headed.adjacentGap, 16, 'adjacent framed tables do not touch')
+  assert.equal(headed.fillTL, '9px', 'headless table still rounds all four corners')
+  assert.equal(headed.fillBL, '9px')
+  assert.equal(headed.fillTR, '9px')
+  assert.equal(headed.fillBR, '9px')
   
   } finally { await browser.close() }
 })

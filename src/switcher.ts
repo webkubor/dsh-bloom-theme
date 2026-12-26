@@ -20,7 +20,7 @@ import { copyDiagnostics, formatDiagnosticsMarkdown } from './diagnostics.js'
 import { buildFeedbackUrl } from './feedback.js'
 import { createShareCapture } from './share-capture.js'
 import { track, telemetryEnabled, setTelemetryEnabled, type PanelEvent } from './track.js'
-import { getSeasonSnapshot } from './season.js'
+import { applySeasonChoice, getSeasonSnapshot, seasonChoiceButtons, syncSeasonChoiceButtons, type SeasonChoice } from './season.js'
 
 /* 「本版更新」内容在构建时由 scripts/bundle.mjs 注入（CHANGELOG.md 里当前版本那一节）；
    tsc 单独编译时该常量不存在，走兜底分支。 */
@@ -253,7 +253,7 @@ export function buildSwitcherHTML(currentVariant) {
         <span class="dsh-bloom-dot" style="${dotStyle(currentVariant)}"></span>
         <span data-head-name>${variantName(currentVariant)}</span>
       </span>
-      <span class="dsh-bloom-season-pill" data-season-pill title="${snap.hint}">${snap.iconSVG}<span>${snap.label}</span></span>
+      <span class="dsh-bloom-season-pill" data-season-pill title="${snap.pillTitle}">${snap.pillHTML}</span>
       <button type="button" class="dsh-bloom-close" aria-label="${tr('关闭')}">✕</button>
     </div>
     <div class="dsh-bloom-section">${tr('主题')}</div>
@@ -282,6 +282,10 @@ export function buildSwitcherHTML(currentVariant) {
           </svg>
         </button>
       </div>
+    </div>
+    <div class="dsh-bloom-section dsh-bloom-season-choice">${tr('季节边框')}</div>
+    <div class="dsh-bloom-season-choice dsh-bloom-season-choice__row" role="radiogroup" aria-label="${tr('季节边框')}">
+      <div class="dsh-bloom-appearance__seg">${seasonChoiceButtons('dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div>
     </div>
     <div class="dsh-bloom-settings-hint" role="note">${tr('质感、背景、流星与动效在 设置 › Bloom 外观 中调整')}</div>
     <div class="dsh-bloom-more-body" hidden data-open="false" data-instant="true">
@@ -407,9 +411,11 @@ function syncSeasonPill(el: HTMLElement) {
   }
   const pill = el.querySelector<HTMLElement>('[data-season-pill]')
   if (pill) {
-    pill.title = snap.hint
-    pill.innerHTML = `${snap.iconSVG}<span>${snap.label}</span>`
+    pill.title = snap.pillTitle
+    pill.innerHTML = snap.pillHTML
   }
+  // 同一个选项在设置页也能改，打开面板时重读。
+  syncSeasonChoiceButtons(el)
 }
 
 /**
@@ -821,6 +827,12 @@ export function buildSwitcherEl(initialVariant) {
       const nowOpen = more.getAttribute('aria-expanded') === 'true'
       if (!nowOpen) track('version-open')
       setMoreOpen(el, !nowOpen)
+      return
+    }
+    const seasonBtn = target.closest<HTMLElement>('[data-frost]')
+    if (seasonBtn) {
+      applySeasonChoice(seasonBtn.dataset.frost as SeasonChoice)
+      syncSeasonPill(el)
       return
     }
     const modeBtn = target.closest<HTMLElement>('.dsh-bloom-appearance__btn[data-mode]')

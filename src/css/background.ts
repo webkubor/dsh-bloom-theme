@@ -196,7 +196,9 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
   --c: var(--meteor-color, var(--bloom-motion-1, var(--bloom-accent, #6b8f71)));
   background: linear-gradient(90deg, #fff 0%, color-mix(in oklch, var(--c) 70%, #fff) 6%, color-mix(in oklch, var(--c), transparent 35%) 30%, transparent 100%);
   background-size: 0 0;
-  animation: bloom-meteor linear infinite;
+  /* One flight per run; starlight.ts schedules the next one. An endless animation keeps
+     recalculating style during the 76% of each cycle when the meteor is invisible (#158). */
+  animation: bloom-meteor linear;
   will-change: transform, opacity;
 }
 /* The glow filter sits on a still child, so it is rasterised once into the moving layer.
@@ -214,11 +216,17 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
 .dsh-bloom-sparkles > b.s-met.m3 { --c: var(--meteor-color, var(--bloom-motion-3, var(--bloom-accent, #6b8f71))); }
 
 @keyframes bloom-meteor {
-  0%   { transform: rotate(var(--rot)) translateX(0); opacity: 0; }
-  2%   { opacity: var(--peak); }
-  18%  { opacity: var(--peak); }
-  24%  { transform: rotate(var(--rot)) translateX(calc(var(--travel) * -1)); opacity: 0; }
-  100% { transform: rotate(var(--rot)) translateX(calc(var(--travel) * -1)); opacity: 0; }
+  0%    { transform: rotate(var(--rot)) translateX(0); opacity: 0; }
+  8.33% { opacity: var(--peak); }
+  75%   { opacity: var(--peak); }
+  100%  { transform: rotate(var(--rot)) translateX(calc(var(--travel) * -1)); opacity: 0; }
+}
+/* Same flight under a second name: switching names is what restarts it without a reflow. */
+@keyframes bloom-meteor-again {
+  0%    { transform: rotate(var(--rot)) translateX(0); opacity: 0; }
+  8.33% { opacity: var(--peak); }
+  75%   { opacity: var(--peak); }
+  100%  { transform: rotate(var(--rot)) translateX(calc(var(--travel) * -1)); opacity: 0; }
 }
 
 .dsh-bloom-starfield { position: absolute; inset: 0; width: 100%; height: 100%; }

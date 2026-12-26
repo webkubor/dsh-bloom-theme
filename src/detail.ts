@@ -98,12 +98,12 @@ function groupTitle(label: string, extra = ''): string {
  *     动效开关，全部图标化，文字只留给 tooltip 与 aria-label。
  *   · 组与组之间用留白分组，不再靠「小标题 + 换行」硬隔。
  */
+import { applySeasonChoice, seasonChoiceButtons, syncSeasonChoiceButtons, type SeasonChoice } from './season.js'
 import { readRotationMinutes, setRotationMinutes, ROTATION_MINUTES } from './rotation.js'
 import {
   applyBlurStrength,
   applyEdgeGlowEnabled,
   applyFontScale,
-  applyFrostEnabled,
   applyLineHeight,
   applyMotion,
   applyMotionPower,
@@ -112,7 +112,6 @@ import {
   readBlurStrength,
   readEdgeGlowEnabled,
   readFontScale,
-  readFrostEnabled,
   readLineHeight,
   readMotion,
   readMotionPower,
@@ -199,7 +198,6 @@ export function buildDetailRowsHTML(): string {
   const meteorDensity = readMeteorDensity()
   const meteorSpeed = readMeteorSpeed()
   const motionOn = readMotion()
-  const frostOn = readFrostEnabled()
   const edgeGlowOn = readEdgeGlowEnabled()
   const motionPower = readMotionPower()
   const textTone = readTextTone()
@@ -213,10 +211,7 @@ export function buildDetailRowsHTML(): string {
       ${row('glass', tr('材质'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('质感')}">${glassChoices}</span>`)}
       <p class="dsh-bloom-hint" data-glass-hint hidden></p>
       ${row('glass', tr('模糊强度'), `<span class="dsh-bloom-range-wrap"><input class="dsh-bloom-range" data-blur-range type="range" min="8" max="36" step="1" value="${blurStrength}" aria-label="${tr('模糊强度')}" /><span class="dsh-bloom-range__val" data-blur-val>${blurStrength}px</span></span>`)}
-      ${row('glass', tr('季节霜凝边框'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('季节霜凝边框')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-frost="on" role="radio" aria-checked="${frostOn}" data-active="${frostOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
-        <button type="button" class="dsh-bloom-icon-choice" data-frost="off" role="radio" aria-checked="${!frostOn}" data-active="${!frostOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
-      </span>`)}
+      ${row('glass', tr('季节边框'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('季节边框')}">${seasonChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`)}
       ${row('motion', tr('边缘光晕特效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('边缘光晕特效')}">
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="on" role="radio" aria-checked="${edgeGlowOn}" data-active="${edgeGlowOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="off" role="radio" aria-checked="${!edgeGlowOn}" data-active="${!edgeGlowOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
@@ -413,13 +408,8 @@ export function bindDetailEvents(el: HTMLElement): () => void {
     const frostBtn = target.closest<HTMLButtonElement>('[data-frost]')
     if (frostBtn) {
       e.stopPropagation()
-      const on = frostBtn.dataset.frost === 'on'
-      applyFrostEnabled(on)
-      el.querySelectorAll<HTMLButtonElement>('[data-frost]').forEach(b => {
-        const active = (b.dataset.frost === 'on') === on
-        b.dataset.active = String(active)
-        b.setAttribute('aria-checked', String(active))
-      })
+      applySeasonChoice(frostBtn.dataset.frost as SeasonChoice)
+      syncSeasonChoiceButtons(el)
       return
     }
     const edgeBtn = target.closest<HTMLButtonElement>('[data-edge-glow]')

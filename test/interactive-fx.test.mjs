@@ -10,7 +10,7 @@ const { outputFiles } = await build({
       import { initTypingGlow, TYPING_SPARKS_ID } from './src/typing.ts';
       import { initAmbientRipple, RIPPLES_ID } from './src/ripple.ts';
       import { initHomeStudio, HOME_STUDIO_ID } from './src/home-studio.ts';
-      import { initComposerFrost, COMPOSER_FROST_ID } from './src/season.ts';
+      import { initComposerFrost, resolveShichen, COMPOSER_FROST_ID } from './src/season.ts';
       import { applyMotion, applyFrostEnabled, applyEdgeGlowEnabled, applyTextTone, applyMotionPower, applyUpdateCheckEnabled, readUpdateCheckEnabled } from './src/dom.ts';
       import { buildDetailHTML } from './src/settings.ts';
       import { bindDetailEvents } from './src/detail.ts';
@@ -23,6 +23,7 @@ const { outputFiles } = await build({
         initAmbientRipple,
         initHomeStudio,
         initComposerFrost,
+        resolveShichen,
         applyMotion,
         applyFrostEnabled,
         applyEdgeGlowEnabled,
@@ -350,6 +351,27 @@ test('Home Studio stays below the composer on short screens', async t => {
   const card = await page.locator('.x_card').boundingBox()
   assert.ok(panel.y >= card.y + card.height)
   await page.locator('#send-btn').click({ trial: true, timeout: 2000 })
+})
+
+test('frost turned on after starting off appears on the composer at once', async t => {
+  const page = await setupPage(t)
+  await page.evaluate(() => { window.fx.applyFrostEnabled(false); window.fx.initComposerFrost() })
+  const shown = () => page.evaluate(() => { const el = document.getElementById(window.fx.COMPOSER_FROST_ID); return !!el && getComputedStyle(el).display !== 'none' })
+  await page.waitForTimeout(100)
+  assert.equal(await shown(), false)
+  await page.evaluate(() => window.fx.applyFrostEnabled(true))
+  await page.waitForFunction(() => getComputedStyle(document.getElementById(window.fx.COMPOSER_FROST_ID)).display !== 'none', null, { timeout: 2000 })
+  await page.evaluate(() => window.fx.applyFrostEnabled(false))
+  assert.equal(await shown(), false)
+})
+
+test('every clock hour maps to its traditional double-hour', async t => {
+  const page = await setupPage(t)
+  const hours = await page.evaluate(() => Array.from({ length: 24 }, (_, h) => window.fx.resolveShichen(new Date(2026, 11, 26, h, 59))))
+  assert.equal(hours.map(h => h.name.split(' ')[0]).join(' '), 'Zi Chou Chou Yin Yin Mao Mao Chen Chen Si Si Wu Wu Wei Wei Shen Shen You You Xu Xu Hai Hai Zi')
+  assert.equal(hours[22].title, 'Hai hour · people at rest 21:00–23:00')
+  assert.equal(hours[0].title, 'Zi hour · midnight 23:00–01:00')
+  assert.equal(hours[23].title, 'Zi hour · midnight 23:00–01:00')
 })
 
 test('granular switches control frost, edge glow, text tone, power saving, and update check', async t => {

@@ -209,16 +209,37 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
 
   // Per-meteor colour transition: in-flight meteors keep their old colour,
   // newly launched meteors pick up the new palette colour.
-  layer.addEventListener('animationiteration', (event) => {
+  layer.addEventListener('animationstart', (event) => {
     const el = event.target as HTMLElement | null
     if (!el || el.tagName !== 'B') return
     const match = /\bm([123])\b/.exec(el.className)
     const color = sampleMotionColor(doc, match ? Number(match[1]) - 1 : 0)
     if (color) el.style.setProperty('--meteor-color', color)
   })
+  // Landed: wait out the rest of the cycle, then fly again.
+  layer.addEventListener('animationend', (event) => {
+    const el = event.target as HTMLElement
+    const cycle = cycles.get(el)
+    if (!cycle) return
+    el.style.animationDelay = paced(cycle.rest)
+    el.style.animationName = el.style.animationName ? '' : 'bloom-meteor-again'
+  })
+  // Hidden in flight: return to the initial spread, so showing the sky again is not a long empty wait.
+  // Browsers do not always report meteors hidden while waiting; those simply wait out their own rest.
+  layer.addEventListener('animationcancel', (event) => {
+    const el = event.target as HTMLElement
+    const cycle = cycles.get(el)
+    if (cycle) el.style.animationDelay = paced(cycle.first)
+  })
 
   return layer
 }
+
+/** Share of a meteor's cycle spent in flight; it is invisible for the rest. */
+const FLIGHT = .24
+/** Seconds before the first flight (negative: already flying) and between later flights. */
+const cycles = new WeakMap<HTMLElement, { first: number; rest: number }>()
+const paced = (seconds: number): string => `calc(${seconds.toFixed(2)}s * var(--bloom-meteor-pace, 1))`
 
 function makeMeteor(doc: Document, r: () => number, i: number): HTMLElement {
   const meteor = doc.createElement('b')
@@ -238,8 +259,11 @@ function makeMeteor(doc: Document, r: () => number, i: number): HTMLElement {
   st.setProperty('--rot', `${(-28 - r() * 16).toFixed(1)}deg`)
   st.setProperty('--travel', `${(920 + r() * 980).toFixed(0)}px`)
   st.setProperty('--peak', (0.75 + r() * 0.25).toFixed(2))
-  st.animationDuration = `calc(${dur.toFixed(2)}s * var(--bloom-meteor-pace, 1))`
-  st.animationDelay = `calc(${(-r() * dur).toFixed(2)}s * var(--bloom-meteor-pace, 1))`
+  const elapsed = r() * dur
+  const first = elapsed < dur * FLIGHT ? -elapsed : dur - elapsed
+  cycles.set(meteor, { first, rest: dur * (1 - FLIGHT) })
+  st.animationDuration = paced(dur * FLIGHT)
+  st.animationDelay = paced(first)
   const color = sampleMotionColor(doc, i % 3)
   if (color) st.setProperty('--meteor-color', color)
   return meteor

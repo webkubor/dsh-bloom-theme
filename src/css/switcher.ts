@@ -2,6 +2,8 @@
  * 顶栏主题切换器与外观菜单样式。
  * 路由：conversation.session.header.utilities 提供锚点，shell.overlay 承载控件。
  */
+import { dewLayer, sunLayer } from '../season-art.js'
+
 function frostCornerSvg(stroke: string, glow: string, highlight: string, flipX = false, flipY = false): string {
   const tx = flipX ? 'translate(96 0) scale(-1 1)' : flipY ? 'translate(0 96) scale(1 -1)' : ''
   const xf = flipX && flipY ? 'translate(96 96) scale(-1 -1)' : tx
@@ -180,16 +182,48 @@ export const SWITCHER_CSS = `
   background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 5%, transparent);
   border: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 8%, transparent);
 }
-.dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
+body:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
   color: #2f6c96;
   background: rgba(190, 228, 255, 0.24);
   border-color: rgba(145, 202, 242, 0.42);
 }
-body[data-ds-dark-theme] .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
+body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="winter"] .dsh-bloom-season-pill {
   color: #cbe7ff;
   background: rgba(168, 218, 255, 0.12);
   border-color: rgba(205, 236, 255, 0.24);
 }
+/* 标签与输入框、面板边框用同一套季节光：春露青绿、夏日顶边彩光、秋珀从右侧渗入。 */
+body:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="spring"] .dsh-bloom-season-pill {
+  color: #1d6a52;
+  background: rgba(140, 216, 186, .22);
+  border-color: rgba(104, 192, 160, .5);
+}
+body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="spring"] .dsh-bloom-season-pill {
+  color: #c4f0df;
+  background: rgba(120, 204, 172, .14);
+  border-color: rgba(150, 224, 196, .32);
+}
+body:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="summer"] .dsh-bloom-season-pill {
+  color: #735300;
+  background: linear-gradient(90deg, transparent 30%, #ff8f6b 45%, #ffd65a 58%, #6fdc9c 70%, #5cc0ff 82%, transparent 96%) top / 100% 1.5px no-repeat, rgba(255, 220, 124, .24);
+  border-color: rgba(232, 190, 88, .5);
+}
+body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="summer"] .dsh-bloom-season-pill {
+  color: #ffe9b4;
+  background: linear-gradient(90deg, transparent 30%, #ff8f6b 45%, #ffd65a 58%, #6fdc9c 70%, #5cc0ff 82%, transparent 96%) top / 100% 1.5px no-repeat, rgba(255, 220, 124, .12);
+  border-color: rgba(255, 228, 156, .3);
+}
+body:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="autumn"] .dsh-bloom-season-pill {
+  color: #81450a;
+  background: linear-gradient(270deg, rgba(240, 160, 58, .34), rgba(240, 170, 84, .1) 75%);
+  border-color: rgba(228, 152, 66, .55);
+}
+body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloom-season="autumn"] .dsh-bloom-season-pill {
+  color: #ffd9a8;
+  background: linear-gradient(270deg, rgba(240, 160, 58, .3), rgba(240, 170, 84, .07) 75%);
+  border-color: rgba(246, 184, 108, .36);
+}
+.dsh-bloom-season-pill__season { display: inline-flex; align-items: center; gap: 4px; }
 .dsh-bloom-season-pill__icon { flex: none; display: block; opacity: .9; }
 .dsh-bloom-close {
   appearance: none; border: 0; background: transparent; cursor: pointer;
@@ -1075,6 +1109,14 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
 }
 .dsh-bloom-telemetry:hover .dsh-bloom-telemetry__text { color: var(--dsw-alias-label-secondary, #777); }
 
+/* 快捷面板里的季节边框：与设置页是同一个选项。 */
+.dsh-bloom-season-choice__row { padding: 0 14px; }
+.dsh-bloom-season-choice__label { font-size: 11px; line-height: 1; color: var(--dsw-alias-label-secondary, #777); }
+.dsh-bloom-menu[lang="en"] .dsh-bloom-season-choice__label { font-size: 10px; letter-spacing: -.02em; }
+.dsh-bloom-appearance__btn[data-active="true"] .dsh-bloom-season-choice__label { color: var(--bloom-accent, #6b8f71); }
+/* 「关闭玻璃」时没有季节边框，选项也不出现。 */
+body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
+
 /* ── DSH 升级检查区块（紧贴 Bloom 版本行下方）── */
 /* 版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
    原来是三行——版本、最新、两个大按钮各占一行，菜单被撑得很长（owner 反馈"太拥挤"）。 */
@@ -1522,26 +1564,47 @@ body[data-ds-dark-theme] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bl
     inset 0 1px 7px rgba(215, 240, 255, 0.26);
 }
 
-/* 春（晨露青岚）/ 夏（晴光棱镜）/ 秋（暖金琥珀）对应季节玻璃边 */
+/* 春：玻璃边凝着露珠，透一点青绿 */
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="spring"]::before {
   opacity: 0.85;
-  background: linear-gradient(var(--bloom-frost-angle), rgba(145, 212, 184, 0.65), rgba(242, 216, 228, 0.35) 50%, rgba(165, 222, 196, 0.6));
+  background: linear-gradient(var(--bloom-frost-angle), rgba(120, 204, 172, 0.7), rgba(214, 244, 232, 0.35) 50%, rgba(136, 212, 182, 0.65));
 }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="spring"]::after {
+  opacity: .92;
+  background: ${dewLayer()};
+  box-shadow: inset 0 0 14px rgba(110, 204, 168, 0.18);
+}
+/* 夏：阳光从右上穿过玻璃边，折出一小段细彩光 */
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::before {
-  opacity: 0.85;
-  background: linear-gradient(var(--bloom-frost-angle), rgba(140, 212, 250, 0.7), rgba(255, 244, 198, 0.38) 50%, rgba(130, 206, 246, 0.6));
+  opacity: 0.95;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 150px), rgba(255, 122, 107, .9) calc(100% - 128px), rgba(255, 214, 90, .95) calc(100% - 100px), rgba(111, 220, 156, .9) calc(100% - 76px), rgba(92, 192, 255, .9) calc(100% - 54px), rgba(167, 139, 255, .8) calc(100% - 34px), transparent calc(100% - 14px)) top / 100% 3px no-repeat,
+    linear-gradient(var(--bloom-frost-angle), rgba(255, 220, 130, 0.62), rgba(255, 246, 214, 0.3) 50%, rgba(160, 214, 244, 0.5));
 }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::after {
+  opacity: .8;
+  background: ${sunLayer()};
+}
+/* 秋：琥珀边，暖金色的光从右侧渗进来 */
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::before {
-  opacity: 0.85;
-  background: linear-gradient(var(--bloom-frost-angle), rgba(236, 188, 128, 0.7), rgba(214, 148, 108, 0.3) 50%, rgba(242, 204, 148, 0.6));
+  opacity: 0.95;
+  background: linear-gradient(270deg, rgba(240, 160, 58, 0.95), rgba(226, 150, 74, 0.5) 40%, rgba(214, 160, 104, 0.32));
+}
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::after {
+  opacity: 1;
+  background:
+    linear-gradient(270deg, rgba(255, 206, 120, .5), transparent 7px),
+    radial-gradient(38% 130% at 100% 45%, rgba(238, 158, 52, .18), rgba(232, 150, 60, .06) 55%, transparent);
+  box-shadow: inset -10px 0 22px -10px rgba(224, 134, 34, 0.34), inset 0 0 12px rgba(232, 164, 84, 0.12);
 }
 
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
 body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
 body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after,
-body[data-bloom-frost="off"] .dsh-bloom-composer-frost,
-body[data-bloom-frost="off"] .dsh-bloom-season-pill { display: none; }
+body[data-bloom-frost="off"] .dsh-bloom-composer-frost { display: none; }
+/* 关掉季节边框后标签只留时辰。 */
+body[data-bloom-frost="off"] .dsh-bloom-season-pill__season { display: none; }
 @media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }

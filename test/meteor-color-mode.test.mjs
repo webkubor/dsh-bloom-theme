@@ -37,12 +37,14 @@ const setPalette = (page, accent, colors) => page.evaluate(({ accent, colors }) 
 const colors = page => page.evaluate(() => [...document.querySelectorAll('.s-met')].slice(0, 3).map(el => el.style.getPropertyValue('--meteor-color')))
 const meteorDisplay = (page, index) => page.evaluate(index => getComputedStyle([...document.querySelectorAll('.s-met')][index - 1]).display, index)
 
-test('color mode and palette changes take effect only at each meteor iteration', async t => {
+test('color mode and palette changes take effect only when each meteor launches', async t => {
   const page = await setup(t)
   await setPalette(page, 'rgb(1, 2, 3)', ['rgb(10, 20, 30)', 'rgb(40, 50, 60)', 'rgb(70, 80, 90)'])
   await page.evaluate(() => {
     document.body.append(window.starlight.buildSparkles(document))
     document.getAnimations().forEach(animation => animation.pause())
+    // Meteors already in flight report their start on the next frame.
+    return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
   })
   assert.equal(await page.evaluate(() => window.starlight.readMeteorColorMode()), 'colorful')
   const initial = await colors(page)
@@ -50,10 +52,10 @@ test('color mode and palette changes take effect only at each meteor iteration',
   assert.equal(await page.evaluate(() => window.starlight.writeMeteorColorMode('solid')), true)
   await setPalette(page, 'rgb(101, 102, 103)', ['rgb(110, 120, 130)', 'rgb(140, 150, 160)', 'rgb(170, 180, 190)'])
   assert.deepEqual(await colors(page), initial, 'in-flight colors remain frozen')
-  await page.evaluate(() => document.querySelector('.s-met.m2').dispatchEvent(new Event('animationiteration', { bubbles: true })))
+  await page.evaluate(() => document.querySelector('.s-met.m2').dispatchEvent(new Event('animationstart', { bubbles: true })))
   assert.deepEqual(await colors(page), [initial[0], 'rgb(101, 102, 103)', initial[2]])
   await page.evaluate(() => window.starlight.writeMeteorColorMode('colorful'))
-  await page.evaluate(() => document.querySelector('.s-met.m3').dispatchEvent(new Event('animationiteration', { bubbles: true })))
+  await page.evaluate(() => document.querySelector('.s-met.m3').dispatchEvent(new Event('animationstart', { bubbles: true })))
   assert.deepEqual(await colors(page), [initial[0], 'rgb(101, 102, 103)', 'rgb(170, 180, 190)'])
   await page.evaluate(() => { document.getElementById('dsh-bloom-sparkles').remove(); document.body.append(window.starlight.buildSparkles(document)) })
   assert.deepEqual(await colors(page), ['rgb(110, 120, 130)', 'rgb(140, 150, 160)', 'rgb(170, 180, 190)'])

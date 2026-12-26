@@ -56,6 +56,21 @@ test('disposing typing glow removes input listeners and clears its state', async
   assert.equal(await page.locator('body').getAttribute('data-bloom-typing'), null)
 })
 
+test('the composer halo rests after a while and wakes on input or focus (#158)', async t => {
+  const page = await setup(t)
+  await page.evaluate(() => window.disposeGlow())
+  await page.clock.install()
+  await page.evaluate(() => { window.disposeGlow = window.fixture.initTypingGlow() })
+  const rest = () => page.locator('body').getAttribute('data-bloom-halo-rest')
+  assert.equal(await rest(), null)
+  await page.clock.runFor(15100); assert.equal(await rest(), '')
+  await page.locator('#ta').focus(); assert.equal(await rest(), null)
+  await page.clock.runFor(15100); assert.equal(await rest(), '')
+  await page.locator('#ta').fill('hi'); assert.equal(await rest(), null)
+  await page.clock.runFor(15100); assert.equal(await rest(), '')
+  await page.evaluate(() => window.disposeGlow()); assert.equal(await rest(), null)
+})
+
 test('typing outside the composer does not trigger the glow', async t => {
   const page = await setup(t)
   await page.evaluate(() => {

@@ -119,7 +119,7 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
   let atlasKey = ''
   let galaxy = false
   let width = 0, height = 0, dpr = 1
-  let raf = 0, last = 0
+  let raf = 0, timer = 0, last = 0
 
   const buildAtlas = () => {
     const style = view.getComputedStyle(doc.body)
@@ -178,16 +178,26 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
   const tick = (now: number) => {
     // Moving to a display with another pixel ratio does not resize the layer.
     if (pixelRatio() !== dpr) { sync(); return }
-    raf = view.requestAnimationFrame(tick)
     // A small slack keeps 60 Hz displays on every second frame.
-    if (now - last < FRAME_MS - 3) return
+    if (now - last < FRAME_MS - 3) { raf = view.requestAnimationFrame(tick); return }
     last = now
     paint(now / 1000)
+    schedule()
+  }
+
+  // Requesting a frame wakes the whole page even if nothing is painted in it, so sleep
+  // through the frames in between instead of skipping them (#158).
+  const schedule = () => {
+    timer = view.setTimeout(() => { raf = view.requestAnimationFrame(tick) }, FRAME_MS - 12)
+  }
+  const stop = () => {
+    view.clearTimeout(timer)
+    view.cancelAnimationFrame(raf)
+    raf = 0
   }
 
   const sync = () => {
-    view.cancelAnimationFrame(raf)
-    raf = 0
+    stop()
     if (!layer.isConnected) { dispose(); return }
     // A hidden layer has no size: light scheme, other presets and the solid material.
     width = layer.clientWidth
@@ -208,8 +218,7 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
   }
 
   const dispose = () => {
-    view.cancelAnimationFrame(raf)
-    raf = 0
+    stop()
     resize.disconnect()
     attributes.disconnect()
     reduced.removeEventListener('change', sync)

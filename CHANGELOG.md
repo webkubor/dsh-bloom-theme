@@ -13,6 +13,21 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.36.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.3...v0.36.0) (2026-12-26)
+
+
+### ✨ 新增特性
+
+* **season:** 季节标签改用十二时辰 ([4328587](https://github.com/webkubor/dsh-bloom-theme/commit/4328587f8917fa68ea006792aadca8d0ed26638b))
+* **season:** 季节边框补齐春夏秋冬，可在右上角面板切换 ([4328587](https://github.com/webkubor/dsh-bloom-theme/commit/4328587f8917fa68ea006792aadca8d0ed26638b))
+
+
+### 🐛 缺陷修复
+
+* **starfield:** 降低深色星空静止时的占用 ([4328587](https://github.com/webkubor/dsh-bloom-theme/commit/4328587f8917fa68ea006792aadca8d0ed26638b))
+* **switcher:** 右上角面板底部重新排版，更清爽 ([#203](https://github.com/webkubor/dsh-bloom-theme/issues/203)) ([fc0eff7](https://github.com/webkubor/dsh-bloom-theme/commit/fc0eff74ceaa07ef8fa46f936068caa906ad62dc))
+* **table:** 修复聊天表格左侧文字被裁 ([4328587](https://github.com/webkubor/dsh-bloom-theme/commit/4328587f8917fa68ea006792aadca8d0ed26638b))
+
 ## [0.35.3](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.2...v0.35.3) (2026-12-25)
 
 

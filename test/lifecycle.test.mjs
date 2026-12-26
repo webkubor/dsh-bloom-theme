@@ -669,15 +669,17 @@ test('material and per-scheme backgrounds remain independent through UI changes 
     }
   })
   assert.equal((await seasonState()).checked, 'auto')
-  const artwork = new Set()
+  const artwork = new Set(), pills = new Set()
   for (const season of ['spring', 'summer', 'autumn', 'winter']) {
     await menu.locator(`[data-frost="${season}"]`).click()
     const now = await seasonState()
     assert.deepEqual([now.checked, now.season, now.stored, now.off], [season, season, season, null])
     assert.notEqual(now.art, 'none', `${season} changes the glass edge`)
     artwork.add(now.art)
+    pills.add(await menu.locator('[data-season-pill]').evaluate(n => getComputedStyle(n).color))
   }
   assert.equal(artwork.size, 4, 'every season has its own edge')
+  assert.equal(pills.size, 4, 'the season label follows the edge')
   await menu.locator('[data-frost="off"]').click()
   const offState = await seasonState()
   assert.deepEqual([offState.checked, offState.off, offState.rim], ['off', 'off', 'none'])

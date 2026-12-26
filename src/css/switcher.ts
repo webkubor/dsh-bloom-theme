@@ -1035,13 +1035,13 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
    而不是一次全亮。 */
 .dsh-bloom-log {
   /* 和 .dsh-bloom-version / DSH 行同一套 14px 左右内边距，不然贴边 */
-  padding: 6px 14px 8px;
-  border-bottom: 1px solid var(--bloom-hairline, rgba(0,0,0,.08));
-  margin-bottom: 6px;
+  margin: 0 14px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--bloom-hairline, rgba(0,0,0,.08));
 }
 .dsh-bloom-log__head {
   display: flex; align-items: baseline; justify-content: space-between;
-  gap: 8px; margin-bottom: 6px;
+  gap: 8px; margin-bottom: 8px;
 }
 .dsh-bloom-log__title {
   font-size: 11px; font-weight: 600; letter-spacing: .02em;
@@ -1053,10 +1053,10 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
   transition: color .15s ease;
 }
 .dsh-bloom-log__all:hover { color: var(--bloom-accent, #6b8f71); text-decoration: underline; }
-.dsh-bloom-log__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dsh-bloom-log__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dsh-bloom-log__item {
-  display: flex; gap: 6px; align-items: flex-start;
-  font-size: 11px; line-height: 1.45;
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 11.5px; line-height: 1.6;
   color: var(--dsw-alias-label-secondary, #777);
   animation: dsh-bloom-log-in .26s var(--bloom-ease, ease) both;
   animation-delay: calc(var(--i, 0) * 18ms);
@@ -1118,7 +1118,9 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
 body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
 
 /* ── DSH 升级检查区块（紧贴 Bloom 版本行下方）── */
-/* 版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
+/* 展开区分三组：本版更新 / DSH 版本 / 工具，组间 12px 留白加一条细线。
+   DSH 已是最新时只有一行；有新版才出现「最新」行和填入按钮。
+   版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
    原来是三行——版本、最新、两个大按钮各占一行，菜单被撑得很长（owner 反馈"太拥挤"）。 */
 .dsh-bloom-dsh-spacer { flex: 1; }
 /* 只压淡文字，不压状态 chip，保住它的对比度 */
@@ -1126,12 +1128,26 @@ body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
 .dsh-bloom-dsh-update {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-  padding: 2px 14px 6px;
+  gap: 8px;
+  margin: 0 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--bloom-hairline, rgba(0,0,0,.08));
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary, #999);
 }
+/* 状态并到第一行后，「最新」行没有新信息，收起。 */
+.dsh-bloom-dsh-row--latest:not(:has([data-dsh-state])) { display: none; }
+.dsh-bloom-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 14px;
+  padding: 8px 0 14px;
+  border-top: 1px solid var(--bloom-hairline, rgba(0,0,0,.08));
+  font-size: 11px;
+}
+.dsh-bloom-tools__links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.dsh-bloom-tools .dsh-bloom-telemetry { width: auto; margin: 0; justify-content: space-between; }
 .dsh-bloom-dsh-row {
   display: flex;
   align-items: center;
@@ -1244,6 +1260,9 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-state[data-state="err"] {
   cursor: pointer;
   transition: background .15s var(--bloom-ease), color .15s var(--bloom-ease), border-color .15s var(--bloom-ease);
 }
+/* 重新检查是次要操作，不描边，免得和版本号抢。 */
+.dsh-bloom-dsh-btn[data-act="refresh"] { border-color: transparent; padding-inline: 6px; margin-right: -6px; font-weight: 500; }
+.dsh-bloom-dsh-btn[data-act="refresh"]:has(+ .dsh-bloom-dsh-btn--primary:not([hidden])) { margin-right: 0; }
 .dsh-bloom-dsh-btn:hover {
   background: color-mix(in oklch, var(--bloom-accent, #c47b4a) 14%, transparent);
   border-color: color-mix(in oklch, var(--bloom-accent, #c47b4a) 40%, transparent);
@@ -1447,11 +1466,7 @@ body[data-ds-dark-theme] .dsh-bloom-share-action__hint { color: var(--dsw-alias-
 }
 /* 设置入口提示行 —— 细节行迁去设置后，下拉里留一行指路 */
 .dsh-bloom-settings-hint {
-  margin: 8px 12px 4px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 4%, transparent);
-  border: 1px solid color-mix(in oklch, var(--dsw-alias-label-primary, #222) 6%, transparent);
+  margin: 10px 14px 12px;
   font-size: 11px;
   line-height: 1.45;
   color: var(--dsw-alias-label-secondary, #888);

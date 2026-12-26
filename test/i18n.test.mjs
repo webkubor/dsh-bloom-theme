@@ -491,6 +491,30 @@ test('desktop update bridge stays functional across language changes', async () 
   } finally { await context.close() }
 })
 
+test('the DSH version takes one row when current, and offers the upgrade only when there is one', async () => {
+  const {page, context} = await setup('zh-CN', 'zh')
+  try {
+    await click(page, '.dsh-bloom-trigger')
+    await click(page, '.dsh-bloom-more')
+    // The fixture runs DSH 0.2.0-rc.2; every npm tag the check may read reports the same version.
+    const state = async (latest) => {
+      await page.evaluate(async (v) => {
+        window.fetch = async () => ({ ok: true, json: async () => ({ version: v, 'dist-tags': { latest: v, next: v, rc: v, beta: v } }) })
+        await window.bloomTest.version.checkDshLatest(true)
+        window.bloomTest.version.renderDshUpdate()
+      }, latest)
+      return page.evaluate(() => ({
+        latestRow: getComputedStyle(document.querySelector('.dsh-bloom-dsh-row--latest')).display !== 'none',
+        fill: !document.querySelector('.dsh-bloom-dsh-update [data-act="copy"]').hidden,
+        state: document.querySelector('[data-dsh-state]').dataset.state,
+      }))
+    }
+    assert.deepEqual(await state('0.2.0-rc.2'), { latestRow: false, fill: false, state: 'latest' })
+    assert.deepEqual(await state('0.2.0-rc.3'), { latestRow: true, fill: true, state: 'update' })
+    assert.deepEqual(await state('0.2.0-rc.2'), { latestRow: false, fill: false, state: 'latest' })
+  } finally { await context.close() }
+})
+
 test('an update check completing after a language switch uses the new language', async () => {
   const {page, context} = await setup('en-US', 'en')
   try {

@@ -608,6 +608,14 @@ export function renderDshUpdate() {
     hintEl.textContent = ''
   }
 
+  // 已是最新时，结论并进第一行，不再为同一个版本号多占一行；填入按钮只在用得上时出现。
+  const settled = !runtime.updateManagedBy && dshLatestVersion != null && !!runtime.currentVersion
+    && cmpVersion(dshLatestVersion, runtime.currentVersion) <= 0
+  if (btnCopy && !runtime.updateManagedBy) btnCopy.hidden = settled
+  const upToDate = settled && cmpVersion(dshLatestVersion, runtime.currentVersion) === 0
+  if (upToDate) root.querySelector?.('.dsh-bloom-dsh-spacer')?.before(stEl)
+  else root.querySelector?.('.dsh-bloom-dsh-row--latest')?.append(stEl)
+
   if (btnRefresh && !btnRefresh.dataset.bloomBound) {
     btnRefresh.dataset.bloomBound = '1'
     btnRefresh.addEventListener('click', async (ev) => {

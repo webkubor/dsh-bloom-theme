@@ -37,7 +37,7 @@ function changelogHTML(): string {
   // CHANGELOG 只有中文：非中文界面不展示条目，只留「完整日志」链接，免得英文界面冒出一段中文
   const list = CHANGELOG.items.length && getLang() === 'zh'
     ? `<ul class="dsh-bloom-log__list">${CHANGELOG.items.map((it, i) =>
-        `<li class="dsh-bloom-log__item" style="--i:${i}"><span class="dsh-bloom-log__tag" data-kind="${it.kind}">${tag(it.kind)}</span><span>${escapeHTML(it.text)}</span></li>`).join('')}</ul>`
+        `<li class="dsh-bloom-log__item" style="--i:${i}"><span class="dsh-bloom-log__tag" data-kind="${it.kind}">${tag(it.kind)}</span><span>${escapeHTML(it.text.replace(/\s*\(#\d+\)$/, ''))}</span></li>`).join('')}</ul>`
     : ''
   return `<div class="dsh-bloom-log">
         <div class="dsh-bloom-log__head">
@@ -162,6 +162,7 @@ const icon = (body: string) =>
 const ICON_STAR = icon('<path d="m7 1.3 1.7 3.5 3.8.6-2.8 2.7.7 3.9L7 10.2l-3.4 1.8.7-3.9L1.5 5.4l3.8-.6z"/>')
 const ICON_CHAT = icon('<path d="M12.1 8.1a1.8 1.8 0 0 1-1.8 1.8H5.6L2.9 12.1V3.7a1.8 1.8 0 0 1 1.8-1.8h5.6a1.8 1.8 0 0 1 1.8 1.8z"/>')
 const ICON_DIAGNOSE = icon('<rect x="2.8" y="2.5" width="8.4" height="9.5" rx="1.6"/><path d="M5 2.5V1.5a.8.8 0 0 1 .8-.8h1.6a.8.8 0 0 1 .8.8v1M5 6h4M5 8.5h2.5"/>')
+const ICON_VOTE = icon('<path d="M7 1.6a5.4 5.4 0 1 0 0 10.8c1 0 1.3-.7 1-1.4-.4-1 .2-1.8 1.2-1.8h1.4c1 0 1.8-.8 1.8-1.9C12.4 4 10 1.6 7 1.6Z"/><path d="M4.3 6.6h.01M6 4.3h.01M8.7 4.4h.01"/>')
 const ICON_SHARE = icon('<circle cx="10.5" cy="3.3" r="1.6"/><circle cx="3.5" cy="7" r="1.6"/><circle cx="10.5" cy="10.7" r="1.6"/><path d="M4.9 6.2l4.2-2.2M4.9 7.8l4.2 2.2"/>')
 
 /* [LES-33] */
@@ -309,14 +310,16 @@ export function buildSwitcherHTML(currentVariant) {
           <span class="dsh-bloom-dsh-state" data-dsh-state></span>
         </div>
         <div class="dsh-bloom-dsh-hint" data-dsh-hint hidden></div>
-        <div class="dsh-bloom-dsh-row">
-          <button type="button" class="dsh-bloom-dsh-btn dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
-          <a class="dsh-bloom-foot__link" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${tr('配色投票')}</a>
+      </div>
+      <div class="dsh-bloom-tools">
+        <div class="dsh-bloom-tools__links">
+          <button type="button" class="dsh-bloom-foot__link dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
+          <a class="dsh-bloom-foot__link" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${ICON_VOTE}<span>${tr('配色投票')}</span></a>
         </div>
         <label class="dsh-bloom-telemetry" title="${tr('只上报按钮事件和界面语言，不含对话内容')}">
+          <span class="dsh-bloom-telemetry__text">${tr('发送匿名使用统计')}</span>
           <input type="checkbox" class="dsh-bloom-telemetry__box" data-telemetry${telemetryEnabled() ? ' checked' : ''}>
           <span class="dsh-bloom-telemetry__box-ui" aria-hidden="true"></span>
-          <span class="dsh-bloom-telemetry__text">${tr('发送匿名使用统计')}</span>
         </label>
       </div>
       </div>

@@ -157,10 +157,10 @@ ${solidSurfaces(ROOT_ALL)}
   html body[data-bloom-typing="true"] div[class*="_composer"] div[class*="_card"]::after { display: none !important; }
   .dsh-bloom-option[data-active="true"],
   .dsh-bloom-appearance__btn[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-  :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) { forced-color-adjust: none; background: Canvas; border: 1px solid ButtonText; }
-  :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui)::after { forced-color-adjust: none; background: ButtonText; }
-  :is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):checked + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) { background: Highlight; border-color: Highlight; }
-  :is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):checked + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui)::after { background: HighlightText; }
+  .dsh-bloom-telemetry__box-ui { forced-color-adjust: none; background: Canvas; border: 1px solid ButtonText; }
+  .dsh-bloom-telemetry__box-ui::after { forced-color-adjust: none; background: ButtonText; }
+  .dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui { background: Highlight; border-color: Highlight; }
+  .dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui::after { background: HighlightText; }
   .dsh-bloom-dot { forced-color-adjust: none; }
   html :focus-visible { outline-color: Highlight !important; }
 }

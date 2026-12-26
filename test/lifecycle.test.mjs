@@ -375,7 +375,7 @@ test('switcher waits for the overlay and re-anchors when either Slot remounts', 
 
 const activeInfo = page => page.evaluate(() => {
   const a = document.activeElement
-  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.dataset?.frost ? 'frost:' : a?.dataset?.edgeGlow ? 'edgeGlow:' : a?.dataset?.updateCheck ? 'updateCheck:' : a?.dataset?.fontScale ? 'fontScale:' : a?.dataset?.lineHeight ? 'lineHeight:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
+  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.dataset?.frost ? (a.closest('.dsh-bloom-detail') ? 'frost:' : 'quick-frost:') : a?.dataset?.edgeGlow ? 'edgeGlow:' : a?.dataset?.updateCheck ? 'updateCheck:' : a?.dataset?.fontScale ? 'fontScale:' : a?.dataset?.lineHeight ? 'lineHeight:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
   const label = (a?.getAttribute?.('aria-label') || a?.textContent || '').trim().slice(0, 24)
   return { inMenu: !!a?.closest('.dsh-bloom-menu') || !!a?.closest('.dsh-bloom-detail'), isTrigger: !!a?.closest('.dsh-bloom-trigger'), tag: a?.tagName,
     glass: a?.dataset?.glass ?? null, select: a?.matches?.('.dsh-bloom-rotation__select') ?? false,
@@ -409,7 +409,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   // Count the panel's visible focusable controls while it is open (palette rows use arrow keys, tabindex -1).
   const expectedStops = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-menu button:not([disabled]), .dsh-bloom-menu select, .dsh-bloom-menu a[href], .dsh-bloom-menu [tabindex="0"], .dsh-bloom-detail button:not([disabled]), .dsh-bloom-detail select, .dsh-bloom-detail a[href], .dsh-bloom-detail [tabindex="0"]')]
     .filter(n => n.tabIndex >= 0 && n.getClientRects().length > 0).map(n => {
-      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.dataset?.frost ? 'frost:' : n.dataset?.edgeGlow ? 'edgeGlow:' : n.dataset?.updateCheck ? 'updateCheck:' : n.dataset?.fontScale ? 'fontScale:' : n.dataset?.lineHeight ? 'lineHeight:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
+      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.dataset?.frost ? (n.closest('.dsh-bloom-detail') ? 'frost:' : 'quick-frost:') : n.dataset?.edgeGlow ? 'edgeGlow:' : n.dataset?.updateCheck ? 'updateCheck:' : n.dataset?.fontScale ? 'fontScale:' : n.dataset?.lineHeight ? 'lineHeight:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
       return `${n.tagName}:${scope}${(n.getAttribute('aria-label') || n.textContent || '').trim().slice(0, 24)}|${n.className}|vis=${getComputedStyle(n).visibility}`
     }))
   const expected = expectedStops.length
@@ -657,18 +657,34 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   assert.match(frost.afterImage, /data:image\/svg\+xml/)
   assert.equal(frost.pillFitsHead, true)
 
-  // The quick panel switches the frost edge and shares its choice with the settings page.
-  const frostSwitch = menu.locator('[data-frost-switch]')
-  const frostState = () => page.evaluate(() => ({ off: document.body.getAttribute('data-bloom-frost'), stored: localStorage.getItem('dsh-bloom-frost'), rim: getComputedStyle(document.querySelector('.dsh-bloom-menu'), '::before').display }))
-  assert.equal(await frostSwitch.isChecked(), true)
-  await menu.locator('.dsh-bloom-frost-switch').click()
-  assert.equal(await frostSwitch.isChecked(), false)
-  assert.deepEqual(await frostState(), { off: 'off', stored: 'off', rim: 'none' })
-  assert.equal(await menu.isVisible(), true, 'switching keeps the panel open')
-  await frostSwitch.focus(); await page.keyboard.press('Space')
-  assert.equal(await frostSwitch.isChecked(), true, 'the switch works from the keyboard')
-  assert.equal((await frostState()).off, null)
-  await page.evaluate(() => { localStorage.setItem('dsh-bloom-frost', 'off'); document.body.dataset.bloomFrost = 'off' })
+  // The quick panel picks a season (or none) and shares its choice with the settings page.
+  await page.evaluate(() => { delete document.body.dataset.bloomSeasonOverride })
+  const seasonState = () => page.evaluate(() => {
+    const m = document.querySelector('.dsh-bloom-menu')
+    return {
+      checked: [...m.querySelectorAll('[data-frost][aria-checked="true"]')].map(b => b.dataset.frost).join(),
+      season: m.dataset.bloomSeason, off: document.body.getAttribute('data-bloom-frost'),
+      stored: localStorage.getItem('dsh-bloom-season'), art: getComputedStyle(m, '::after').backgroundImage,
+      rim: getComputedStyle(m, '::before').display,
+    }
+  })
+  assert.equal((await seasonState()).checked, 'auto')
+  const artwork = new Set()
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+    await menu.locator(`[data-frost="${season}"]`).click()
+    const now = await seasonState()
+    assert.deepEqual([now.checked, now.season, now.stored, now.off], [season, season, season, null])
+    assert.match(now.art, /data:image\/svg\+xml/, `${season} has corner artwork`)
+    artwork.add(now.art)
+  }
+  assert.equal(artwork.size, 4, 'every season has its own artwork')
+  await menu.locator('[data-frost="off"]').click()
+  const offState = await seasonState()
+  assert.deepEqual([offState.checked, offState.off, offState.rim], ['off', 'off', 'none'])
+  assert.equal(await menu.isVisible(), true, 'choosing keeps the panel open')
+  await menu.locator('[data-frost="auto"]').focus(); await page.keyboard.press('Enter')
+  assert.deepEqual([(await seasonState()).checked, (await seasonState()).stored], ['auto', null])
+  await page.evaluate(() => { document.body.dataset.bloomSeasonChoice = 'autumn' })
   await page.click('.dsh-bloom-close'); await open()
-  assert.equal(await frostSwitch.isChecked(), false, 'a change made in settings shows on the next open')
+  assert.equal((await seasonState()).checked, 'autumn', 'a change made in settings shows on the next open')
 })

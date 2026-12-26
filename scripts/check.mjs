@@ -535,7 +535,7 @@ console.log('\n回归护栏')
   const detailSrc = read('src/detail.ts')
   const requiredControls = [
     ['data-blur-range', '模糊强度滑块（#158）'],
-    ['data-frost="off"', '季节霜凝边框关闭档（#174/#172）'],
+    ["row('glass', tr('季节边框')", '季节边框选择，含关闭档（#174/#172）'],
     ['data-edge-glow="off"', '边缘光晕特效关闭档（#180/#172）'],
     ['data-text-tone="soft"', '暗色柔和字色档（#183）'],
     ['data-motion-power="plugged"', '仅插电启用动效档（#179）'],

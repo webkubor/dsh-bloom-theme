@@ -9,7 +9,7 @@
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
 import { watchSwitcherLayout } from './switcher-layout.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
-import { applyFrostEnabled, applyMotion, readFrostEnabled, readMotion, readVariant } from './dom.js'
+import { applyMotion, readMotion, readVariant } from './dom.js'
 import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
 import { checkUpdate, refreshUpdateBadge, renderDshUpdate, checkDshLatest } from './version.js'
 export { SWITCHER_CSS } from './css/switcher.js'
@@ -20,7 +20,7 @@ import { copyDiagnostics, formatDiagnosticsMarkdown } from './diagnostics.js'
 import { buildFeedbackUrl } from './feedback.js'
 import { createShareCapture } from './share-capture.js'
 import { track, telemetryEnabled, setTelemetryEnabled, type PanelEvent } from './track.js'
-import { getSeasonSnapshot } from './season.js'
+import { applySeasonChoice, getSeasonSnapshot, seasonChoiceButtons, syncSeasonChoiceButtons, type SeasonChoice } from './season.js'
 
 /* 「本版更新」内容在构建时由 scripts/bundle.mjs 注入（CHANGELOG.md 里当前版本那一节）；
    tsc 单独编译时该常量不存在，走兜底分支。 */
@@ -283,11 +283,10 @@ export function buildSwitcherHTML(currentVariant) {
         </button>
       </div>
     </div>
-    <label class="dsh-bloom-frost-switch" title="${snap.hint}">
-      <span class="dsh-bloom-frost-switch__label"><span data-frost-icon>${snap.iconSVG}</span>${tr('季节霜凝边框')}</span>
-      <input type="checkbox" role="switch" class="dsh-bloom-switch-input" data-frost-switch${readFrostEnabled() ? ' checked' : ''}>
-      <span class="dsh-bloom-switch-ui" aria-hidden="true"></span>
-    </label>
+    <div class="dsh-bloom-section dsh-bloom-season-choice">${tr('季节边框')}</div>
+    <div class="dsh-bloom-season-choice dsh-bloom-season-choice__row" role="radiogroup" aria-label="${tr('季节边框')}">
+      <div class="dsh-bloom-appearance__seg">${seasonChoiceButtons('dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div>
+    </div>
     <div class="dsh-bloom-settings-hint" role="note">${tr('质感、背景、流星与动效在 设置 › Bloom 外观 中调整')}</div>
     <div class="dsh-bloom-more-body" hidden data-open="false" data-instant="true">
       <div class="dsh-bloom-more-inner">
@@ -416,13 +415,7 @@ function syncSeasonPill(el: HTMLElement) {
     pill.innerHTML = `${snap.iconSVG}<span>${snap.label}</span>`
   }
   // 同一个选项在设置页也能改，打开面板时重读。
-  const frost = el.querySelector<HTMLInputElement>('[data-frost-switch]')
-  if (frost) {
-    frost.checked = readFrostEnabled()
-    frost.closest('label')?.setAttribute('title', snap.hint)
-  }
-  const frostIcon = el.querySelector<HTMLElement>('[data-frost-icon]')
-  if (frostIcon) frostIcon.innerHTML = snap.iconSVG
+  syncSeasonChoiceButtons(el)
 }
 
 /**
@@ -727,8 +720,6 @@ export function buildSwitcherEl(initialVariant) {
     if (box) {
       setTelemetryEnabled(box.checked)
     }
-    const frost = (e.target as HTMLElement).closest<HTMLInputElement>('[data-frost-switch]')
-    if (frost) applyFrostEnabled(frost.checked)
   })
 
   // 配色网格下方的共用字幕：hover / 键盘 focus 某个色块时显示它的名字与诗。
@@ -836,6 +827,12 @@ export function buildSwitcherEl(initialVariant) {
       const nowOpen = more.getAttribute('aria-expanded') === 'true'
       if (!nowOpen) track('version-open')
       setMoreOpen(el, !nowOpen)
+      return
+    }
+    const seasonBtn = target.closest<HTMLElement>('[data-frost]')
+    if (seasonBtn) {
+      applySeasonChoice(seasonBtn.dataset.frost as SeasonChoice)
+      syncSeasonPill(el)
       return
     }
     const modeBtn = target.closest<HTMLElement>('.dsh-bloom-appearance__btn[data-mode]')

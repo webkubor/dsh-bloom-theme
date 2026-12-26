@@ -39,6 +39,58 @@ function winterFrostLayer(dark: boolean): string {
   ].join(', ')
 }
 
+/** Corner artwork for the other seasons, drawn from the top-left corner in a 96px box. */
+const leaf = (x: number, y: number, turn: number, len: number): string =>
+  `<path transform="translate(${x} ${y}) rotate(${turn})" d="M0 0C${len * .3} ${-len * .36} ${len * .75} ${-len * .3} ${len} 0C${len * .75} ${len * .3} ${len * .3} ${len * .36} 0 0Z"/>`
+const blossom = (x: number, y: number, r: number): string =>
+  `<g transform="translate(${x} ${y})">` + [0, 72, 144, 216, 288].map((turn) =>
+    `<ellipse transform="rotate(${turn})" cy="${-r * .62}" rx="${r * .4}" ry="${r * .58}" fill="#f29abb" fill-opacity=".62"/>`).join('') +
+  `<circle r="${r * .22}" fill="#f6cf6a"/></g>`
+const dew = (x: number, y: number, r: number): string =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#bfeee0" fill-opacity=".45" stroke="#6cc4a6" stroke-width=".5" stroke-opacity=".7"/>`
+const maple = (x: number, y: number, turn: number, size: number, fill: string): string =>
+  `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" fill="${fill}" d="M0-10 2.4-5.6 6-7.4 5.2-3 9.6-2.6 6.4.6 7.6 3.2 1 3.4.6 9h-1.2L-1 3.4-7.6 3.2-6.4.6-9.6-2.6-5.2-3-6-7.4-2.4-5.6Z"/>`
+const rays = Array.from({ length: 9 }, (_, i) => {
+  const a = (5 + i * 10) * Math.PI / 180, to = i % 2 ? 31 : 39
+  const at = (r: number) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`
+  return `M${at(22)}L${at(to)}`
+}).join('')
+const arc = (r: number, stroke: string): string => `<path d="M${r} 0A${r} ${r} 0 0 1 0 ${r}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-opacity=".42"/>`
+
+/** [glow, full motif, sparse motif] — full only top right, where neither the composer nor the panel starts its text; sparse elsewhere. */
+const SEASON_ART = {
+  spring: ['#a8e6c6',
+    '<path d="M2 58C5 34 20 14 60 3M9 36C14 34 20 35 24 40M30 15C33 19 38 21 44 20" fill="none" stroke="#5cb188" stroke-width=".9" stroke-opacity=".7" stroke-linecap="round"/><g fill="#62bb8f" fill-opacity=".52">' +
+      leaf(5, 45, -20, 11) + leaf(24, 40, 20, 9) + leaf(12, 30, -115, 9) + leaf(44, 20, 5, 9) + leaf(38, 10, -62, 8) + leaf(58, 4, 24, 10) + '</g>' +
+      blossom(20, 19, 8) + blossom(48, 8, 4.6) + blossom(6, 55, 4.2) + dew(33, 29, 1.9) + dew(28, 7, 1.3) + dew(14, 48, 1.4),
+    '<path d="M2 34C5 20 14 9 34 3" fill="none" stroke="#5cb188" stroke-width=".9" stroke-opacity=".6" stroke-linecap="round"/><g fill="#62bb8f" fill-opacity=".48">' +
+      leaf(5, 25, -18, 9) + leaf(17, 11, 38, 9) + leaf(33, 3, 18, 8) + '</g>' + blossom(10, 13, 4.4) + dew(22, 22, 1.5)],
+  summer: ['#ffe39a',
+    '<path d="M0 0H15A15 15 0 0 1 0 15Z" fill="#ffc94d" fill-opacity=".5"/><path d="' + rays + '" stroke="#f3ae35" stroke-width="1.3" stroke-opacity=".66" stroke-linecap="round"/>' +
+      arc(48, '#f58b6b') + arc(51, '#f7cf57') + arc(54, '#6fd0a4') + arc(57, '#5bb6f2') + arc(60, '#a48bf0') +
+      '<g fill="#fff" fill-opacity=".8" stroke="#6cc3f5" stroke-width=".4"><path d="M44 30l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2Z"/><path d="M23 47l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9Z"/></g>',
+    arc(26, '#f7cf57') + arc(29, '#6fd0a4') + arc(32, '#5bb6f2') +
+      '<g fill="#ffd977" fill-opacity=".75"><circle cx="11" cy="13" r="1.8"/><circle cx="19" cy="7" r="1.1"/><circle cx="6" cy="20" r="1"/></g>'],
+  autumn: ['#ffd9a0',
+    '<path d="M2 54C8 34 22 18 58 4M14 33C19 33 24 36 27 42M34 14C38 18 43 19 49 17" fill="none" stroke="#b5793f" stroke-width=".9" stroke-opacity=".62" stroke-linecap="round"/><g fill-opacity=".66">' +
+      maple(18, 18, -38, .98, '#d9683a') + maple(43, 10, 24, .62, '#e6a03c') + maple(8, 44, -78, .6, '#e0913a') + maple(29, 43, 130, .5, '#c9503a') + maple(60, 9, 70, .42, '#d9683a') + '</g>',
+    '<g fill-opacity=".58">' + maple(13, 14, 155, .7, '#e6a03c') + maple(31, 8, 48, .42, '#d9683a') + maple(8, 32, -30, .4, '#c9503a') + '</g>'],
+} as const
+
+function seasonLayer(season: keyof typeof SEASON_ART): string {
+  const [glow, full, sparse] = SEASON_ART[season]
+  const corner = (body: string, flip: string): string => 'url("data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><defs><radialGradient id="g" cx="0" cy="0" r="72" gradientUnits="userSpaceOnUse">' +
+    `<stop offset="0" stop-color="${glow}" stop-opacity=".34"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs>` +
+    `<g transform="${flip}"><rect width="96" height="96" fill="url(#g)"/>${body}</g></svg>`) + '")'
+  return [
+    corner(sparse, '') + ' top left',
+    corner(full, 'translate(96 0) scale(-1 1)') + ' top right',
+    corner(sparse, 'translate(0 96) scale(1 -1)') + ' bottom left',
+    corner(sparse, 'translate(96 96) scale(-1 -1)') + ' bottom right',
+  ].map((layer) => layer + ' / var(--bloom-season-art, 72px) var(--bloom-season-art, 72px) no-repeat').join(', ')
+}
+
 export const SWITCHER_CSS = `
 /* The host positions our empty anchor among the header utilities.
    Native corner controls keep their own slot (#142/#143). */
@@ -1051,42 +1103,37 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
   margin-top: 8px; cursor: pointer; width: fit-content;
   font-size: 11px; color: var(--dsw-alias-label-tertiary, #999);
 }
-:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input) {
+.dsh-bloom-telemetry__box {
   position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
 }
-:is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) {
+.dsh-bloom-telemetry__box-ui {
   width: 22px; height: 12px; border-radius: 6px; flex: 0 0 auto;
   background: var(--dsw-alias-label-primary, #222);
   opacity: .16; position: relative;
   transition: opacity .18s ease, background .18s ease;
 }
-:is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui)::after {
+.dsh-bloom-telemetry__box-ui::after {
   content: ''; position: absolute; top: 2px; left: 2px;
   width: 8px; height: 8px; border-radius: 50%;
   background: #fff;
   transition: transform .18s var(--bloom-ease, ease);
 }
-:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):checked + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) {
+.dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui {
   background: var(--bloom-accent, #6b8f71); opacity: .85;
 }
-:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):checked + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui)::after { transform: translateX(10px); }
-:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):focus-visible + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) {
+.dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui::after { transform: translateX(10px); }
+.dsh-bloom-telemetry__box:focus-visible + .dsh-bloom-telemetry__box-ui {
   outline: 2px solid var(--bloom-accent, #6b8f71); outline-offset: 2px;
 }
 .dsh-bloom-telemetry:hover .dsh-bloom-telemetry__text { color: var(--dsw-alias-label-secondary, #777); }
 
-/* 快捷面板里的季节霜凝开关：与设置页是同一个选项。 */
-.dsh-bloom-frost-switch {
-  position: relative;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin: 8px 12px 0; padding: 6px 10px; border-radius: 8px; cursor: pointer;
-  font-size: 12px; color: var(--dsw-alias-label-primary, #222);
-}
-.dsh-bloom-frost-switch:hover { background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 5%, transparent); }
-.dsh-bloom-frost-switch__label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.dsh-bloom-frost-switch__label > span { display: inline-flex; color: var(--bloom-accent, #6b8f71); }
-/* 「关闭玻璃」时没有霜，开关也不出现。 */
-body[data-bloom-glass="solid"] .dsh-bloom-frost-switch { display: none; }
+/* 快捷面板里的季节边框：与设置页是同一个选项。 */
+.dsh-bloom-season-choice__row { padding: 0 14px; }
+.dsh-bloom-season-choice__label { font-size: 11px; line-height: 1; color: var(--dsw-alias-label-secondary, #777); }
+.dsh-bloom-menu[lang="en"] .dsh-bloom-season-choice__label { font-size: 10px; letter-spacing: -.02em; }
+.dsh-bloom-appearance__btn[data-active="true"] .dsh-bloom-season-choice__label { color: var(--bloom-accent, #6b8f71); }
+/* 「关闭玻璃」时没有季节边框，选项也不出现。 */
+body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
 
 /* ── DSH 升级检查区块（紧贴 Bloom 版本行下方）── */
 /* 版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。
@@ -1547,6 +1594,24 @@ body[data-ds-dark-theme] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bl
 :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::before {
   opacity: 0.85;
   background: linear-gradient(var(--bloom-frost-angle), rgba(236, 188, 128, 0.7), rgba(214, 148, 108, 0.3) 50%, rgba(242, 204, 148, 0.6));
+}
+
+/* 三季四角纹理：右上角是完整图案，其余三角只点一下，不压住文字和按钮；面板里再小一号，让出关闭按钮。 */
+.dsh-bloom-menu { --bloom-season-art: 54px; }
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="spring"]::after {
+  opacity: .8;
+  background: ${seasonLayer('spring')};
+  box-shadow: inset 0 0 16px rgba(120, 205, 165, 0.16);
+}
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="summer"]::after {
+  opacity: .8;
+  background: ${seasonLayer('summer')};
+  box-shadow: inset 0 0 16px rgba(255, 205, 100, 0.16);
+}
+:is(.dsh-bloom-menu, .dsh-bloom-composer-frost)[data-bloom-season="autumn"]::after {
+  opacity: .8;
+  background: ${seasonLayer('autumn')};
+  box-shadow: inset 0 0 16px rgba(232, 160, 80, 0.16);
 }
 
 body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,

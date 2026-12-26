@@ -288,7 +288,7 @@ export function buildSwitcherHTML(currentVariant) {
     <div class="dsh-bloom-season-choice dsh-bloom-season-choice__row" role="radiogroup" aria-label="${tr('季节边框')}">
       <div class="dsh-bloom-appearance__seg">${seasonChoiceButtons('dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div>
     </div>
-    <div class="dsh-bloom-settings-hint" role="note">${tr('质感、背景、流星与动效在 设置 › Bloom 外观 中调整')}</div>
+    <div class="dsh-bloom-settings-hint" role="note">${tr('更多质感与动效：设置 › Bloom 外观')}</div>
     <div class="dsh-bloom-more-body" hidden data-open="false" data-instant="true">
       <div class="dsh-bloom-more-inner">
       ${changelogHTML()}
@@ -301,7 +301,7 @@ export function buildSwitcherHTML(currentVariant) {
           <span class="dsh-bloom-dsh-ver" data-dsh-current>—</span>
           <span class="dsh-bloom-dsh-platform" data-dsh-platform hidden></span>
           <span class="dsh-bloom-dsh-spacer"></span>
-          <button type="button" class="dsh-bloom-dsh-btn" data-act="refresh" title="${tr('重新检查 DSH 最新版')}">↻</button>
+          <button type="button" class="dsh-bloom-dsh-btn" data-act="refresh" title="${tr('重新检查 DSH 最新版')}" aria-label="${tr('重新检查 DSH 最新版')}">↻</button>
           <button type="button" class="dsh-bloom-dsh-btn dsh-bloom-dsh-btn--primary" data-act="copy" title="${tr('检查到可用版本后，把升级命令直接填进下方输入框')}">${tr('填入')}</button>
         </div>
         <div class="dsh-bloom-dsh-row dsh-bloom-dsh-row--latest">
@@ -312,14 +312,12 @@ export function buildSwitcherHTML(currentVariant) {
         <div class="dsh-bloom-dsh-hint" data-dsh-hint hidden></div>
       </div>
       <div class="dsh-bloom-tools">
-        <div class="dsh-bloom-tools__links">
-          <button type="button" class="dsh-bloom-foot__link dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
-          <a class="dsh-bloom-foot__link" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${ICON_VOTE}<span>${tr('配色投票')}</span></a>
-        </div>
-        <label class="dsh-bloom-telemetry" title="${tr('只上报按钮事件和界面语言，不含对话内容')}">
-          <span class="dsh-bloom-telemetry__text">${tr('发送匿名使用统计')}</span>
-          <input type="checkbox" class="dsh-bloom-telemetry__box" data-telemetry${telemetryEnabled() ? ' checked' : ''}>
+        <button type="button" class="dsh-bloom-tool dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
+        <a class="dsh-bloom-tool" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${ICON_VOTE}<span>${tr('配色投票')}</span></a>
+        <label class="dsh-bloom-tool dsh-bloom-telemetry" title="${tr('只上报按钮事件和界面语言，不含对话内容')}">
+          <input type="checkbox" class="dsh-bloom-telemetry__box" data-telemetry aria-label="${tr('发送匿名使用统计')}"${telemetryEnabled() ? ' checked' : ''}>
           <span class="dsh-bloom-telemetry__box-ui" aria-hidden="true"></span>
+          <span class="dsh-bloom-telemetry__text">${tr('匿名统计')}</span>
         </label>
       </div>
       </div>

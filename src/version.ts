@@ -613,8 +613,11 @@ export function renderDshUpdate() {
     && cmpVersion(dshLatestVersion, runtime.currentVersion) <= 0
   if (btnCopy && !runtime.updateManagedBy) btnCopy.hidden = settled
   const upToDate = settled && cmpVersion(dshLatestVersion, runtime.currentVersion) === 0
-  if (upToDate) root.querySelector?.('.dsh-bloom-dsh-spacer')?.before(stEl)
+  if (upToDate) root.querySelector?.('.dsh-bloom-dsh-spacer')?.after(stEl)
   else root.querySelector?.('.dsh-bloom-dsh-row--latest')?.append(stEl)
+
+  // 结论就在旁边，刷新只留图标；没有结论时才写全「↻ 检查」。
+  if (btnRefresh && upToDate) btnRefresh.textContent = '↻'
 
   if (btnRefresh && !btnRefresh.dataset.bloomBound) {
     btnRefresh.dataset.bloomBound = '1'
@@ -653,6 +656,7 @@ export function renderDshUpdate() {
         })
         btnRefresh.disabled = false
         btnRefresh.textContent = label
+        renderDshUpdate()
       }
     })
   }

@@ -1051,29 +1051,42 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
   margin-top: 8px; cursor: pointer; width: fit-content;
   font-size: 11px; color: var(--dsw-alias-label-tertiary, #999);
 }
-.dsh-bloom-telemetry__box {
+:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input) {
   position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
 }
-.dsh-bloom-telemetry__box-ui {
+:is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) {
   width: 22px; height: 12px; border-radius: 6px; flex: 0 0 auto;
   background: var(--dsw-alias-label-primary, #222);
   opacity: .16; position: relative;
   transition: opacity .18s ease, background .18s ease;
 }
-.dsh-bloom-telemetry__box-ui::after {
+:is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui)::after {
   content: ''; position: absolute; top: 2px; left: 2px;
   width: 8px; height: 8px; border-radius: 50%;
   background: #fff;
   transition: transform .18s var(--bloom-ease, ease);
 }
-.dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui {
+:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):checked + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) {
   background: var(--bloom-accent, #6b8f71); opacity: .85;
 }
-.dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui::after { transform: translateX(10px); }
-.dsh-bloom-telemetry__box:focus-visible + .dsh-bloom-telemetry__box-ui {
+:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):checked + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui)::after { transform: translateX(10px); }
+:is(.dsh-bloom-telemetry__box, .dsh-bloom-switch-input):focus-visible + :is(.dsh-bloom-telemetry__box-ui, .dsh-bloom-switch-ui) {
   outline: 2px solid var(--bloom-accent, #6b8f71); outline-offset: 2px;
 }
 .dsh-bloom-telemetry:hover .dsh-bloom-telemetry__text { color: var(--dsw-alias-label-secondary, #777); }
+
+/* 快捷面板里的季节霜凝开关：与设置页是同一个选项。 */
+.dsh-bloom-frost-switch {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 8px 12px 0; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 12px; color: var(--dsw-alias-label-primary, #222);
+}
+.dsh-bloom-frost-switch:hover { background: color-mix(in oklch, var(--dsw-alias-label-primary, #222) 5%, transparent); }
+.dsh-bloom-frost-switch__label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.dsh-bloom-frost-switch__label > span { display: inline-flex; color: var(--bloom-accent, #6b8f71); }
+/* 「关闭玻璃」时没有霜，开关也不出现。 */
+body[data-bloom-glass="solid"] .dsh-bloom-frost-switch { display: none; }
 
 /* ── DSH 升级检查区块（紧贴 Bloom 版本行下方）── */
 /* 版本区：两行封顶（当前+按钮 / 最新），按钮收进第一行右侧。

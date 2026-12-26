@@ -32,7 +32,7 @@
 - **Dark background modes (Starry sky / Code matrix / Off)**: *Starry sky* renders palette-tinted stars and meteors; *Code matrix* paints a 2D ASCII monospace glyph backdrop sampled from your active palette and emits a 2D wave-equation dispersive ripple on ambient background clicks (zero idle `rAF` loop, ignoring foreground controls).
 - **Typing sparks & top-edge horizon glow**: Typing in the composer emits starlight particles and illuminates a thin top-edge horizon glow, cleaning up automatically after animation or blur.
 - **Hero Home Studio panel**: On blank hero screens, displays local session counts, turns, total tokens, cache hit rate, top model, and a 140-day activity heatmap with *Overview / Models / Quota* tabs and project/date filters; auto-hides in active chats.
-- **Seasonal & time-of-day glass rim**: The switcher dropdown and composer card reflect the current season and time of day along their glass borders; in winter (Dec–Feb), cold silver-cyan frost rims and four-corner crystalline frost textures appear (automatically disabled under Solid glass, high contrast, or reduced transparency).
+- **Seasonal & time-of-day glass rim**: The switcher dropdown and composer card reflect the current season and time of day along their glass borders; in winter (Dec–Feb), cold silver-cyan frost rims and four-corner crystalline frost textures appear. One switch in the top-right appearance panel turns it on or off (automatically disabled under Solid glass, high contrast, or reduced transparency).
 - **Light theme ideas wanted**: Bottom of **Settings → Bloom** includes a quick link to submit light-theme palette suggestions or screenshots.
 
 ## Explore the colours

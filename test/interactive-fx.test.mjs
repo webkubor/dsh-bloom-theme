@@ -352,6 +352,18 @@ test('Home Studio stays below the composer on short screens', async t => {
   await page.locator('#send-btn').click({ trial: true, timeout: 2000 })
 })
 
+test('frost turned on after starting off appears on the composer at once', async t => {
+  const page = await setupPage(t)
+  await page.evaluate(() => { window.fx.applyFrostEnabled(false); window.fx.initComposerFrost() })
+  const shown = () => page.evaluate(() => { const el = document.getElementById(window.fx.COMPOSER_FROST_ID); return !!el && getComputedStyle(el).display !== 'none' })
+  await page.waitForTimeout(100)
+  assert.equal(await shown(), false)
+  await page.evaluate(() => window.fx.applyFrostEnabled(true))
+  await page.waitForFunction(() => getComputedStyle(document.getElementById(window.fx.COMPOSER_FROST_ID)).display !== 'none', null, { timeout: 2000 })
+  await page.evaluate(() => window.fx.applyFrostEnabled(false))
+  assert.equal(await shown(), false)
+})
+
 test('granular switches control frost, edge glow, text tone, power saving, and update check', async t => {
   const page = await setupPage(t)
   await page.evaluate(() => {

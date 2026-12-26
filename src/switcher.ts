@@ -9,7 +9,7 @@
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
 import { watchSwitcherLayout } from './switcher-layout.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
-import { applyMotion, readMotion, readVariant } from './dom.js'
+import { applyFrostEnabled, applyMotion, readFrostEnabled, readMotion, readVariant } from './dom.js'
 import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
 import { checkUpdate, refreshUpdateBadge, renderDshUpdate, checkDshLatest } from './version.js'
 export { SWITCHER_CSS } from './css/switcher.js'
@@ -283,6 +283,11 @@ export function buildSwitcherHTML(currentVariant) {
         </button>
       </div>
     </div>
+    <label class="dsh-bloom-frost-switch" title="${snap.hint}">
+      <span class="dsh-bloom-frost-switch__label"><span data-frost-icon>${snap.iconSVG}</span>${tr('季节霜凝边框')}</span>
+      <input type="checkbox" role="switch" class="dsh-bloom-switch-input" data-frost-switch${readFrostEnabled() ? ' checked' : ''}>
+      <span class="dsh-bloom-switch-ui" aria-hidden="true"></span>
+    </label>
     <div class="dsh-bloom-settings-hint" role="note">${tr('质感、背景、流星与动效在 设置 › Bloom 外观 中调整')}</div>
     <div class="dsh-bloom-more-body" hidden data-open="false" data-instant="true">
       <div class="dsh-bloom-more-inner">
@@ -410,6 +415,14 @@ function syncSeasonPill(el: HTMLElement) {
     pill.title = snap.hint
     pill.innerHTML = `${snap.iconSVG}<span>${snap.label}</span>`
   }
+  // 同一个选项在设置页也能改，打开面板时重读。
+  const frost = el.querySelector<HTMLInputElement>('[data-frost-switch]')
+  if (frost) {
+    frost.checked = readFrostEnabled()
+    frost.closest('label')?.setAttribute('title', snap.hint)
+  }
+  const frostIcon = el.querySelector<HTMLElement>('[data-frost-icon]')
+  if (frostIcon) frostIcon.innerHTML = snap.iconSVG
 }
 
 /**
@@ -714,6 +727,8 @@ export function buildSwitcherEl(initialVariant) {
     if (box) {
       setTelemetryEnabled(box.checked)
     }
+    const frost = (e.target as HTMLElement).closest<HTMLInputElement>('[data-frost-switch]')
+    if (frost) applyFrostEnabled(frost.checked)
   })
 
   // 配色网格下方的共用字幕：hover / 键盘 focus 某个色块时显示它的名字与诗。

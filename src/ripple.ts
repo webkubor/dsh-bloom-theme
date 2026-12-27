@@ -2,7 +2,7 @@
  * ASCII 等宽字符矩阵 + 2D 拉普拉斯波动方程色散水波场（参考 obsidian-prism ripple-core）。
  *
  * 特点：
- *   1. 预烘焙 62 字符灰度图集，帧渲染直接写入 Uint32Array + 单次 putImageData，零 fillText；
+ *   1. 预烘焙字符图集，保留上一帧像素，只改写变化的字形并提交脏矩形；
  *   2. 采样当前 Bloom 主题的 --dsw-alias-label-tertiary 与 --bloom-motion-1/2/3 / --bloom-accent；
  *   3. 开始窗口呈细腻分形云雾字符暗纹，对话区退至极静底纹，背景 preset=off 或禁用动效时不绘常驻底纹；
  *   4. 零常驻 rAF 循环：静置只绘制 1 帧即停，仅在 pointerdown 激发水波时步进，平息后自动停机。
@@ -221,15 +221,20 @@ function createWaveField(cols: number, rows: number): WaveField {
       const cEnd = Math.min(cols - 1, actC1 + 1)
       for (let r = rStart; r <= rEnd; r++) {
         const rowOff = r * cols
+        // Reuse horizontal neighbours and resolve vertical boundaries once per row.
+        const aboveRow = r > 0 ? rowOff - cols : rowOff
+        const belowRow = r + 1 < rows ? rowOff + cols : rowOff
+        let here = height[rowOff + cStart]
+        let left = cStart > 0 ? height[rowOff + cStart - 1] : here
         for (let c = cStart; c <= cEnd; c++) {
           const idx = rowOff + c
-          const here = height[idx]
-          const left = c > 0 ? height[idx - 1] : here
-          const right = c < cols - 1 ? height[idx + 1] : here
-          const above = r > 0 ? height[idx - cols] : here
-          const below = r < rows - 1 ? height[idx + cols] : here
+          const right = c + 1 < cols ? height[idx + 1] : here
+          const above = height[aboveRow + c]
+          const below = height[belowRow + c]
           const lap = (left + right - 2 * here) * invW2 + (above + below - 2 * here) * invH2
           velocity[idx] += (speedSq[idx] * lap - damping[idx] * velocity[idx]) * WAVE_STEP
+          left = here
+          here = right
         }
       }
       let nC0 = cols, nC1 = -1, nR0 = rows, nR1 = -1
@@ -410,6 +415,11 @@ export function initAmbientRipple(): () => void {
   let image: ImageData | null = null
   let pixels: Uint32Array | null = null
   let atlas: Atlas | null = null
+  let colors = new Uint32Array(0)
+  let offsets = new Uint32Array(0)
+  let coverage = new Uint8Array(0)
+  let starts = new Uint32Array(0)
+  let refreshBase = true
 
   const getOrCreateLayer = (): { layer: HTMLElement; canvas: HTMLCanvasElement } | null => {
     const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${RIPPLES_ID}`))
@@ -463,13 +473,18 @@ export function initAmbientRipple(): () => void {
     return { dark, ink, spectrum, idleAlpha }
   }
 
-  let cachedTheme = sampleTheme()
+  let cachedTheme: ReturnType<typeof sampleTheme>
+  const refreshTheme = () => {
+    cachedTheme = sampleTheme()
+    refreshBase = true
+  }
 
   const syncGrid = (canvas: HTMLCanvasElement) => {
     const w = Math.max(0, window.innerWidth)
     const h = Math.max(0, window.innerHeight)
     const scale = Math.min(window.devicePixelRatio || 1, 1.5)
-    if (!atlas || Math.abs(atlas.scale - scale) > 0.05) {
+    const atlasChanged = !atlas || Math.abs(atlas.scale - scale) > 0.05
+    if (atlasChanged) {
       atlas = buildGlyphAtlas(scale)
     }
     const nextCols = Math.max(1, Math.floor(w / CELL_W))
@@ -477,7 +492,7 @@ export function initAmbientRipple(): () => void {
     const bufW = atlas ? nextCols * atlas.gw : Math.max(1, Math.round(w * scale))
     const bufH = atlas ? nextRows * atlas.gh : Math.max(1, Math.round(h * scale))
 
-    if (canvas !== lastCanvas || nextCols !== cols || nextRows !== rows || canvas.width !== bufW || canvas.height !== bufH) {
+    if (atlasChanged || canvas !== lastCanvas || nextCols !== cols || nextRows !== rows || canvas.width !== bufW || canvas.height !== bufH) {
       lastCanvas = canvas
       widthCss = w
       heightCss = h
@@ -490,6 +505,29 @@ export function initAmbientRipple(): () => void {
       glow = new Float32Array(cells)
       baseMask = new Float32Array(cells)
       glyphs = new Uint8Array(cells)
+      colors = new Uint32Array(cells)
+      refreshBase = true
+      // A cell never changes glyph. Store just the inked pixels, with offsets
+      // relative to the cell origin in the full image (rebuild if stride changes).
+      if (atlas) {
+        const { gw, gh, mask } = atlas
+        offsets = new Uint32Array(mask.length)
+        coverage = new Uint8Array(mask.length)
+        starts = new Uint32Array(GLYPHS.length + 1)
+        let n = 0
+        for (let g = 0; g < GLYPHS.length; g++) {
+          starts[g] = n
+          for (let y = 0; y < gh; y++) {
+            for (let x = 0; x < gw; x++) {
+              const a = mask[(g * gh + y) * gw + x]
+              if (!a) continue
+              offsets[n] = y * bufW + x
+              coverage[n++] = a
+            }
+          }
+        }
+        starts[GLYPHS.length] = n
+      }
       const fCols = Math.max(1, cols * 0.05)
       const fRows = Math.max(1, rows * 0.05)
       for (let r = 0; r < rows; r++) {
@@ -514,44 +552,29 @@ export function initAmbientRipple(): () => void {
   }
 
   const paintFrame = (dtSec: number): boolean => {
-    const pair = getOrCreateLayer()
-    if (!pair) return false
-    const { canvas } = pair
+    const canvas = lastCanvas?.isConnected ? lastCanvas : getOrCreateLayer()?.canvas
+    if (!canvas) return false
     syncGrid(canvas)
     const ctx = canvas.getContext('2d')
     if (!ctx || !atlas || !image || !pixels || !wave) return false
-
-    if (!isMatrixAmbienceActive()) {
-      wave.clear()
-      glow.fill(0)
-      pixels.fill(0)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      canvas.removeAttribute('data-active')
-      return false
-    }
-
     const { dark, ink, spectrum, idleAlpha } = cachedTheme
     const decay = dtSec > 0 ? Math.exp(-dtSec / GLOW_DECAY) : 1
     const hArr = wave.height
-    const { gw, gh, mask } = atlas
-    const bufW = canvas.width
-    const cellArea = gw * gh
+    const { gw, gh } = atlas
+    const bufW = image.width
     const inv2W = 1 / (2 * CELL_W)
     const inv2H = 1 / (2 * CELL_H)
     let anyGlow = false
 
-    pixels.fill(0)
-
+    let x0 = cols, x1 = -1, y0 = rows, y1 = -1
     for (let r = 0; r < rows; r++) {
       const rowOff = r * cols
-      const dy0 = r * gh
-      const hRows = Math.min(gh, canvas.height - dy0)
-      if (hRows <= 0) break
-
+      const pixelRow = r * gh * bufW
       for (let c = 0; c < cols; c++) {
         const idx = rowOff + c
         const here = hArr[idx]
         const prevG = glow[idx]
+        if (!refreshBase && here === 0 && prevG === 0) continue
         let lit = 0
         let strength = 0
 
@@ -601,33 +624,36 @@ export function initAmbientRipple(): () => void {
           }
         }
 
-        if (alpha < 0.008) continue
-
-        const a8 = Math.round(alpha * 255) & 255
+        // Compare at the same 8-bit precision used by ImageData, not wave height:
+        // a changing gradient can change hue even if opacity stays constant.
+        const a8 = alpha < 0.008 ? 0 : Math.round(alpha * 255) & 255
         const R = Math.round(cr) & 255
         const G = Math.round(cg) & 255
         const B = Math.round(cb) & 255
         const rgb = LITTLE_ENDIAN ? (B << 16) | (G << 8) | R : (R << 24) | (G << 16) | (B << 8)
-        const dx0 = c * gw
-        const wCols = Math.min(gw, bufW - dx0)
-        const m0 = glyphs[idx] * cellArea
-        let out = dy0 * bufW + dx0
-        for (let y = 0, m = m0; y < hRows; y++, m += gw, out += bufW) {
-          for (let x = 0; x < wCols; x++) {
-            const mv = mask[m + x]
-            if (mv === 0) continue
-            const av = (mv * a8) >> 8
-            if (av === 0) continue
-            pixels[out + x] = LITTLE_ENDIAN ? ((av << 24) | rgb) >>> 0 : (rgb | av) >>> 0
-          }
+        const color = a8 === 0 ? 0 : (LITTLE_ENDIAN ? (a8 << 24) | rgb : rgb | a8) >>> 0
+        if (colors[idx] === color) continue
+        colors[idx] = color
+        const g = glyphs[idx]
+        const out = pixelRow + c * gw
+        for (let m = starts[g]; m < starts[g + 1]; m++) {
+          const av = (coverage[m] * a8) >> 8
+          // Explicitly erase faded pixels; the buffer is no longer cleared per frame.
+          pixels[out + offsets[m]] = !av ? 0 : LITTLE_ENDIAN ? (av << 24) | rgb : rgb | av
         }
+        if (c < x0) x0 = c
+        if (c > x1) x1 = c
+        if (r < y0) y0 = r
+        if (r > y1) y1 = r
       }
     }
-
-    ctx.putImageData(image, 0, 0)
+    refreshBase = false
+    if (x1 >= x0) {
+      ctx.putImageData(image, 0, 0, x0 * gw, y0 * gh, (x1 - x0 + 1) * gw, (y1 - y0 + 1) * gh)
+    }
     const active = wave.active() || anyGlow
-    if (active) canvas.dataset.active = 'true'
-    else canvas.removeAttribute('data-active')
+    if (!active) canvas.removeAttribute('data-active')
+    else if (!canvas.hasAttribute('data-active')) canvas.dataset.active = 'true'
     return active
   }
 
@@ -646,10 +672,26 @@ export function initAmbientRipple(): () => void {
   }
 
   const scheduleSingleDraw = () => {
-    cachedTheme = sampleTheme()
+    if (!isMatrixAmbienceActive()) {
+      // Keep the overlay slot, not a full-screen backing store, for other presets.
+      if (!lastCanvas) { getOrCreateLayer(); return }
+      lastCanvas.removeAttribute('data-active')
+      lastCanvas.width = lastCanvas.height = 0
+      lastCanvas = null
+      wave = image = pixels = null
+      glow = baseMask = new Float32Array(0)
+      glyphs = new Uint8Array(0)
+      colors = new Uint32Array(0)
+      return
+    }
+    refreshTheme()
     if (!rafId && !document.hidden) {
       paintFrame(0)
     }
+  }
+
+  const onVisibility = () => {
+    if (!document.hidden && isMatrixAmbienceActive() && !rafId && refreshBase) scheduleSingleDraw()
   }
 
   const onPointerDown = (e: PointerEvent) => {
@@ -661,7 +703,7 @@ export function initAmbientRipple(): () => void {
 
     const pair = getOrCreateLayer()
     if (!pair) return
-    cachedTheme = sampleTheme()
+    refreshTheme()
     syncGrid(pair.canvas)
     if (!wave) return
 
@@ -680,7 +722,7 @@ export function initAmbientRipple(): () => void {
   }
 
   const onResize = () => {
-    if (widthCss !== window.innerWidth || heightCss !== window.innerHeight) {
+    if (isMatrixAmbienceActive() && (widthCss !== window.innerWidth || heightCss !== window.innerHeight)) {
       scheduleSingleDraw()
     }
   }
@@ -696,7 +738,7 @@ export function initAmbientRipple(): () => void {
       return
     }
     if (!rafId) scheduleSingleDraw()
-    else cachedTheme = sampleTheme()
+    else refreshTheme()
   })
   if (document.body) {
     mo.observe(document.body, {
@@ -707,11 +749,13 @@ export function initAmbientRipple(): () => void {
     })
   }
 
+  document.addEventListener('visibilitychange', onVisibility)
   document.addEventListener('pointerdown', onPointerDown, { passive: true })
   window.addEventListener('resize', onResize, { passive: true })
   scheduleSingleDraw()
 
   const dispose = () => {
+    document.removeEventListener('visibilitychange', onVisibility)
     document.removeEventListener('pointerdown', onPointerDown)
     window.removeEventListener('resize', onResize)
     mo.disconnect()

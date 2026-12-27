@@ -4,6 +4,13 @@
  * observers on every token during streaming output.
  */
 
+/** Capture also receives scrolls from unrelated panes and from inside the element itself. */
+export function scrollMoves(event: Event, element: Element): boolean {
+  const target = event.target
+  return target === window || target === document ||
+    (target instanceof Element && target !== element && target.contains(element))
+}
+
 export type DomMutationListener = (records: MutationRecord[]) => void
 
 const listeners = new Set<DomMutationListener>()

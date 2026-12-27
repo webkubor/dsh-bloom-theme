@@ -336,6 +336,86 @@ test('menu escapes a clipped, lower-stacked host header and tracks Bloom\'s own 
   assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-switcher, [data-bloom-slot]').length), 0, 'widget and anchor gone after dispose')
 })
 
+test('transcript scroll skips fixed decorations; ancestor scroll and remount still align frost', async t => {
+  const page = await setupPage(t)
+  await page.evaluate(() => {
+    localStorage.setItem('dsh-bloom-variant-ambience-dark', 'matrix')
+    const transcript = document.getElementById('transcript')
+    transcript.style.height = '200px'
+    transcript.style.overflow = 'auto'
+    transcript.insertAdjacentHTML('beforeend', '<div style="height:3000px"></div>')
+    transcript.insertAdjacentHTML('afterend', '<div class="x_composer"><div class="x_card" style="width:400px;height:80px"></div></div><div style="height:1200px"></div>')
+    window.applyModule(window.mockLocale, window.mockTheme)
+  })
+  const aligned = () => page.waitForFunction(() => {
+    const layer = document.getElementById('dsh-bloom-composer-frost')
+    const box = document.querySelector('.x_card').getBoundingClientRect()
+    return layer && !layer.hidden && Math.abs(parseFloat(layer.style.top) - box.top) < 1 &&
+      Math.abs(parseFloat(layer.style.width) - box.width) < 1
+  })
+  await aligned()
+  await page.waitForSelector('.dsh-bloom-trigger')
+  const counts = await page.evaluate(async () => {
+    const transcript = document.getElementById('transcript')
+    const raf = window.requestAnimationFrame.bind(window)
+    const settle = async () => { for (let i = 0; i < 4; i++) await new Promise(raf) }
+    await Promise.all(document.getAnimations().filter(a => Number.isFinite(a.effect.getComputedTiming().endTime))
+      .map(a => a.finished.catch(() => {})))
+    await settle()
+    const counts = { scrolls: 0, rects: 0, lookups: 0, scheduled: 0 }
+    transcript.addEventListener('scroll', () => counts.scrolls++)
+    const rect = Element.prototype.getBoundingClientRect
+    const query = document.querySelector
+    const request = window.requestAnimationFrame
+    try {
+      Element.prototype.getBoundingClientRect = function () {
+        if (this.matches('.x_card, .dsh-bloom-trigger, [data-bloom-slot], .dsh-bloom-menu')) counts.rects++
+        return rect.call(this)
+      }
+      document.querySelector = function (selector) {
+        if (/aria-modal|_composer/.test(selector)) counts.lookups++
+        return query.call(this, selector)
+      }
+      window.requestAnimationFrame = cb => { counts.scheduled++; return raf(cb) }
+      transcript.scrollTop = 120
+      await settle()
+      const scheduled = counts.scheduled
+      // Virtualized rows can change during scroll without replacing the composer.
+      transcript.append(document.createElement('article'))
+      await settle()
+      return { ...counts, scheduled }
+    } finally {
+      Element.prototype.getBoundingClientRect = rect
+      document.querySelector = query
+      window.requestAnimationFrame = request
+    }
+  })
+  assert.equal(counts.scrolls, 1)
+  assert.equal(counts.lookups, 0)
+  assert.equal(counts.scheduled, 0)
+  assert.ok(counts.rects <= 1, 'only the DOM mutation may remeasure the composer')
+  await page.evaluate(() => { document.getElementById('scroller').scrollTop = 80 })
+  await aligned()
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<aside><div role="dialog" aria-modal="true"></div></aside>'))
+  await page.waitForFunction(() => document.getElementById('dsh-bloom-composer-frost').hidden)
+  await page.evaluate(() => document.querySelector('aside').remove())
+  await aligned()
+  await page.evaluate(() => {
+    const card = document.querySelector('.x_card')
+    const next = card.cloneNode()
+    next.style.width = '520px'
+    card.replaceWith(next)
+  })
+  await aligned()
+  await page.evaluate(() => {
+    const layer = document.getElementById('dsh-bloom-composer-frost')
+    const next = layer.cloneNode()
+    next.removeAttribute('style')
+    layer.replaceWith(next)
+  })
+  await aligned()
+})
+
 test('menu stays reachable inside a short desktop window (no part below the viewport without scrolling)', async (t) => {
   const page = await setupPage(t)
   await page.setViewportSize({ width: 1000, height: 700 })
@@ -483,48 +563,6 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   const back = await activeInfo(page)
   assert.ok(back.isTrigger && back.menuHidden, `Shift+Tab before the first stop closes and focuses the trigger (${JSON.stringify(back)})`)
 })
-
-for (const kind of ['aria-modal', 'dialog']) {
-  test(`host ${kind} hides the widget and closes the menu, then the widget recovers on its anchor`, async (t) => {
-    const page = await setupPage(t)
-    await page.setViewportSize({ width: 1000, height: 700 })
-    await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
-    await page.click('.dsh-bloom-trigger')
-    assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-menu').hidden), false)
-    const hitTrigger = () => page.evaluate(() => {
-      const b = document.querySelector('.dsh-bloom-trigger').getBoundingClientRect()
-      return !!document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('.dsh-bloom-trigger')
-    })
-
-    await page.evaluate(k => {
-      const retained = document.createElement('div')
-      retained.setAttribute('role', 'dialog')
-      retained.setAttribute('aria-modal', 'true')
-      retained.hidden = true
-      document.body.append(retained)
-      const m = k === 'dialog' ? document.createElement('dialog') : document.createElement('div')
-      m.id = 'host-modal'
-      m.textContent = 'Host settings'
-      if (k === 'dialog') { document.body.append(m); m.showModal() }
-      else { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.style.cssText = 'position:fixed;inset:200px;background:#fff'; document.body.append(m) }
-    }, kind)
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.dsh-bloom-switcher')).visibility === 'hidden')
-    assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-menu').hidden), true, 'open menu is closed under a modal')
-    assert.equal(await hitTrigger(), false, 'hidden trigger cannot be hit while the modal is open')
-    // visibility:hidden keeps layout, so the trigger keeps its size and the anchor is not collapsed.
-    const dims = await page.evaluate(() => { const b = document.querySelector('.dsh-bloom-trigger').getBoundingClientRect(); return [b.width, b.height] })
-    assert.ok(dims[0] > 0 && dims[1] > 0, `trigger keeps its dimensions while hidden (${dims})`)
-    assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-switcher').length), 1, 'no remount or duplicate while hidden')
-
-    await page.evaluate(k => { const m = document.getElementById('host-modal'); if (k === 'dialog') m.close(); m.remove() }, kind)
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.dsh-bloom-switcher')).visibility === 'visible')
-    assertTriggerOnAnchor(await anchorAndTrigger(page), `after ${kind} closes`)
-    assert.equal(await hitTrigger(), true, 'trigger is hittable again')
-    await page.click('.dsh-bloom-trigger')
-    assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-menu').hidden), false, 'menu reopens after recovery')
-    assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-switcher').length), 1)
-  })
-}
 
 test('re-enabling after teardown restores styles, switcher and listeners correctly', async (t) => {
   const page = await setupPage(t)

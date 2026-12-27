@@ -8,6 +8,7 @@
  */
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
 import { watchSwitcherLayout } from './switcher-layout.js'
+import { scrollMoves } from './dom-observer.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
 import { applyMotion, readMotion, readVariant } from './dom.js'
 import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
@@ -620,15 +621,16 @@ export function buildSwitcherEl(initialVariant) {
   // 否则限高还停留在旧视口算出的值，底边会越界。
   // 监听挂在 window 上并按帧节流；关闭菜单后立即停掉，不再空转。
   let repositionFrame = 0
-  const reposition = () => {
-    if (repositionFrame) return
+  const menuTrigger = el.querySelector<HTMLElement>('.dsh-bloom-trigger')!
+  const onViewportChange = (event: Event) => {
+    if (repositionFrame || menuTrigger.getAttribute('aria-expanded') !== 'true') return
+    // Slot anchor movement is handled by mountSwitcher.position, including its menu.
+    if (event.type === 'scroll' && !scrollMoves(event, el)) return
     repositionFrame = requestAnimationFrame(() => {
       repositionFrame = 0
-      const menu = el.querySelector<HTMLElement>('.dsh-bloom-menu')
-      if (menu && !menu.hidden) placeMenu(el)
+      placeMenu(el)
     })
   }
-  const onViewportChange = () => reposition()
   window.addEventListener('resize', onViewportChange)
   window.addEventListener('scroll', onViewportChange, true)
   const shareStatus = (message: string) => {

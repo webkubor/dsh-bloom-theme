@@ -12,7 +12,7 @@
  * 支持通过 body[data-bloom-season-override] / body[data-bloom-daypart-override] 在测试中覆盖。
  */
 import { getLang, tr } from './lang.js'
-import { subscribeDomMutations } from './dom-observer.js'
+import { scrollMoves, subscribeDomMutations } from './dom-observer.js'
 import { applyFrostEnabled, readFrostEnabled } from './dom.js'
 import { STORAGE_SEASON_KEY } from './meta.js'
 
@@ -179,15 +179,23 @@ export function buildComposerFrostLayer(doc: Document): HTMLElement {
   return el
 }
 
+const CARD = 'div[class*="_composer"] div[class*="_card"]'
+const SEAT_CARD = '[data-composer-seat] div[class*="_card"]'
+const FROST_TARGETS = [CARD, SEAT_CARD, '#' + COMPOSER_FROST_ID].join(', ')
+
 function findComposerCard(): HTMLElement | null {
   if (document.querySelector('[role="dialog"][aria-modal="true"]')) return null
-  const card =
-    document.querySelector<HTMLElement>('div[class*="_composer"] div[class*="_card"]') ??
-    document.querySelector<HTMLElement>('[data-composer-seat] div[class*="_card"]')
-  if (!card) return null
-  const r = card.getBoundingClientRect()
-  if (r.width < 120 || r.height <= 0) return null
-  return card
+  return document.querySelector<HTMLElement>(CARD) ?? document.querySelector<HTMLElement>(SEAT_CARD)
+}
+
+// Test only the changed subtrees, not the entire conversation on every update.
+function changesFrostTargets(record: MutationRecord): boolean {
+  if (record.type === 'attributes') return record.attributeName === 'data-bloom-frost'
+  for (const node of record.addedNodes) {
+    if (node instanceof Element && (node.matches(FROST_TARGETS) || node.querySelector(FROST_TARGETS))) return true
+  }
+  // Detached cards and layers are caught by isConnected.
+  return false
 }
 
 export function initComposerFrost(): () => void {
@@ -198,6 +206,8 @@ export function initComposerFrost(): () => void {
   let ownsLayer = false
   let rafId = 0
   let lastSig = ''
+  let targetsDirty = true
+  let layer: HTMLElement | null = null
   let observedCard: HTMLElement | null = null
   let ro: ResizeObserver | null = null
 
@@ -221,27 +231,36 @@ export function initComposerFrost(): () => void {
 
   const sync = () => {
     if (disposed) return
-    const layer = getOrCreateLayer()
+    const refresh = targetsDirty || !layer?.isConnected || observedCard?.isConnected === false
+    if (refresh) {
+      const next = getOrCreateLayer()
+      if (layer !== next) lastSig = ''
+      layer = next
+    }
     if (!layer) return
-    if (!readFrostEnabled()) {
-      layer.hidden = true
+    if (refresh) {
+      targetsDirty = false
+      const card = readFrostEnabled() ? findComposerCard() : null
+      if (observedCard !== card) {
+        ro?.disconnect()
+        observedCard = card
+        if (card && typeof ResizeObserver === 'function') {
+          ro ??= new ResizeObserver(() => scheduleSync())
+          ro.observe(card)
+        }
+      }
+    }
+    const card = observedCard
+    const r = card?.getBoundingClientRect()
+    if (!card || !r || r.width < 120 || r.height <= 0) {
+      if (!layer.hidden) layer.hidden = true
       return
     }
-    const card = findComposerCard()
-    if (!card) {
-      layer.hidden = true
-      return
-    }
-    if (observedCard !== card && typeof ResizeObserver === 'function') {
-      ro?.disconnect()
-      ro = new ResizeObserver(() => scheduleSync())
-      ro.observe(card)
-      observedCard = card
-    }
-    const r = card.getBoundingClientRect()
     const radius = window.getComputedStyle(card).borderRadius || '16px'
-    const snap = getSeasonSnapshot()
-    const sig = `${Math.round(r.left)}:${Math.round(r.top)}:${Math.round(r.width)}:${Math.round(r.height)}:${radius}:${snap.season}:${snap.daypart}`
+    const now = new Date()
+    const season = resolveSeason(now)
+    const daypart = resolveDaypart(now)
+    const sig = `${Math.round(r.left)}:${Math.round(r.top)}:${Math.round(r.width)}:${Math.round(r.height)}:${radius}:${season}:${daypart}`
     if (sig !== lastSig) {
       lastSig = sig
       layer.style.left = `${r.left.toFixed(1)}px`
@@ -249,10 +268,10 @@ export function initComposerFrost(): () => void {
       layer.style.width = `${r.width.toFixed(1)}px`
       layer.style.height = `${r.height.toFixed(1)}px`
       layer.style.borderRadius = radius
-      layer.dataset.bloomSeason = snap.season
-      layer.dataset.bloomDaypart = snap.daypart
+      layer.dataset.bloomSeason = season
+      layer.dataset.bloomDaypart = daypart
     }
-    layer.hidden = false
+    if (layer.hidden) layer.hidden = false
   }
 
   const scheduleSync = () => {
@@ -268,13 +287,17 @@ export function initComposerFrost(): () => void {
       const n = rec.target
       const el = n instanceof Element ? n : n?.parentElement
       if (!el?.closest(`#${COMPOSER_FROST_ID}, #dsh-bloom-home-studio, #dsh-bloom-typing-sparks, #dsh-bloom-ripples, #dsh-bloom-sparkles`)) {
+        if (!targetsDirty && changesFrostTargets(rec)) targetsDirty = true
         scheduleSync()
-        return
+        if (targetsDirty) return
       }
     }
   })
+  const onScroll = (event: Event) => {
+    if (observedCard && scrollMoves(event, observedCard)) scheduleSync()
+  }
   window.addEventListener('resize', scheduleSync, { passive: true })
-  window.addEventListener('scroll', scheduleSync, { passive: true, capture: true })
+  window.addEventListener('scroll', onScroll, { passive: true, capture: true })
 
   sync()
 
@@ -289,7 +312,7 @@ export function initComposerFrost(): () => void {
       rafId = 0
     }
     window.removeEventListener('resize', scheduleSync)
-    window.removeEventListener('scroll', scheduleSync, true)
+    window.removeEventListener('scroll', onScroll, true)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${COMPOSER_FROST_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
       else cur.hidden = true

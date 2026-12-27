@@ -1,3 +1,4 @@
+import { scrollMoves } from './dom-observer.js'
 /** Observe Bloom's own anchor, without a perpetual animation-frame loop. */
 const MODAL = 'dialog[open], [role="dialog"][aria-modal="true"]'
 
@@ -41,14 +42,15 @@ function watchAnchorMove(anchor: HTMLElement, changed: () => void): () => void {
   // A resize/scroll can change viewport clipping as well as the anchor's position.
   const reset = () => { changed(); arm() }
   window.addEventListener('resize', reset)
-  window.addEventListener('scroll', reset, true)
+  const onScroll = (event: Event) => { if (scrollMoves(event, anchor)) reset() }
+  window.addEventListener('scroll', onScroll, true)
   const resize = new ResizeObserver(reset)
   resize.observe(anchor)
   return () => {
     observer?.disconnect()
     resize.disconnect()
     window.removeEventListener('resize', reset)
-    window.removeEventListener('scroll', reset, true)
+    window.removeEventListener('scroll', onScroll, true)
   }
 }
 

@@ -244,6 +244,42 @@ test('clicking ambient background disturbs 2D glyph wave canvas in matrix mode; 
   assert.equal(fgActive, false)
 })
 
+test('matrix accepts empty space beside prose without firing on text or controls', async t => {
+  const page = await setupPage(t, { deviceScaleFactor: 1.5 })
+  await page.evaluate(() => {
+    document.body.dataset.bloomAmbienceDark = 'matrix'
+    document.body.insertAdjacentHTML('beforeend', `<section id="prose" style="position:fixed;left:250px;top:400px;width:650px;z-index:10;font:18px/1.5 sans-serif">
+      <p>普通段落</p><h3><strong>Title</strong></h3><ul><li>列表内容</li></ul>
+      <blockquote><p>这一行的文字比下一行要长很多，不能按整个段落判断<br>短行</p></blockquote>
+      <p id="wrapped" style="width:24ch;font:18px/1.5 monospace;word-break:break-all">abcdefghijklmnopqrstuvwxyz123</p>
+      <button style="width:500px">Button</button>
+    </section>`)
+  })
+  const canvas = page.locator('canvas.dsh-bloom-ripple-canvas')
+  const click = async (x, y, expected, label) => {
+    await page.waitForTimeout(80) // let the 60 ms ripple throttle expire
+    await canvas.evaluate(el => { delete el.dataset.lastX; delete el.dataset.lastY })
+    await page.mouse.click(x, y)
+    const origin = await canvas.evaluate(el => [el.dataset.lastX, el.dataset.lastY])
+    assert.deepEqual(origin, expected ? [String(x), String(y)] : [undefined, undefined], label)
+  }
+  for (const sel of ['#prose > p:first-child', '#prose strong', '#prose li', '#prose blockquote p', '#wrapped']) {
+    const [x, y, end] = await page.locator(sel).evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el.lastChild)
+      const rects = range.getClientRects()
+      const rect = rects[rects.length - 1]
+      return [Math.round(rect.left + 5), Math.round(rect.top + rect.height / 2), Math.ceil(rect.right)]
+    })
+    await click(x, y, false, `${sel} text`)
+    await click(end + 12, y, true, `${sel} trailing blank`)
+  }
+  const button = await page.locator('#prose button').boundingBox()
+  await click(Math.round(button.x + 16), Math.round(button.y + button.height / 2), false, 'button padding')
+  const bubble = await page.locator('.m_bubble').boundingBox()
+  await click(Math.round(bubble.x + bubble.width - 10), Math.round(bubble.y + 10), false, 'bubble padding')
+})
+
 test('matrix changes only dirty cells, restores idle pixels and releases the canvas when disabled', async t => {
   const page = await setupPage(t, { deviceScaleFactor: 1.5 })
   const result = await page.evaluate(async () => {

@@ -37,7 +37,6 @@ const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x11223344]).buffer)[0] ==
 const FOREGROUND_SELECTOR = [
   'button', 'a', 'input', 'textarea', 'select', 'label', 'summary', 'details', 'dialog',
   'img', 'video', 'audio', 'canvas', 'svg', 'pre', 'code', 'table',
-  'p', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   '[contenteditable="true"]',
   '[role="button"]', '[role="link"]', '[role="menuitem"]', '[role="menuitemradio"]',
   '[role="option"]', '[role="radio"]', '[role="checkbox"]', '[role="switch"]',
@@ -383,10 +382,28 @@ export function buildRipplesLayer(doc: Document): HTMLElement {
   return el
 }
 
-export function isAmbientBackgroundTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false
-  if (!document.body || !document.body.contains(target)) return false
-  return target.closest(FOREGROUND_SELECTOR) === null
+// A paragraph fills its row. The caret snaps to the nearest text even in the blank
+// part, so check the adjacent characters on their individual visual lines.
+const PROSE_SELECTOR = 'p, li, blockquote, h1, h2, h3, h4, h5, h6'
+
+export function isAmbientBackgroundTarget(target: EventTarget | null, x?: number, y?: number): boolean {
+  if (!(target instanceof Element) || !document.body?.contains(target)) return false
+  if (target.closest(FOREGROUND_SELECTOR)) return false
+  if (!target.closest(PROSE_SELECTOR)) return true
+  if (x === undefined || y === undefined) return false
+
+  const caret = document.caretPositionFromPoint?.(x, y)
+  const range = caret ? document.createRange() : document.caretRangeFromPoint?.(x, y)
+  if (!range) return false
+  const node = caret?.offsetNode ?? range.startContainer
+  if (!(node instanceof Text)) return true
+  const offset = caret?.offset ?? range.startOffset
+  range.setStart(node, Math.max(0, offset - 1))
+  range.setEnd(node, Math.min(node.length, offset + 1))
+  for (const rect of range.getClientRects()) {
+    if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) return false
+  }
+  return true
 }
 
 function isMatrixAmbienceActive(): boolean {
@@ -696,7 +713,7 @@ export function initAmbientRipple(): () => void {
 
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0 || !isMatrixAmbienceActive() || !isMotionAllowed() || document.hidden) return
-    if (!isAmbientBackgroundTarget(e.target)) return
+    if (!isAmbientBackgroundTarget(e.target, e.clientX, e.clientY)) return
     const now = performance.now()
     if (lastClickAt > 0 && now - lastClickAt < RIPPLE_THROTTLE_MS) return
     lastClickAt = now

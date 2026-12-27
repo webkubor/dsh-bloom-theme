@@ -82,6 +82,21 @@ ${scope(':hover')},
 ${scope(':focus-within')} { border-color: transparent; box-shadow: none; }
 ${ROOT} div[class*="_bubble"] { backdrop-filter: none; -webkit-backdrop-filter: none; contain: style; }
 ${ROOT} .md-code-block { contain: style; }
+/* In the host Shiki layout the banner already owns its top corners. Round the
+   actual code background instead of clipping the sticky banner on every scroll.
+   Keep the generic clip for streaming text, diffs and nonstandard wrappers. */
+${ROOT} .md-code-block:has(> [data-code-block-content]:last-child > div:only-child > pre.shiki:only-child) {
+  overflow: visible;
+}
+${ROOT} .md-code-block > [data-code-block-content]:last-child > div:only-child > pre.shiki:only-child {
+  --bloom-code-inner-radius: max(0px, calc(var(--dsl-code-block-border-radius, var(--dsw-radius-lg, 12px)) - 1px));
+  border-bottom-left-radius: var(--bloom-code-inner-radius);
+  border-bottom-right-radius: var(--bloom-code-inner-radius);
+}
+${ROOT} .md-code-block > [data-code-block-content]:only-child > div:only-child > pre.shiki:only-child {
+  border-top-left-radius: var(--bloom-code-inner-radius);
+  border-top-right-radius: var(--bloom-code-inner-radius);
+}
 /* 宿主给高亮完成的 pre.shiki 强制铺实色，标题栏也有底色。只跳过被遮住的
    滤镜；保持原有层叠上下文和 sticky 复制栏，不影响透明的流式、diff 及普通代码。 */
 html body[data-bloom-variant]:is([data-bloom-glass="matte"], [data-bloom-glass="frosted"])

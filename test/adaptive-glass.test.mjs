@@ -185,25 +185,31 @@ test('only opaque highlighted blocks skip diffuse blur; the copy banner still st
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('afterbegin', `<style>
       #feed { height: 140px; overflow: auto; }
+      .md-code-block { --dsl-code-block-border-radius: 14px; border-radius: var(--dsl-code-block-border-radius); }
       .x_bannerWrap { position: sticky; top: 0; background: var(--dsw-alias-bg-base); }
       .md-code-block :where(pre.shiki) { background: var(--dsw-alias-markdown-code-block) !important; }
     </style><div id="feed"><div class="md-code-block"><div class="x_bannerWrap">Copy</div>
       <div data-code-block-content><div><pre style="height:400px;margin:0">Stream</pre></div></div>
     </div></div>`)
   })
-  for (const mode of ['matte', 'frosted']) {
+  for (const mode of ['matte', 'frosted', 'liquid']) {
     await select(page, mode)
     const result = await page.evaluate(() => {
       const block = document.querySelector('.md-code-block'), pre = block.querySelector('pre')
       const blur = () => getComputedStyle(block).backdropFilter
       pre.className = 'plain'
       const plain = blur()
+      const plainClip = getComputedStyle(block).overflow
       pre.className = 'shiki'
       block.parentElement.scrollTop = 100
       const delta = block.firstElementChild.getBoundingClientRect().top - block.parentElement.getBoundingClientRect().top
-      return { plain, highlighted: blur(), delta, top: block.getBoundingClientRect().top }
+      return { plain, plainClip, highlighted: blur(), delta, top: block.getBoundingClientRect().top,
+        overflow: getComputedStyle(block).overflow, radius: getComputedStyle(pre).borderBottomLeftRadius }
     })
-    assert.match(result.plain, mode === 'matte' ? /blur\(8px\)/ : /blur\(24px\)/)
+    if (mode !== 'liquid') assert.match(result.plain, mode === 'matte' ? /blur\(8px\)/ : /blur\(24px\)/)
+    assert.equal(result.plainClip, 'clip')
+    assert.equal(result.overflow, 'visible')
+    assert.equal(result.radius, '13px')
     assert.equal(result.highlighted, 'none')
     assert.ok(result.top < 0)
     assert.equal(result.delta, 0)

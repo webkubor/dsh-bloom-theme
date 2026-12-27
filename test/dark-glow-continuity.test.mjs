@@ -171,3 +171,57 @@ test('host active and embedded seat backgrounds preserve the same pixels regardl
   console.log('continuity failures:', JSON.stringify(results.map(({ mode, order, variant, max }) => ({ mode, order, variant, max }))))
   assert.deepEqual(results, [], 'host background or Bloom seat layer causes visible discontinuity')
 })
+
+test('active chat keeps its backdrop outside the scrollport, aligned behind a growing composer', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.BLOOM_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: 'reduce' })
+  await page.setContent(`<!doctype html><style>${hostCSS}</style>
+    <body data-ds-dark-theme data-bloom-variant="aurora" data-bloom-ambience-dark="matrix">
+    <span id="text" style="position:absolute;left:-9999px">A</span>
+    <div class="kiGsTW_root" data-phase="active" style="margin:0 48px 0 96px">
+      <div class="kiGsTW_body" data-conversation-content data-content-phase="active">
+        <div style="display:contents"><div class="kiGsTW_scrollBody" data-conversation-scroll>
+          <div id="messages" style="flex:none;height:4000px"><div class="x_bubble"></div></div>
+          <div class="kiGsTW_composerSeat" data-composer-seat style="height:180px">
+            <button style="width:50px;height:40px">Send</button>
+          </div>
+        </div></div>
+      </div>
+    </div></body>`)
+  await page.addScriptTag({ content: outputFiles[0].text })
+  await page.evaluate(() => {
+    for (const css of window.productionStyles) {
+      const style = document.createElement('style'); style.textContent = css; document.head.append(style)
+    }
+  })
+  const seat = page.locator('[data-composer-seat]')
+  const chat = page.locator('.kiGsTW_body')
+  const readLayer = () => chat.evaluate(el => {
+    const s = getComputedStyle(el, '::after')
+    return [s.content, parseFloat(s.width), parseFloat(s.height), s.pointerEvents]
+  })
+  for (const [height, top] of [[180, 0], [240, 2350], [120, 800]]) {
+    await seat.evaluate((el, [h, y]) => { el.style.height = `${h}px`; el.parentElement.scrollTop = y }, [height, top])
+    const box = await seat.boundingBox()
+    assert.deepEqual(await readLayer(), ['""', box.width, height, 'none'])
+    assert.equal(await seat.evaluate(el => getComputedStyle(el, '::before').content), 'none')
+    assert.equal(box.y + height, 600)
+    const actual = await pixels(page)
+    // Compare the same layout to the previous viewport-aligned paint path.
+    await chat.evaluate(el => el.removeAttribute('data-conversation-content'))
+    const original = await pixels(page)
+    assert.ok(actual.colors.every((rgb, i) => difference(rgb, original.colors[i]) <= 2), `height ${height}, scroll ${top}`)
+    await chat.evaluate(el => el.setAttribute('data-conversation-content', ''))
+  }
+  // An opaque transcript must disappear under the seat without covering its controls.
+  await page.locator('#messages').evaluate(el => { el.style.background = 'red' })
+  await seat.evaluate(el => { el.style.height = '180px' })
+  await page.locator('button').evaluate(el => { el.style.background = 'lime'; el.style.border = 'none' })
+  const { colors } = await pixels(page)
+  assert.ok(colors[points.findIndex(([x, y]) => x === 400 && y === 530)][0] < 150)
+  assert.ok(colors[points.findIndex(([x, y]) => x === 100 && y === 440)][1] > 200)
+  await chat.evaluate(el => { el.dataset.contentPhase = 'hero' })
+  assert.equal((await readLayer())[0], 'none')
+  assert.notEqual(await seat.evaluate(el => getComputedStyle(el, '::before').content), 'none')
+})

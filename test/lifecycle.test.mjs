@@ -564,6 +564,116 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   assert.ok(back.isTrigger && back.menuHidden, `Shift+Tab before the first stop closes and focuses the trigger (${JSON.stringify(back)})`)
 })
 
+test('account and settings clicks skip closed menu cleanup and document-wide modal scans', async t => {
+  const page = await setupPage(t)
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<button id="account">Account</button><div class="x_composer"><div class="x_card" style="width:400px;height:80px"></div></div>')
+    window.applyModule(window.mockLocale, window.mockTheme)
+  })
+  await page.waitForSelector('.dsh-bloom-trigger')
+  await page.waitForFunction(() => document.getElementById('dsh-bloom-composer-frost')?.hidden === false)
+  const result = await page.evaluate(async () => {
+    const root = document.querySelector('.dsh-bloom-switcher')
+    const menu = root.querySelector('.dsh-bloom-menu')
+    const layer = document.getElementById('dsh-bloom-composer-frost')
+    const settle = async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame) }
+    await settle()
+    const scans = []
+    const states = []
+    const observer = new MutationObserver(records => { writes += records.length })
+    let writes = 0
+    observer.observe(menu, { attributes: true, childList: true, subtree: true })
+    observer.observe(root.querySelector('.dsh-bloom-trigger'), { attributeFilter: ['aria-expanded'] })
+    for (const scope of [document, document.body]) {
+      for (const key of ['querySelector', 'querySelectorAll']) {
+        const query = scope[key]
+        scope[key] = function (sel) {
+          if (/aria-modal|dialog|_composer|composer-frost/.test(sel)) scans.push(sel)
+          return query.call(this, sel)
+        }
+      }
+    }
+    const sample = async () => {
+      await settle()
+      states.push([getComputedStyle(root).visibility, layer.hidden])
+    }
+    const account = document.getElementById('account')
+    const portal = document.createElement('aside')
+    portal.innerHTML = '<button role="menuitem">Settings</button>'
+    account.onclick = () => document.body.append(portal)
+    portal.firstChild.onclick = e => {
+      e.stopPropagation()
+      portal.innerHTML = '<section role="dialog" aria-modal="true">Settings</section>'
+    }
+    account.click()
+    await sample()
+    portal.firstChild.click()
+    await sample()
+    portal.firstChild.setAttribute('aria-modal', 'false')
+    await sample()
+    portal.firstChild.setAttribute('aria-modal', 'true')
+    await sample()
+    portal.hidden = true
+    await sample()
+    portal.remove()
+    await sample()
+    observer.disconnect()
+    return { scans, writes, states }
+  })
+  assert.equal(result.writes, 0)
+  assert.deepEqual(result.scans, [])
+  assert.deepEqual(result.states, [
+    ['visible', false], ['hidden', true], ['visible', false], ['hidden', true],
+    // A retained ARIA modal still masks frost, but its hidden ancestor frees the header.
+    ['visible', true], ['visible', false],
+  ])
+  await page.click('.dsh-bloom-trigger')
+  await page.evaluate(() => document.getElementById('account').click())
+  assert.equal(await page.locator('.dsh-bloom-menu').isVisible(), false, 'outside click still closes an open menu')
+})
+
+for (const kind of ['aria-modal', 'dialog']) {
+  test(`host ${kind} hides the widget and closes the menu, then the widget recovers on its anchor`, async (t) => {
+    const page = await setupPage(t)
+    await page.setViewportSize({ width: 1000, height: 700 })
+    await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+    await page.click('.dsh-bloom-trigger')
+    assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-menu').hidden), false)
+    const hitTrigger = () => page.evaluate(() => {
+      const b = document.querySelector('.dsh-bloom-trigger').getBoundingClientRect()
+      return !!document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('.dsh-bloom-trigger')
+    })
+
+    await page.evaluate(k => {
+      const retained = document.createElement('div')
+      retained.setAttribute('role', 'dialog')
+      retained.setAttribute('aria-modal', 'true')
+      retained.hidden = true
+      document.body.append(retained)
+      const m = k === 'dialog' ? document.createElement('dialog') : document.createElement('div')
+      m.id = 'host-modal'
+      m.textContent = 'Host settings'
+      if (k === 'dialog') { document.body.append(m); m.showModal() }
+      else { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.style.cssText = 'position:fixed;inset:200px;background:#fff'; document.body.append(m) }
+    }, kind)
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.dsh-bloom-switcher')).visibility === 'hidden')
+    assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-menu').hidden), true, 'open menu is closed under a modal')
+    assert.equal(await hitTrigger(), false, 'hidden trigger cannot be hit while the modal is open')
+    // visibility:hidden keeps layout, so the trigger keeps its size and the anchor is not collapsed.
+    const dims = await page.evaluate(() => { const b = document.querySelector('.dsh-bloom-trigger').getBoundingClientRect(); return [b.width, b.height] })
+    assert.ok(dims[0] > 0 && dims[1] > 0, `trigger keeps its dimensions while hidden (${dims})`)
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-switcher').length), 1, 'no remount or duplicate while hidden')
+
+    await page.evaluate(k => { const m = document.getElementById('host-modal'); if (k === 'dialog') m.close(); m.remove() }, kind)
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.dsh-bloom-switcher')).visibility === 'visible')
+    assertTriggerOnAnchor(await anchorAndTrigger(page), `after ${kind} closes`)
+    assert.equal(await hitTrigger(), true, 'trigger is hittable again')
+    await page.click('.dsh-bloom-trigger')
+    assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-menu').hidden), false, 'menu reopens after recovery')
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.dsh-bloom-switcher').length), 1)
+  })
+}
+
 test('re-enabling after teardown restores styles, switcher and listeners correctly', async (t) => {
   const page = await setupPage(t)
   await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))

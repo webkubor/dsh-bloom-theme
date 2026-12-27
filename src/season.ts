@@ -12,7 +12,7 @@
  * 支持通过 body[data-bloom-season-override] / body[data-bloom-daypart-override] 在测试中覆盖。
  */
 import { getLang, tr } from './lang.js'
-import { scrollMoves, subscribeDomMutations } from './dom-observer.js'
+import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { applyFrostEnabled, readFrostEnabled } from './dom.js'
 import { STORAGE_SEASON_KEY } from './meta.js'
 
@@ -184,7 +184,6 @@ const SEAT_CARD = '[data-composer-seat] div[class*="_card"]'
 const FROST_TARGETS = [CARD, SEAT_CARD, '#' + COMPOSER_FROST_ID].join(', ')
 
 function findComposerCard(): HTMLElement | null {
-  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return null
   return document.querySelector<HTMLElement>(CARD) ?? document.querySelector<HTMLElement>(SEAT_CARD)
 }
 
@@ -250,6 +249,13 @@ export function initComposerFrost(): () => void {
         }
       }
     }
+    // A settings portal only masks the frost; keep the card and its observer for recovery.
+    for (const modal of modals.elements) {
+      if (modal.matches(ARIA_MODAL)) {
+        if (!layer.hidden) layer.hidden = true
+        return
+      }
+    }
     const card = observedCard
     const r = card?.getBoundingClientRect()
     if (!card || !r || r.width < 120 || r.height <= 0) {
@@ -282,6 +288,7 @@ export function initComposerFrost(): () => void {
     })
   }
 
+  const modals = watchModals(scheduleSync)
   const stopDomObserver = subscribeDomMutations((records) => {
     for (const rec of records) {
       const n = rec.target
@@ -303,6 +310,7 @@ export function initComposerFrost(): () => void {
 
   const dispose = () => {
     disposed = true
+    modals.dispose()
     stopDomObserver()
     ro?.disconnect()
     ro = null

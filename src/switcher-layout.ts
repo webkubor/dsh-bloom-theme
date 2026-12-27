@@ -1,18 +1,4 @@
-import { scrollMoves } from './dom-observer.js'
-/** Observe Bloom's own anchor, without a perpetual animation-frame loop. */
-const MODAL = 'dialog[open], [role="dialog"][aria-modal="true"]'
-
-function hasModal(node: Node): boolean {
-  return node instanceof Element && (node.matches(MODAL) || !!node.querySelector(MODAL))
-}
-
-function modalVisibilityChanged(records: MutationRecord[], modals: HTMLElement[]): boolean {
-  return records.some(record => {
-    if (record.type === 'childList') return [...record.addedNodes, ...record.removedNodes].some(hasModal)
-    const target = record.target as Element
-    return target.matches('dialog, [role="dialog"]') || modals.some(modal => target.contains(modal))
-  })
-}
+import { scrollMoves, watchModals } from './dom-observer.js'
 
 /** A viewport intersection box fitted to the anchor detects moves without reading it every frame. */
 function watchAnchorMove(anchor: HTMLElement, changed: () => void): () => void {
@@ -54,34 +40,26 @@ function watchAnchorMove(anchor: HTMLElement, changed: () => void): () => void {
   }
 }
 
+/** Observe Bloom's own anchor, without a perpetual animation-frame loop. */
 export function watchSwitcherLayout(
   el: HTMLElement, anchor: HTMLElement, trigger: HTMLElement, position: (covered: boolean) => void,
 ): () => void {
   let frame = 0
   let disposed = false
-  let modalDirty = true
-  let modals: HTMLElement[] = []
   const update = () => {
     frame = 0
     if (disposed) return
-    if (modalDirty) {
-      modalDirty = false
-      modals = Array.from(document.querySelectorAll<HTMLElement>(MODAL)).filter(modal => !el.contains(modal))
-    }
     // Media queries can hide an existing modal without a DOM mutation.
-    const covered = modals.some(modal => modal.getClientRects().length > 0 && getComputedStyle(modal).visibility !== 'hidden')
-    position(covered)
+    for (const modal of modals.elements) {
+      if (!el.contains(modal) && modal.getClientRects().length && getComputedStyle(modal).visibility !== 'hidden') {
+        position(true)
+        return
+      }
+    }
+    position(false)
   }
   const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(update) }
-  const modalObserver = new MutationObserver(records => {
-    if (!modalVisibilityChanged(records, modals)) return
-    modalDirty = true
-    schedule()
-  })
-  modalObserver.observe(document.body, {
-    childList: true, subtree: true, attributes: true,
-    attributeFilter: ['open', 'role', 'aria-modal', 'aria-hidden', 'hidden', 'class', 'style'],
-  })
+  const modals = watchModals(schedule)
   update()
   const stopMove = watchAnchorMove(anchor, schedule)
   const resize = new ResizeObserver(schedule)
@@ -91,6 +69,6 @@ export function watchSwitcherLayout(
     cancelAnimationFrame(frame)
     stopMove()
     resize.disconnect()
-    modalObserver.disconnect()
+    modals.dispose()
   }
 }

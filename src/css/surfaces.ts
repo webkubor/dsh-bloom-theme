@@ -82,6 +82,14 @@ ${scope(':hover')},
 ${scope(':focus-within')} { border-color: transparent; box-shadow: none; }
 ${ROOT} div[class*="_bubble"] { backdrop-filter: none; -webkit-backdrop-filter: none; contain: style; }
 ${ROOT} .md-code-block { contain: style; }
+/* 宿主给高亮完成的 pre.shiki 强制铺实色，标题栏也有底色。只跳过被遮住的
+   滤镜；保持原有层叠上下文和 sticky 复制栏，不影响透明的流式、diff 及普通代码。 */
+html body[data-bloom-variant]:is([data-bloom-glass="matte"], [data-bloom-glass="frosted"])
+  .md-code-block:has(> [data-code-block-content] > div > pre.shiki) {
+  isolation: isolate;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 /* [LES-36] */
 ${scope()} {
   background-color: transparent;

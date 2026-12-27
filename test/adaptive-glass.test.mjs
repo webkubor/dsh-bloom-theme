@@ -139,6 +139,89 @@ for (const dark of [false, true]) {
   })
 }
 
+test('host account and model menus sample only the material layer, including accessibility fallbacks', async t => {
+  const page = await setup(t)
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', `<style>
+      body { --dsw-menu-backdrop-filter: blur(40px) saturate(150%); }
+      .x_surface { position: relative; isolation: isolate; }
+      .x_material { position: absolute; inset: 0; z-index: -1; backdrop-filter: var(--dsw-menu-backdrop-filter); background: var(--dsw-menu-surface-fill); }
+    </style><div class="x_surface x_list x_portal" data-menu-material="translucent"><div class="x_material"></div>Settings</div>
+    <div class="x_surface x_menu" data-menu-material="translucent"><div class="x_material"></div><i class="fixed-probe"></i>Model</div>`)
+  })
+  const check = async (mode, filter) => {
+    await select(page, mode)
+    const menus = await page.locator('.x_surface').evaluateAll(nodes => nodes.map(el => {
+      const material = getComputedStyle(el.firstElementChild)
+      return [getComputedStyle(el).backdropFilter, material.backdropFilter, material.backgroundColor]
+    }))
+    assert.equal(menus.length, 2)
+    for (const [outer, inner, fill] of menus) {
+      assert.equal(outer, 'none', mode)
+      assert.equal(inner, filter, mode)
+      if (filter === 'none') assert.doesNotMatch(fill, /rgba|\//, mode)
+    }
+    assert.deepEqual(await page.locator('.x_menu .fixed-probe').evaluate(el => {
+      const { x, y } = el.getBoundingClientRect(); return [x, y]
+    }), [7, 9], mode)
+  }
+  for (const dark of [false, true]) {
+    await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), dark)
+    await check(null, 'blur(22px) saturate(1.25)')
+    await check('liquid', 'blur(22px) saturate(1.25)')
+    await check('matte', 'blur(8px) saturate(1.02)')
+    await check('frosted', 'blur(24px) saturate(1.15)')
+    await check('solid', 'none')
+  }
+  await emulate(page, [{ name: 'prefers-reduced-transparency', value: 'reduce' }])
+  await check(null, 'none')
+  await check('liquid', 'blur(22px) saturate(1.25)')
+  await emulate(page, [{ name: 'prefers-contrast', value: 'more' }])
+  await check('matte', 'none')
+})
+
+test('only opaque highlighted blocks skip diffuse blur; the copy banner still sticks', async t => {
+  const page = await setup(t, { dark: true })
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('afterbegin', `<style>
+      #feed { height: 140px; overflow: auto; }
+      .x_bannerWrap { position: sticky; top: 0; background: var(--dsw-alias-bg-base); }
+      .md-code-block :where(pre.shiki) { background: var(--dsw-alias-markdown-code-block) !important; }
+    </style><div id="feed"><div class="md-code-block"><div class="x_bannerWrap">Copy</div>
+      <div data-code-block-content><div><pre style="height:400px;margin:0">Stream</pre></div></div>
+    </div></div>`)
+  })
+  for (const mode of ['matte', 'frosted']) {
+    await select(page, mode)
+    const result = await page.evaluate(() => {
+      const block = document.querySelector('.md-code-block'), pre = block.querySelector('pre')
+      const blur = () => getComputedStyle(block).backdropFilter
+      pre.className = 'plain'
+      const plain = blur()
+      pre.className = 'shiki'
+      block.parentElement.scrollTop = 100
+      const delta = block.firstElementChild.getBoundingClientRect().top - block.parentElement.getBoundingClientRect().top
+      return { plain, highlighted: blur(), delta, top: block.getBoundingClientRect().top }
+    })
+    assert.match(result.plain, mode === 'matte' ? /blur\(8px\)/ : /blur\(24px\)/)
+    assert.equal(result.highlighted, 'none')
+    assert.ok(result.top < 0)
+    assert.equal(result.delta, 0)
+  }
+})
+
+test('composer bead samples only through the translucent light gradient with glass enabled', async t => {
+  const page = await setup(t)
+  await page.locator('.x_card').evaluate(el => el.insertAdjacentHTML('beforeend', '<div class="x_trailing"><button class="x_primary">Send</button></div>'))
+  const filter = () => page.locator('.x_primary').evaluate(el => getComputedStyle(el).backdropFilter)
+  await select(page, 'solid')
+  assert.equal(await filter(), 'none')
+  await select(page, 'liquid')
+  assert.match(await filter(), /blur\(2px\)/)
+  await page.evaluate(() => document.body.toggleAttribute('data-ds-dark-theme', true))
+  assert.equal(await filter(), 'none')
+})
+
 test('auto is liquid in both schemes; switching materials leaves background alone', async t => {
   const page = await setup(t)
   const autoStart = (await measure(page)).card.blur

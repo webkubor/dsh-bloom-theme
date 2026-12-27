@@ -63,6 +63,7 @@ ${scope(s, SURFACES)} {
 ${scope(s, FLOATING)} {
   background-color: color-mix(in oklch, ${layer} ${matte ? '78%' : '86%'}, transparent);
 }
+${s} [data-menu-material="translucent"] { --dsw-menu-backdrop-filter: ${blur}; }
 ${s} .dsh-bloom-menu { position: absolute; }
 ${s} [class*="_sidebarCol"]::before,
 ${s} header[class*="_header"]::before {
@@ -100,6 +101,10 @@ ${s} div[class*="_composer"] div[class*="_card"]:has(:focus-visible) {
 // Solid is both an accessibility fallback and a user-selectable performance tier (#146 / #158):
 // it drops every backdrop-filter, the fog/ambience layers and the animated decorations.
 const solidSurfaces = (s: string) => `
+${s} [data-menu-material="translucent"] {
+  --dsw-menu-backdrop-filter: none;
+  --dsw-menu-surface-fill: var(--dsw-alias-bg-layer-2, #fff);
+}
 ${scope(s, [...SURFACES, ...SHELLS])} {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -120,6 +125,10 @@ ${diffuseSurfaces(ROOT + '[data-bloom-glass="frosted"]' + LIGHT, false, false)}
 ${diffuseSurfaces(ROOT + '[data-bloom-glass="frosted"]' + DARK, false, true)}
 ${diffuseSurfaces(ROOT + '[data-bloom-glass="matte"]' + LIGHT, true, false)}
 ${diffuseSurfaces(ROOT + '[data-bloom-glass="matte"]' + DARK, true, true)}
+/* 模型菜单还命中 FLOATING；保留外框、底色和纹理，只让内部材质层采样一次。 */
+${ROOT_ALL} [data-menu-material="translucent"]:not([class*="_menuAnchor"]) {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
 @media not (prefers-contrast: more) {
 ${liquidSurfaces(ROOT + '[data-bloom-glass="liquid"]' + LIGHT)}
 ${liquidSurfaces(ROOT + '[data-bloom-glass="liquid"]' + DARK, true)}
@@ -178,6 +187,7 @@ body[data-bloom-variant] {
 }
 .dsh-bloom-menu { overscroll-behavior: contain; }
 @media print {
+  ${ROOT_ALL} [data-menu-material="translucent"] { --dsw-menu-backdrop-filter: none; }
   ${ROOT_ALL} { --bloom-ambience: none; --bloom-fog-glaze: none; --bloom-fog-mask: none; background: none !important; }
   html ${DECOR.join(',\n  html ')} { display: none !important; }
   ${scope(ROOT, SURFACES)} { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

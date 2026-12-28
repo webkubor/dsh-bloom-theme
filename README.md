@@ -69,6 +69,8 @@ Bloom 会一直免费。如果你也用得上，可以看看同一作者的两�
 
 - [Social Hub](https://social-hub.webkubor.online)：在本机管理多个社交账号的素材、草稿和排期，支持 macOS 与 Windows。基础版免费，Pro 为 19 美元一次买断。
 - [SkillHub](https://skillhub.webkubor.online)：盘点 Claude Code、Codex 等 AI 助手里装了哪些 Skill，找出同名冲突。本体免费开源，可另购 15 美元的离线盘点报告工具。
+- [Wicket](https://wicket.webkubor.online)：免费开源的 Mac 本地邮箱与 MCP 授权门禁，多账号验证码与 TOTP 一键复制，按范围弹窗审批 AI Agent 读信与起草回复。
+- [KyVault](https://ky.webkubor.online)：开源本地密码库与剪贴板历史工具，Agent 通过别名安全调用密钥而不接触明文。
 
 喜欢 Bloom？[点一颗 ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) 让更多人看到它，也欢迎分享你的配色。
 

@@ -1014,8 +1014,9 @@ body[data-bloom-motion="off"] .dsh-bloom-typing-horizon,
 body[data-bloom-motion="off"] .dsh-bloom-hs-tab,
 body[data-bloom-motion="off"] .dsh-bloom-hs-cell,
 body[data-bloom-motion="off"] button:has(> [data-text-shimmer]) [data-step-process-icon],
-html:has(body[data-bloom-motion="off"])::view-transition-old(root),
-html:has(body[data-bloom-motion="off"])::view-transition-new(root) {
+/* body 是 html 的直接子节点。避免每次插入菜单或消息时向下搜索整页。 */
+html:has(> body[data-bloom-motion="off"])::view-transition-old(root),
+html:has(> body[data-bloom-motion="off"])::view-transition-new(root) {
   animation: none !important;
   transition: none !important;
 }

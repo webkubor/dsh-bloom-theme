@@ -110,6 +110,31 @@ body[data-bloom-variant] [class*="_root"] [class*="_composerSeat"]::before {
   mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
 }
 
+/* Keep the viewport-aligned image outside the scrolling subtree. Only the seat size
+   is needed: the active conversation pins its seat to the bottom left (z-index 9).
+   Scope anchors per conversation, including embedded sessions. Older engines and
+   the home screen keep the original seat pseudo-element. */
+@supports (anchor-scope: --bloom-seat) and (height: anchor-size(--bloom-seat height, 0px)) {
+  @media screen and (forced-colors: none) and (not (prefers-contrast: more)) and (prefers-reduced-transparency: no-preference) {
+    body[data-bloom-variant][data-ds-dark-theme]:not([data-bloom-glass="solid"]):not([data-bloom-ambience-dark="off"]) [data-conversation-content][data-content-phase="active"] { anchor-scope: --bloom-seat; }
+    body[data-bloom-variant][data-ds-dark-theme]:not([data-bloom-glass="solid"]):not([data-bloom-ambience-dark="off"]) [data-conversation-content][data-content-phase="active"] [data-conversation-scroll] > [data-composer-seat] { anchor-name: --bloom-seat; }
+    body[data-bloom-variant][data-ds-dark-theme]:not([data-bloom-glass="solid"]):not([data-bloom-ambience-dark="off"]) [data-conversation-content][data-content-phase="active"] [data-conversation-scroll] > [data-composer-seat]::before { content: none; }
+    body[data-bloom-variant][data-ds-dark-theme]:not([data-bloom-glass="solid"]):not([data-bloom-ambience-dark="off"]) [data-conversation-content][data-content-phase="active"]::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: anchor-size(--bloom-seat width, 0px);
+      height: anchor-size(--bloom-seat height, 0px);
+      z-index: 8;
+      pointer-events: none;
+      background-color: var(--dsw-alias-bg-base, #101010);
+      background-image: var(--bloom-ambience);
+      background-attachment: fixed;
+      mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+    }
+  }
+}
 
 /* 浅色档：输入框区域用**不透明**底，不再叠 backdrop-filter。
    原来是 rgba(255,255,255,.28) + blur(5px) —— 半透明底把下方的建议文字透上来，

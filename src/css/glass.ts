@@ -306,18 +306,22 @@ body[data-ds-dark-theme] [class*="_selector"] {
     0 24px 64px -20px rgba(0,0,0,0.6);
 }
 
+/* 头像菜单也是 MenuSurface，但类名不含 _menu。滤镜交给宿主的独立材质层。 */
+body[data-bloom-variant] [data-menu-material="translucent"] {
+  --dsw-menu-backdrop-filter: blur(22px) saturate(1.25);
+}
+
 /* ── 模型选择弹窗（宿主 ModelSelect，data-menu-material 锚定，零 hash 依赖）──
    2026-12-10 实拍「弹窗有些丑」：上段全局 _menu 玻璃的白色 inset 光带在暖暗色
    下是两圈白线；搜索框完全没被皮肤化——宿主又拿前景色 token 当边框
    （border-color: oklch(0.95 0.008 70)，与 _cardActive 同病），亮边直角。
    材质层（_material，inset:0 盖底）不动类名——宿主留了官方变量
-   --dsw-menu-surface-fill / --dsh-menu-backdrop-filter（MenuSurface.module.css），
+   --dsw-menu-surface-fill / --dsw-menu-backdrop-filter（MenuSurface.module.css），
    在 surface 上重定义即可，亮暗随 token 自适应。
    ⚠️ 「_search」是子串匹配，_7KE1Ra_searchRow 里含 "_search" → 一起命中，
    与上方 _menu ⊃ _menuAnchor 同型坑：搜索框必须 :not([class*="_searchRow"])。 */
 [data-menu-material][class*="_menu"]:not([class*="_menuAnchor"]) {
   --dsw-menu-surface-fill: color-mix(in oklch, var(--dsw-alias-bg-layer-1, #fff), transparent 8%);
-  --dsh-menu-backdrop-filter: blur(22px) saturate(1.25);
 }
 [data-menu-material] [class*="_searchRow"] {
   border-bottom: 1px solid color-mix(in oklch, var(--dsw-alias-label-tertiary, #9aa4b2), transparent 86%);

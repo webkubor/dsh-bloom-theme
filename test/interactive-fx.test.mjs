@@ -244,6 +244,95 @@ test('clicking ambient background disturbs 2D glyph wave canvas in matrix mode; 
   assert.equal(fgActive, false)
 })
 
+test('matrix accepts empty space beside prose without firing on text or controls', async t => {
+  const page = await setupPage(t, { deviceScaleFactor: 1.5 })
+  await page.evaluate(() => {
+    document.body.dataset.bloomAmbienceDark = 'matrix'
+    document.body.insertAdjacentHTML('beforeend', `<section id="prose" style="position:fixed;left:250px;top:400px;width:650px;z-index:10;font:18px/1.5 sans-serif">
+      <p>普通段落</p><h3><strong>Title</strong></h3><ul><li>列表内容</li></ul>
+      <blockquote><p>这一行的文字比下一行要长很多，不能按整个段落判断<br>短行</p></blockquote>
+      <p id="wrapped" style="width:24ch;font:18px/1.5 monospace;word-break:break-all">abcdefghijklmnopqrstuvwxyz123</p>
+      <button style="width:500px">Button</button>
+    </section>`)
+  })
+  const canvas = page.locator('canvas.dsh-bloom-ripple-canvas')
+  const click = async (x, y, expected, label) => {
+    await page.waitForTimeout(80) // let the 60 ms ripple throttle expire
+    await canvas.evaluate(el => { delete el.dataset.lastX; delete el.dataset.lastY })
+    await page.mouse.click(x, y)
+    const origin = await canvas.evaluate(el => [el.dataset.lastX, el.dataset.lastY])
+    assert.deepEqual(origin, expected ? [String(x), String(y)] : [undefined, undefined], label)
+  }
+  for (const sel of ['#prose > p:first-child', '#prose strong', '#prose li', '#prose blockquote p', '#wrapped']) {
+    const [x, y, end] = await page.locator(sel).evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el.lastChild)
+      const rects = range.getClientRects()
+      const rect = rects[rects.length - 1]
+      return [Math.round(rect.left + 5), Math.round(rect.top + rect.height / 2), Math.ceil(rect.right)]
+    })
+    await click(x, y, false, `${sel} text`)
+    await click(end + 12, y, true, `${sel} trailing blank`)
+  }
+  const button = await page.locator('#prose button').boundingBox()
+  await click(Math.round(button.x + 16), Math.round(button.y + button.height / 2), false, 'button padding')
+  const bubble = await page.locator('.m_bubble').boundingBox()
+  await click(Math.round(bubble.x + bubble.width - 10), Math.round(bubble.y + 10), false, 'bubble padding')
+})
+
+test('matrix changes only dirty cells, restores idle pixels and releases the canvas when disabled', async t => {
+  const page = await setupPage(t, { deviceScaleFactor: 1.5 })
+  const result = await page.evaluate(async () => {
+    const cv = document.querySelector('canvas.dsh-bloom-ripple-canvas')
+    const ctx = cv.getContext('2d')
+    const preset = async value => {
+      document.body.dataset.bloomAmbienceDark = value
+      await Promise.resolve() // let the fixture's MutationObserver run
+    }
+    // Compare RGBA before canvas premultiplication. GPU and CPU readback can round
+    // low-alpha RGB differently when repeated getImageData switches backends.
+    let partial = false, image
+    const submit = ctx.putImageData.bind(ctx)
+    ctx.putImageData = (...args) => {
+      image = args[0]
+      if (args.length === 7 && args[5] * args[6] < cv.width * cv.height) partial = true
+      submit(...args)
+    }
+    await preset('matrix')
+    const idle = image.data.slice()
+    const readAlpha = () => ctx.getImageData(0, 0, cv.width, cv.height).data
+    const idleCanvas = readAlpha()
+    const same = () => {
+      const frame = image.data
+      if (frame.length !== idle.length || !frame.every((v, i) => v === idle[i])) return false
+      const canvas = readAlpha()
+      for (let i = 3; i < canvas.length; i += 4) if (canvas[i] !== idleCanvas[i]) return false
+      return true
+    }
+    // Drive the real canvas deterministically, without waiting for a six-second animation.
+    const original = window.requestAnimationFrame
+    const queue = []
+    window.requestAnimationFrame = cb => queue.push(cb)
+    let changed = false, frames = 0
+    try {
+      const start = performance.now()
+      document.getElementById('bg-area').dispatchEvent(new PointerEvent('pointerdown', {
+        button: 0, bubbles: true, clientX: 960, clientY: 180,
+      }))
+      while (queue.length && frames < 600) {
+        queue.shift()(start + ++frames * 1000 / 60)
+        if (frames === 10) changed = !same()
+      }
+    } finally { window.requestAnimationFrame = original }
+    const restored = same() && !cv.hasAttribute('data-active') && !queue.length
+    await preset('off')
+    const released = cv.width === 0 && cv.height === 0
+    await preset('matrix')
+    return { partial, changed, restored, released, rebuilt: same() }
+  })
+  assert.deepEqual(result, { partial: true, changed: true, restored: true, released: true, rebuilt: true })
+})
+
 test('Home Studio panel renders real stats in hero phase and hides when phase turns active', async t => {
   const page = await setupPage(t)
   await page.waitForSelector(`#${MOCK_HOME_STATS ? 'dsh-bloom-home-studio' : 'x'}:not([hidden])`, { timeout: 5000 })

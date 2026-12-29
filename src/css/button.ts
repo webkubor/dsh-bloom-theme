@@ -34,8 +34,9 @@ body[data-bloom-variant][data-ds-dark-theme] div[class*="_composer"] div[class*=
     radial-gradient(ellipse at 28% 17%, rgba(255,255,255,.26), transparent 62%),
     radial-gradient(ellipse at 79% 82%, color-mix(in oklch, var(--bloom-motion-3, var(--bloom-accent)) 16%, transparent), transparent 64%),
     linear-gradient(145deg, color-mix(in oklch, var(--dsw-alias-bg-layer-2, #343943) 88%, var(--bloom-motion-1)), color-mix(in oklch, var(--dsw-alias-bg-layer-1, #1b2028) 90%, var(--bloom-motion-2)));
-  -webkit-backdrop-filter: blur(2px) saturate(1.15);
-  backdrop-filter: blur(2px) saturate(1.15);
+  /* 深色底层是不透明渐变，常态与悬停都看不到背后的采样。保留高光和圆环。 */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: inset 0 1px 1px rgba(255,255,255,.34), inset 0 -2px 3px rgba(0,0,0,.28), 0 6px 12px -6px rgba(0,0,0,.35);
 }
 body[data-bloom-variant][data-ds-dark-theme] div[class*="_composer"] div[class*="_trailing"] button[class*="_primary"]:not(:disabled):hover {
@@ -62,6 +63,10 @@ body[data-bloom-variant][data-ds-dark-theme] div[class*="_composer"] div[class*=
   }
 }
 body[data-bloom-variant] div[class*="_composer"] div[class*="_trailing"] button[class*="_primary"]:disabled:not([data-sending]) { opacity: .68; }
+body[data-bloom-variant][data-bloom-glass="solid"] div[class*="_composer"] div[class*="_trailing"] button[class*="_primary"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 @media (prefers-reduced-transparency: reduce) {
   html body[data-bloom-variant]:not([data-bloom-glass]) div[class*="_composer"] div[class*="_trailing"] button[class*="_primary"]::before { display: none; }
   html body[data-bloom-variant]:not([data-bloom-glass]) div[class*="_composer"] div[class*="_trailing"] button[class*="_primary"] {

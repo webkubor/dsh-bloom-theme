@@ -8,6 +8,7 @@
  */
 import { FEATURED_VARIANTS, isNewVariant, PALETTE, VARIANTS } from './palette.js'
 import { watchSwitcherLayout } from './switcher-layout.js'
+import { scrollMoves } from './dom-observer.js'
 import { resetRotationTimer, startRotation } from './rotation.js'
 import { applyMotion, readMotion, readVariant } from './dom.js'
 import { PLUGIN_ID, PLUGIN_VERSION, PLUGIN_VERSION_LABEL, STORAGE_KEY } from './meta.js'
@@ -353,13 +354,12 @@ export function buildSwitcherHTML(currentVariant) {
 
 const closeShareSessions = new WeakMap<HTMLElement, () => void>()
 export function closeMenu(root: HTMLElement) {
-  closeShareSessions.get(root)?.()
   const menu = root.querySelector<HTMLElement>('.dsh-bloom-menu')
-  const trigger = root.querySelector<HTMLElement>('.dsh-bloom-trigger')
-  if (menu) {
-    menu.hidden = true
-    menu.classList.remove('is-entering')  }
-  if (trigger) trigger.setAttribute('aria-expanded', 'false')
+  if (!menu || menu.hidden) return
+  closeShareSessions.get(root)?.()
+  menu.hidden = true
+  menu.classList.remove('is-entering')
+  root.querySelector('.dsh-bloom-trigger')?.setAttribute('aria-expanded', 'false')
 }
 
 /**
@@ -620,15 +620,16 @@ export function buildSwitcherEl(initialVariant) {
   // 否则限高还停留在旧视口算出的值，底边会越界。
   // 监听挂在 window 上并按帧节流；关闭菜单后立即停掉，不再空转。
   let repositionFrame = 0
-  const reposition = () => {
-    if (repositionFrame) return
+  const menuTrigger = el.querySelector<HTMLElement>('.dsh-bloom-trigger')!
+  const onViewportChange = (event: Event) => {
+    if (repositionFrame || menuTrigger.getAttribute('aria-expanded') !== 'true') return
+    // Slot anchor movement is handled by mountSwitcher.position, including its menu.
+    if (event.type === 'scroll' && !scrollMoves(event, el)) return
     repositionFrame = requestAnimationFrame(() => {
       repositionFrame = 0
-      const menu = el.querySelector<HTMLElement>('.dsh-bloom-menu')
-      if (menu && !menu.hidden) placeMenu(el)
+      placeMenu(el)
     })
   }
-  const onViewportChange = () => reposition()
   window.addEventListener('resize', onViewportChange)
   window.addEventListener('scroll', onViewportChange, true)
   const shareStatus = (message: string) => {
@@ -966,7 +967,7 @@ export function buildSwitcherEl(initialVariant) {
   // 点击外部关闭。挂 document 上，用 el.contains 判断而不是 blur ——
   // blur 会在点菜单项时先触发，导致选不中。
   const onOutsideClick = (e: MouseEvent) => {
-    if (!el.contains(e.target as Node)) closeMenu(el)
+    if (menuTrigger.getAttribute('aria-expanded') === 'true' && !el.contains(e.target as Node)) closeMenu(el)
   }
   document.addEventListener('click', onOutsideClick)
 
@@ -1017,12 +1018,13 @@ export function mountSwitcher(host: HTMLElement, anchor: HTMLElement): () => voi
       anchor.style.height = `${height}px`
     }
     const box = anchor.getBoundingClientRect()
-    const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}|${covered}`
+    // A hidden anchor has no box: hide the widget rather than pinning it to 0,0.
+    const visibility = box.width && box.height && !covered ? 'visible' : 'hidden'
+    if (el.style.visibility !== visibility) el.style.visibility = visibility
+    if (covered && trigger.getAttribute('aria-expanded') === 'true') closeMenu(el)
+    const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}`
     if (key === last) return
     last = key
-    // A hidden anchor has no box: hide the widget rather than pinning it to 0,0.
-    el.style.visibility = box.width && box.height && !covered ? 'visible' : 'hidden'
-    if (covered) closeMenu(el)
     el.style.left = `${box.left}px`
     el.style.top = `${box.top}px`
     el.style.setProperty('--bloom-menu-max-h', `${Math.max(160, window.innerHeight - box.bottom - 18)}px`)

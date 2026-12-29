@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.36.1](https://github.com/webkubor/dsh-bloom-theme/compare/v0.36.0...v0.36.1) (2026-12-29)
+
+
+### 🚀 体验与性能优化
+
+* 降低水波纹、滚动、点击响应与玻璃渲染开销 ([#206](https://github.com/webkubor/dsh-bloom-theme/issues/206)) ([22a9927](https://github.com/webkubor/dsh-bloom-theme/commit/22a99274b0d5c7637311e5e7578175b11fae2973))
+
 ## [0.36.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.35.3...v0.36.0) (2026-12-26)
 
 

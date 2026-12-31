@@ -15,7 +15,7 @@
   <strong><a href="#安装">安装</a></strong> · <a href="#开始搭配">快速上手</a> · <a href="LICENSE">MIT License</a>
 </p>
 
-![Bloom 0.36.0 四季玻璃边与十二时辰演示：春露、夏光、秋珀、冬霜](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.36.0/bloom-demo-v0.36.0.gif)
+![Bloom 0.37.0 四季打字粒子与发送抖落演示：局部脏区清绘、真实发送抖落](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.37.0/bloom-demo-v0.37.0.gif)
 
 ## 为什么选择 Bloom？
 

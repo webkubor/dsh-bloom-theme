@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
@@ -172,4 +173,42 @@ test('idle positioning sleeps, follows position-only moves, and respects modal v
   await page.evaluate(()=>document.querySelector('#frame').style.marginLeft='40px')
   await page.waitForTimeout(100)
   assert.equal(await page.evaluate(()=>window.updates),stopped)
+})
+
+test('client bundle parses and installs skin within cold-start budget', async t => {
+  const clientCode = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
+  const page = await setup(t)
+  const metrics = await page.evaluate(source => {
+    const cleanups = []
+    let registered = null
+    window.__ModuleLoader__ = {
+      load(def) { registered = def },
+    }
+    const t0 = performance.now()
+    ;(0, eval)(source)
+    const evalMs = performance.now() - t0
+
+    const mockReact = { createElement: () => null, useEffect: () => {}, useState: v => [v, () => {}], useRef: v => ({ current: v }) }
+    const mod = registered.factory(name => (name === 'react' ? mockReact : {}))
+    const ctx = {
+      effect(fn) { const d = fn(); if (typeof d === 'function') cleanups.push(d) },
+      inject() {},
+      on() { return () => {} },
+      slots: {
+        inject(_name, fn) { const d = fn(); if (typeof d === 'function') cleanups.push(d) },
+        register() { return () => {} },
+      },
+    }
+    const t1 = performance.now()
+    mod.apply(ctx)
+    const applyMs = performance.now() - t1
+    const styleCount = document.querySelectorAll('style[data-plugin="dsh-bloom-theme"]').length
+    for (const fn of cleanups.reverse()) fn()
+    const afterCleanup = document.querySelectorAll('style[data-plugin="dsh-bloom-theme"]').length
+    return { evalMs, applyMs, totalMs: evalMs + applyMs, styleCount, afterCleanup }
+  }, clientCode)
+
+  assert.ok(metrics.styleCount >= 5, `expected injected stylesheets >= 5, got ${metrics.styleCount}`)
+  assert.equal(metrics.afterCleanup, 0, 'expected all injected stylesheets removed on teardown')
+  assert.ok(metrics.totalMs <= 300, `cold-start budget exceeded: total ${metrics.totalMs.toFixed(1)}ms (eval ${metrics.evalMs.toFixed(1)}ms, apply ${metrics.applyMs.toFixed(1)}ms)`)
 })

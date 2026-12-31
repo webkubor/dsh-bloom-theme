@@ -46,6 +46,17 @@ npm run dev          # 首次完整构建后监听浏览器源码，只更新本
 
 ## 验证命令
 
+提交前检查清单（全部随本仓演进，CI 与本地同一套）：
+
+| 维度 | 检查内容 | 命令 / 文件 |
+|---|---|---|
+| 打包与体积 | 产物 classic-safe、`lib/client.js` ≤ 620 kB / gzip ≤ 180 kB、npm pack 文件完整 | `npm run build`、`npm run check`、`npm pack --dry-run` |
+| 常规契约 | 版本真源一致、DSH 选择器无新漂移、`!important` 封顶、i18n 零漏翻、README 首屏门禁 | `npm run check`、`node scripts/readme-gate.mjs` |
+| 启动与性能 | 冷启动解析 + `apply()` 注入 ≤ 300 ms、流式不扫历史 DOM、打字不整页重算、空闲休眠 | `npm run test:browser`（`test/performance.test.mjs`、`test/typing-recalc.test.mjs`） |
+| 动效与交互 | 打字四季粒子/IME 过滤/发送抖落、矩阵涟漪、星空流星、减弱动态、失焦暂停 | `npm run test:browser`（`test/interactive-fx.test.mjs`、`test/starlight.test.mjs`、`test/typing-telemetry.test.mjs`） |
+| 界面与视觉 | 明暗对比度（WCAG AA）、玻璃材质、布局边界、三语界面；视觉改动补真实 DSH Web 截图审计 | `npm run test:browser`、`scripts/visual-audit.browser.js` |
+| 发版预检 | npm/GitHub 收录、开放 Issue 清零、面板更新说明核对 | `npm run preflight`、`npm run preflight -- --candidate` |
+
 ```bash
 npm run build
 npm run check

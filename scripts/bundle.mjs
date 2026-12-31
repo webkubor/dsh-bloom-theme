@@ -19,6 +19,7 @@
  */
 import { build, context } from 'esbuild'
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { extractChangelog, visibleSections } from './changelog-lib.mjs'
@@ -79,8 +80,10 @@ function verifyBundle(result) {
   }
 
   const inputs = Object.keys(result.metafile.inputs).filter((f) => f.endsWith('.ts')).length
-  const kb = (out.length / 1024).toFixed(1)
-  console.log(`✔ lib/client.js  ${kb} kB  ← ${inputs} 个源文件，classic-safe`)
+  const buf = Buffer.from(out, 'utf8')
+  const kb = (buf.length / 1024).toFixed(1)
+  const gzipKb = (gzipSync(buf).length / 1024).toFixed(1)
+  console.log(`✔ lib/client.js  ${kb} kB (gzip ${gzipKb} kB)  ← ${inputs} 个源文件，classic-safe`)
 }
 
 if (process.argv.includes('--watch')) {

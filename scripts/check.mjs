@@ -21,6 +21,7 @@
  * 用法：npm run check（CI 与本地同一份）
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
@@ -490,6 +491,25 @@ overBudget.length === 0
       `!important 变多了：${overBudget.join(', ')}\n` +
         `    → 先试 --dsw-* token 覆写，再试 body[data-bloom-variant] 作用域；确实必要就连同理由一起调低预算表。`,
     )
+
+// 打包体积预算（lib/client.js，按 UTF-8 字节与 gzip 字节双重封顶）
+{
+  const MAX_RAW_KB = 620
+  const MAX_GZIP_KB = 180
+  const clientPath = resolve(root, 'lib/client.js')
+  if (existsSync(clientPath)) {
+    const buf = readFileSync(clientPath)
+    const rawKB = buf.length / 1024
+    const gzipKB = gzipSync(buf).length / 1024
+    const rawStr = rawKB.toFixed(1)
+    const gzipStr = gzipKB.toFixed(1)
+    if (rawKB <= MAX_RAW_KB && gzipKB <= MAX_GZIP_KB) {
+      ok(`打包体积未超预算（lib/client.js ${rawStr} kB ≤ ${MAX_RAW_KB} kB，gzip ${gzipStr} kB ≤ ${MAX_GZIP_KB} kB）`)
+    } else {
+      bad(`lib/client.js 超出体积预算：raw ${rawStr} kB（上限 ${MAX_RAW_KB} kB），gzip ${gzipStr} kB（上限 ${MAX_GZIP_KB} kB）`)
+    }
+  }
+}
 
 // 截图脱敏闸门必须还在。
 // 它防的是一次真实事故：v0.11.0 首版配图把侧栏里的真实项目清单和一整段对话

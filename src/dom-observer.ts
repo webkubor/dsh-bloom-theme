@@ -97,6 +97,8 @@ function ensureObserver(): void {
     attributes: true,
     attributeFilter: [
       'data-content-phase',
+      'data-phase',
+      'data-sending',
       'hidden',
       'aria-modal',
       'data-bloom-frost',

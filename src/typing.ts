@@ -11,6 +11,7 @@
  */
 
 import { isLiveTurnActive, isMotionAllowed, readEdgeGlowEnabled, readFrostEnabled } from './dom.js'
+import { subscribeDomMutations } from './dom-observer.js'
 import { resolveSeason, type Season } from './season.js'
 
 const TYPING_ATTR = 'data-bloom-typing'
@@ -18,16 +19,27 @@ export const TYPING_SPARKS_ID = 'dsh-bloom-typing-sparks'
 const CANVAS_CLASS = 'dsh-bloom-typing-canvas'
 const IDLE_MS = 900
 const HALO_REST_ATTR = 'data-bloom-halo-rest'
-/** 光晕在聚焦或输入后转两圈，之后停在原地（#158）。 */
 const HALO_ACTIVE_MS = 15000
 const SPARK_THROTTLE_MS = 32
 const LIVE_TURN_FRAME_MS = 66
 const LIVE_TURN_CHECK_MS = 250
 const IME_DUP_WINDOW_MS = 40
-const CLEAR_BURST_COUNT = 14
+const SEND_BURST_COUNT = 14
+const SEND_BURST_COOLDOWN_MS = 120
 const MAX_ACTIVE_SPARKS = 96
 const SPRITE_SIZE = 24
 const MAX_SPRITE_CACHE = 16
+const CANVAS_PAD_X = 48
+const CANVAS_PAD_TOP = 76
+const CANVAS_PAD_BOTTOM = 64
+const DIRTY_PAD = 3
+
+interface Rect {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
 
 const SEASON_SPARKS: Record<Season, { dark: readonly string[]; light: readonly string[] }> = {
   winter: {
@@ -76,11 +88,26 @@ export function buildTypingSparksLayer(doc: Document): HTMLElement {
 function isComposerInput(el: EventTarget | null): el is HTMLElement {
   if (!(el instanceof HTMLElement)) return false
   if (el.closest('[class*="_composer"]') === null) return false
+  if (el.hasAttribute('data-composer-input')) return true
   const tag = el.tagName
   if (tag === 'TEXTAREA') return true
   if (tag === 'INPUT') {
     const type = (el as HTMLInputElement).type
     return type === 'text' || type === 'search' || type === 'email'
+  }
+  return el.isContentEditable
+}
+
+function resolveEventElement(target: EventTarget | null): HTMLElement | null {
+  if (target instanceof HTMLElement) return target
+  if (target instanceof Node) return target.parentElement
+  return null
+}
+
+function isEditableComposerInput(el: EventTarget | null): el is HTMLElement {
+  if (!isComposerInput(el)) return false
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    return !el.disabled && !el.readOnly
   }
   return el.isContentEditable
 }
@@ -111,6 +138,59 @@ function estimateCaretX(target: HTMLElement, cardRect: DOMRect): number {
   return cardRect.left + cardRect.width * (0.2 + Math.random() * 0.6)
 }
 
+function findComposerInput(root: ParentNode): HTMLElement | null {
+  const candidate = root.querySelector<HTMLElement>('[data-composer-input], textarea, [contenteditable="true"], input[type="text"], input[type="search"], input[type="email"]')
+  return candidate && isComposerInput(candidate) ? candidate : null
+}
+
+function isSendingPhase(phase: string | null): boolean {
+  return phase === 'sending' || phase === 'submitting'
+}
+
+function composerBand(cardRect: DOMRect): Rect {
+  return {
+    left: cardRect.left - CANVAS_PAD_X,
+    top: cardRect.top - CANVAS_PAD_TOP,
+    right: cardRect.right + CANVAS_PAD_X,
+    bottom: cardRect.top + CANVAS_PAD_BOTTOM,
+  }
+}
+
+function moteBounds(m: SnowMote): Rect {
+  const pad = Math.ceil(m.size * 0.5 + m.glow * 0.55) + DIRTY_PAD
+  const reachX = Math.abs(m.dx) + Math.abs(m.sway) * 1.4 + pad
+  return {
+    left: m.x - reachX,
+    top: m.y + m.rise - pad,
+    right: m.x + reachX,
+    bottom: m.y + m.fall + pad,
+  }
+}
+
+function unionRect(a: Rect | null, b: Rect): Rect {
+  if (!a) return { ...b }
+  return {
+    left: Math.min(a.left, b.left),
+    top: Math.min(a.top, b.top),
+    right: Math.max(a.right, b.right),
+    bottom: Math.max(a.bottom, b.bottom),
+  }
+}
+
+function clampRectToViewport(rect: Rect): Rect {
+  const vw = Math.max(1, window.innerWidth)
+  const vh = Math.max(1, window.innerHeight)
+  const left = clamp(Math.floor(rect.left), 0, vw - 1)
+  const top = clamp(Math.floor(rect.top), 0, vh - 1)
+  const right = clamp(Math.ceil(rect.right), left + 1, vw)
+  const bottom = clamp(Math.ceil(rect.bottom), top + 1, vh)
+  return { left, top, right, bottom }
+}
+
+function rectContains(outer: Rect, inner: Rect): boolean {
+  return outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom
+}
+
 function readInputLength(el: HTMLElement): number {
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value.length
   return (el.textContent ?? '').trim().length
@@ -124,7 +204,7 @@ function resolveBurstCount(e: Event): number {
   if (!(e instanceof InputEvent)) return 7
   const text = e.data ?? ''
   if (text.length > 1) return Math.min(18, 7 + Math.ceil(text.length * 0.35))
-  if (e.inputType.startsWith('delete')) return 4
+  if (e.inputType.startsWith('delete') || e.inputType === 'historyUndo') return 4
   return 7 + Math.floor(Math.random() * 4)
 }
 
@@ -176,15 +256,18 @@ export function initTypingGlow(): () => void {
   let haloTimer: number | undefined
   let emitRafId = 0
   let animRafId = 0
+  let resizeRafId = 0
   let lastEmitAt = 0
   let lastPaintAt = 0
   let lastImeCommitAt = 0
+  let lastSendBurstAt = 0
   let liveTurnAt = 0
   let liveTurn = false
   let winBlurred = false
   let pendingBurst = 0
   let pendingWideBurst = false
   let pendingTarget: HTMLElement | null = null
+  let lastCard: HTMLElement | null = null
   let toneSeq = 0
   let ownsLayer = false
   let paletteFastKey = ''
@@ -194,10 +277,14 @@ export function initTypingGlow(): () => void {
   let paletteAt = 0
   let canvas: HTMLCanvasElement | null = null
   let ctx: CanvasRenderingContext2D | null = null
+  let canvasX = 0
+  let canvasY = 0
   let canvasW = 0
   let canvasH = 0
   let canvasDpr = 1
-  const inputLengths = new WeakMap<HTMLElement, number>()
+  let dirtyRect: Rect | null = null
+  const phaseByInput = new WeakMap<Element, string>()
+  const sendingByButton = new WeakSet<Element>()
   const spriteCache = new Map<string, HTMLCanvasElement | null>()
   const motes: SnowMote[] = []
 
@@ -229,31 +316,93 @@ export function initTypingGlow(): () => void {
     return created
   }
 
-  const ensureCanvas = (layer: HTMLElement): HTMLCanvasElement => {
+  const computeRequiredRect = (cardRect: DOMRect | null): Rect => {
+    let bounds: Rect | null = cardRect && cardRect.width > 0 && cardRect.height > 0 ? composerBand(cardRect) : null
+    for (let i = 0; i < motes.length; i++) {
+      bounds = unionRect(bounds, moteBounds(motes[i]))
+    }
+    if (!bounds) return { left: 0, top: 0, right: 1, bottom: 1 }
+    return clampRectToViewport(bounds)
+  }
+
+  const fitCanvas = (cv: HTMLCanvasElement, targetRect: Rect, allowShrink: boolean): boolean => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const vw = Math.max(1, window.innerWidth)
+    const vh = Math.max(1, window.innerHeight)
+    let rect = targetRect
+    if (!allowShrink && canvasW > 0 && canvasH > 0) {
+      const current: Rect = { left: canvasX, top: canvasY, right: canvasX + canvasW, bottom: canvasY + canvasH }
+      if (dpr === canvasDpr && current.right <= vw && current.bottom <= vh && rectContains(current, targetRect)) {
+        return false
+      }
+      rect = clampRectToViewport(unionRect(current, targetRect))
+    }
+    const x = rect.left
+    const y = rect.top
+    const w = Math.max(1, rect.right - rect.left)
+    const h = Math.max(1, rect.bottom - rect.top)
+    const pw = Math.max(1, Math.round(w * dpr))
+    const ph = Math.max(1, Math.round(h * dpr))
+    const resized = cv.width !== pw || cv.height !== ph
+    const moved = x !== canvasX || y !== canvasY || w !== canvasW || h !== canvasH || dpr !== canvasDpr
+    if (!resized && !moved) return false
+
+    cv.style.left = `${x}px`
+    cv.style.top = `${y}px`
+    cv.style.width = `${w}px`
+    cv.style.height = `${h}px`
+    if (resized) {
+      cv.width = pw
+      cv.height = ph
+      dirtyRect = null
+    } else if (ctx) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, cv.width, cv.height)
+      dirtyRect = null
+    }
+    canvasX = x
+    canvasY = y
+    canvasW = w
+    canvasH = h
+    canvasDpr = dpr
+    return true
+  }
+
+  const ensureCanvas = (layer: HTMLElement, cardRect: DOMRect): { cv: HTMLCanvasElement; cleared: boolean } => {
     if (!canvas || !canvas.isConnected || canvas.parentElement !== layer) {
       const existing = layer.querySelector<HTMLCanvasElement>(`canvas.${CANVAS_CLASS}`)
       canvas = existing ?? document.createElement('canvas')
       canvas.className = CANVAS_CLASS
       if (!canvas.parentElement) layer.appendChild(canvas)
       ctx = canvas.getContext('2d')
+      canvasX = 0
+      canvasY = 0
       canvasW = 0
       canvasH = 0
+      dirtyRect = null
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const w = window.innerWidth
-    const h = window.innerHeight
-    if (w !== canvasW || h !== canvasH || dpr !== canvasDpr) {
-      canvasW = w
-      canvasH = h
-      canvasDpr = dpr
-      canvas.width = Math.max(1, Math.round(w * dpr))
-      canvas.height = Math.max(1, Math.round(h * dpr))
-    }
-    return canvas
+    const cleared = fitCanvas(canvas, computeRequiredRect(cardRect), motes.length === 0)
+    return { cv: canvas, cleared }
   }
 
   const syncCountAttr = () => {
     if (canvas) canvas.dataset.sparkCount = String(motes.length)
+  }
+
+  const clearDirty = () => {
+    if (!ctx || !dirtyRect || canvasW <= 0 || canvasH <= 0) {
+      dirtyRect = null
+      return
+    }
+    const cl = Math.max(canvasX, Math.floor(dirtyRect.left) - DIRTY_PAD)
+    const ct = Math.max(canvasY, Math.floor(dirtyRect.top) - DIRTY_PAD)
+    const cr = Math.min(canvasX + canvasW, Math.ceil(dirtyRect.right) + DIRTY_PAD)
+    const cb = Math.min(canvasY + canvasH, Math.ceil(dirtyRect.bottom) + DIRTY_PAD)
+    if (cr > cl && cb > ct) {
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, -canvasX * canvasDpr, -canvasY * canvasDpr)
+      ctx.clearRect(cl, ct, cr - cl, cb - ct)
+    }
+    dirtyRect = null
   }
 
   const stopAnim = () => {
@@ -261,10 +410,7 @@ export function initTypingGlow(): () => void {
       window.cancelAnimationFrame(animRafId)
       animRafId = 0
     }
-    if (ctx && canvasW > 0 && canvasH > 0) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0)
-      ctx.clearRect(0, 0, canvas!.width, canvas!.height)
-    }
+    clearDirty()
     syncCountAttr()
   }
 
@@ -293,11 +439,17 @@ export function initTypingGlow(): () => void {
     }
     lastPaintAt = now
 
-    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0)
-    ctx.clearRect(0, 0, canvasW, canvasH)
+    clearDirty()
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, -canvasX * canvasDpr, -canvasY * canvasDpr)
 
     const canDrawImage = typeof ctx.drawImage === 'function'
+    const vw = window.innerWidth
+    const vh = window.innerHeight
     let write = 0
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
     for (let i = 0; i < motes.length; i++) {
       const m = motes[i]
       const t = (now - m.birth) / m.dur
@@ -336,16 +488,22 @@ export function initTypingGlow(): () => void {
       const py = m.y + offY
       const r = Math.max(0.45, (m.size * scale) * 0.5)
       const sprite = canDrawImage ? getSprite(m.color) : null
+      const drawR = sprite ? r + m.glow * 0.55 : r + m.glow * 0.45
+      if (px + drawR <= 0 || py + drawR <= 0 || px - drawR >= vw || py - drawR >= vh) continue
+
+      if (px - drawR < minX) minX = px - drawR
+      if (py - drawR < minY) minY = py - drawR
+      if (px + drawR > maxX) maxX = px + drawR
+      if (py + drawR > maxY) maxY = py + drawR
 
       if (sprite) {
-        const drawR = r + m.glow * 0.55
         ctx.globalAlpha = alpha
         ctx.drawImage(sprite, px - drawR, py - drawR, drawR * 2, drawR * 2)
       } else {
         ctx.globalAlpha = alpha * 0.35
         ctx.fillStyle = m.color
         ctx.beginPath()
-        ctx.arc(px, py, r + m.glow * 0.45, 0, Math.PI * 2)
+        ctx.arc(px, py, drawR, 0, Math.PI * 2)
         ctx.fill()
 
         ctx.globalAlpha = alpha
@@ -356,6 +514,9 @@ export function initTypingGlow(): () => void {
     }
     motes.length = write
     ctx.globalAlpha = 1
+    if (minX <= maxX && minY <= maxY) {
+      dirtyRect = { left: minX, top: minY, right: maxX, bottom: maxY }
+    }
     syncCountAttr()
 
     if (motes.length > 0) {
@@ -378,15 +539,14 @@ export function initTypingGlow(): () => void {
     if (!target || !target.isConnected || count <= 0) return
     if (!isMotionAllowed() || document.hidden || winBlurred) return
 
-    // ── Measure 阶段（零 DOM 写入）───────────────────────────────────────
     const composer = target.closest<HTMLElement>('[class*="_composer"]')
     const card = composer?.querySelector<HTMLElement>('div[class*="_card"]') ?? composer ?? target
     const cardRect = card.getBoundingClientRect()
     if (cardRect.width <= 0 || cardRect.height <= 0) return
+    lastCard = card
     const topEdge = cardRect.top
     const caretX = estimateCaretX(target, cardRect)
 
-    // ── Mutate 阶段 ──────────────────────────────────────────────────────
     const layer = getOrCreateLayer()
     if (!layer) return
 
@@ -401,7 +561,8 @@ export function initTypingGlow(): () => void {
     horizon.style.width = `${cardRect.width.toFixed(1)}px`
     horizon.dataset.active = 'true'
 
-    const cv = ensureCanvas(layer)
+    const hadMotes = motes.length > 0
+    const { cv, cleared } = ensureCanvas(layer, cardRect)
     const now = performance.now()
     const body = document.body
     const fastKey = `${body?.hasAttribute('data-ds-dark-theme') ? 'd' : 'l'}:${readFrostEnabled() ? resolveSeason() : 'off'}`
@@ -455,10 +616,26 @@ export function initTypingGlow(): () => void {
 
     syncCountAttr()
     lastEmitAt = now
-    if (animRafId === 0 && motes.length > 0) {
+    if (cleared && hadMotes) {
+      if (animRafId !== 0) {
+        window.cancelAnimationFrame(animRafId)
+        animRafId = 0
+      }
+      lastPaintAt = 0
+      renderFrame(now)
+    } else if (animRafId === 0 && motes.length > 0) {
       lastPaintAt = 0
       animRafId = window.requestAnimationFrame(renderFrame)
     }
+  }
+
+  const scheduleIdle = () => {
+    clearIdle()
+    idleTimer = window.setTimeout(() => {
+      idleTimer = undefined
+      setTyping(false)
+      deactivateHorizon()
+    }, IDLE_MS)
   }
 
   const wakeHalo = () => {
@@ -482,49 +659,139 @@ export function initTypingGlow(): () => void {
     }
   }
 
+  const triggerSendBurst = (target: HTMLElement) => {
+    if (!readEdgeGlowEnabled()) return
+    const now = performance.now()
+    if (lastSendBurstAt > 0 && now - lastSendBurstAt < SEND_BURST_COOLDOWN_MS) return
+    lastSendBurstAt = now
+    wakeHalo()
+    scheduleIdle()
+    queueSparks(target, SEND_BURST_COUNT, true)
+  }
+
   const onInput = (e: Event) => {
     if (!isComposerInput(e.target)) return
     wakeHalo()
     if (!readEdgeGlowEnabled()) return
-    const isComposing = e instanceof InputEvent && (e.isComposing || e.inputType === 'insertCompositionText')
+    const isComposing = e instanceof InputEvent && (
+      e.isComposing
+      || e.inputType === 'insertCompositionText'
+      || e.inputType === 'deleteByComposition'
+    )
     setTyping(true)
-    clearIdle()
-    idleTimer = window.setTimeout(() => {
-      idleTimer = undefined
-      setTyping(false)
-      deactivateHorizon()
-    }, IDLE_MS)
+    scheduleIdle()
 
     if (isComposing) return
+    const isDelete = e instanceof InputEvent && (e.inputType.startsWith('delete') || e.inputType === 'historyUndo')
     const now = performance.now()
-    const prevLen = inputLengths.get(e.target) ?? 0
-    const nextLen = readInputLength(e.target)
-    inputLengths.set(e.target, nextLen)
-
-    if (prevLen >= 2 && nextLen === 0) {
-      queueSparks(e.target, CLEAR_BURST_COUNT, true)
-      return
-    }
-    if (lastImeCommitAt > 0 && now - lastImeCommitAt < IME_DUP_WINDOW_MS) return
+    if (!isDelete && lastImeCommitAt > 0 && now - lastImeCommitAt < IME_DUP_WINDOW_MS) return
     queueSparks(e.target, resolveBurstCount(e))
   }
 
   const onCompositionEnd = (e: Event) => {
     if (!isComposerInput(e.target)) return
+    lastImeCommitAt = performance.now()
     const data = (e as CompositionEvent).data ?? ''
     if (!data.trim()) return
     wakeHalo()
     if (!readEdgeGlowEnabled()) return
-    lastImeCommitAt = performance.now()
-    inputLengths.set(e.target, readInputLength(e.target))
     setTyping(true)
-    clearIdle()
-    idleTimer = window.setTimeout(() => {
-      idleTimer = undefined
-      setTyping(false)
-      deactivateHorizon()
-    }, IDLE_MS)
+    scheduleIdle()
     queueSparks(e.target, resolveBurstCount(e))
+  }
+
+  const queueDeleteSparks = (target: HTMLElement) => {
+    wakeHalo()
+    if (!readEdgeGlowEnabled()) return
+    setTyping(true)
+    scheduleIdle()
+    queueSparks(target, 4)
+  }
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.isComposing || e.keyCode === 229) return
+    if (!isEditableComposerInput(e.target)) return
+    const isDeleteKey = e.key === 'Backspace' || e.key === 'Delete'
+    const isUndoKey = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z'
+    if (!isDeleteKey && !isUndoKey) return
+    if (readInputLength(e.target) === 0) return
+    queueDeleteSparks(e.target)
+  }
+
+  const onCut = (e: Event) => {
+    const el = resolveEventElement(e.target)
+    if (!isEditableComposerInput(el)) return
+    const composer = el.closest<HTMLElement>('[class*="_composer"]')
+    const root = (composer && findComposerInput(composer)) ?? el
+    if (readInputLength(root) === 0) return
+    queueDeleteSparks(root)
+  }
+
+  const onSubmit = (e: Event) => {
+    if (!(e.target instanceof HTMLFormElement)) return
+    const input = findComposerInput(e.target)
+    if (!input || readInputLength(input) === 0) return
+    triggerSendBurst(input)
+  }
+
+  const stopDomObserver = subscribeDomMutations((records) => {
+    for (const rec of records) {
+      if (rec.type !== 'attributes' || !(rec.target instanceof HTMLElement)) continue
+      if (rec.attributeName === 'data-phase' && isComposerInput(rec.target)) {
+        const nextPhase = rec.target.getAttribute('data-phase') ?? ''
+        const prevPhase = phaseByInput.get(rec.target) ?? ''
+        phaseByInput.set(rec.target, nextPhase)
+        if (isSendingPhase(nextPhase) && !isSendingPhase(prevPhase)) {
+          triggerSendBurst(rec.target)
+        }
+      } else if (rec.attributeName === 'data-sending') {
+        const sending = rec.target.hasAttribute('data-sending')
+        const wasSending = sendingByButton.has(rec.target)
+        if (sending) sendingByButton.add(rec.target)
+        else sendingByButton.delete(rec.target)
+        if (!sending || wasSending) continue
+        const composer = rec.target.closest<HTMLElement>('[class*="_composer"]')
+        if (!composer || !rec.target.matches('button[class*="_primary"]')) continue
+        const input = findComposerInput(composer)
+        if (input) triggerSendBurst(input)
+      }
+    }
+  })
+
+  const findActiveCard = (): HTMLElement | null => {
+    if (lastCard && lastCard.isConnected) return lastCard
+    const composer = document.querySelector<HTMLElement>('[class*="_composer"]')
+    if (!composer) return null
+    const card = composer.querySelector<HTMLElement>('div[class*="_card"]') ?? composer
+    lastCard = card
+    return card
+  }
+
+  const onWinResize = () => {
+    if (resizeRafId !== 0) return
+    resizeRafId = window.requestAnimationFrame(() => {
+      resizeRafId = 0
+      const activeCard = findActiveCard()
+      const cardRect = activeCard ? activeCard.getBoundingClientRect() : null
+      const layer = document.getElementById(TYPING_SPARKS_ID)
+      const horizon = layer?.querySelector<HTMLElement>('.dsh-bloom-typing-horizon')
+      if (horizon && cardRect && cardRect.width > 0) {
+        horizon.style.left = `${cardRect.left.toFixed(1)}px`
+        horizon.style.top = `${cardRect.top.toFixed(1)}px`
+        horizon.style.width = `${cardRect.width.toFixed(1)}px`
+      }
+      if (canvas && canvas.isConnected) {
+        const cleared = fitCanvas(canvas, computeRequiredRect(cardRect), motes.length === 0)
+        if (cleared && motes.length > 0) {
+          if (animRafId !== 0) {
+            window.cancelAnimationFrame(animRafId)
+            animRafId = 0
+          }
+          lastPaintAt = 0
+          renderFrame(performance.now())
+        }
+      }
+    })
   }
 
   const onFocusOut = (e: Event) => {
@@ -536,6 +803,10 @@ export function initTypingGlow(): () => void {
 
   const onWinBlur = () => {
     winBlurred = true
+    lastEmitAt = 0
+    pendingBurst = 0
+    pendingWideBurst = false
+    pendingTarget = null
     clearIdle()
     setTyping(false)
     deactivateHorizon()
@@ -553,19 +824,28 @@ export function initTypingGlow(): () => void {
 
   document.addEventListener('input', onInput, true)
   document.addEventListener('compositionend', onCompositionEnd, true)
+  document.addEventListener('keydown', onKeyDown, true)
+  document.addEventListener('cut', onCut, true)
+  document.addEventListener('submit', onSubmit, true)
   document.addEventListener('focusout', onFocusOut, true)
   document.addEventListener('focusin', onFocusIn, true)
   window.addEventListener('blur', onWinBlur)
   window.addEventListener('focus', onWinFocus)
+  window.addEventListener('resize', onWinResize, { passive: true })
   wakeHalo()
 
   const dispose = () => {
+    stopDomObserver()
     document.removeEventListener('input', onInput, true)
     document.removeEventListener('compositionend', onCompositionEnd, true)
+    document.removeEventListener('keydown', onKeyDown, true)
+    document.removeEventListener('cut', onCut, true)
+    document.removeEventListener('submit', onSubmit, true)
     document.removeEventListener('focusout', onFocusOut, true)
     document.removeEventListener('focusin', onFocusIn, true)
     window.removeEventListener('blur', onWinBlur)
     window.removeEventListener('focus', onWinFocus)
+    window.removeEventListener('resize', onWinResize)
     window.clearTimeout(haloTimer)
     document.body?.removeAttribute(HALO_REST_ATTR)
     clearIdle()
@@ -573,14 +853,24 @@ export function initTypingGlow(): () => void {
       window.cancelAnimationFrame(emitRafId)
       emitRafId = 0
     }
+    if (resizeRafId !== 0) {
+      window.cancelAnimationFrame(resizeRafId)
+      resizeRafId = 0
+    }
     motes.length = 0
     spriteCache.clear()
     stopAnim()
     pendingTarget = null
+    lastCard = null
     pendingBurst = 0
     pendingWideBurst = false
     canvas = null
     ctx = null
+    canvasX = 0
+    canvasY = 0
+    canvasW = 0
+    canvasH = 0
+    dirtyRect = null
     setTyping(false)
     const layer = document.getElementById(TYPING_SPARKS_ID)
     if (layer) {

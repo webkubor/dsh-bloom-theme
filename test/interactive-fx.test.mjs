@@ -510,7 +510,7 @@ test('granular switches control frost, edge glow, text tone, power saving, and u
   assert.equal(state.frostDisplay, 'none')
 })
 
-test('typing sparks follow active season, filter IME composing, burst on clear, and pause on window blur', async t => {
+test('typing sparks follow active season, filter IME composing, keep delete light, burst on real send, and pause on window blur', async t => {
   const page = await setupPage(t)
 
   // IME composing events must not emit sparks, while compositionend commits do.
@@ -535,14 +535,28 @@ test('typing sparks follow active season, filter IME composing, burst on clear, 
     const afterBlur = Number(cv?.dataset.sparkCount ?? '0')
     const typingOnBlur = document.body.getAttribute('data-bloom-typing')
 
-    // Refocus and clear populated composer -> triggers clear burst with updated season.
+    // Refocus and delete to empty -> keeps normal delete sparks (4), does NOT trigger send burst.
     window.dispatchEvent(new Event('focus'))
     document.body.dataset.bloomSeasonOverride = 'winter'
     ta.value = ''
     ta.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }))
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
-    const burstCount = Number(cv?.dataset.sparkCount ?? '0')
+    const deleteCount = Number(cv?.dataset.sparkCount ?? '0')
     const winterTag = cv?.dataset.season ?? null
+
+    // Real send signal (data-phase -> sending) triggers wide send burst (>= 14).
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+    const ce = document.getElementById('ce')
+    ce.setAttribute('data-composer-input', 'true')
+    ce.setAttribute('data-phase', 'plain')
+    await new Promise(r => requestAnimationFrame(r))
+    ce.setAttribute('contenteditable', 'false')
+    ce.setAttribute('data-phase', 'sending')
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const sendBurstCount = Number(cv?.dataset.sparkCount ?? '0')
+    ce.setAttribute('data-phase', 'plain')
+    ce.setAttribute('contenteditable', 'true')
 
     // Disabling frost drops seasonal spark tagging back to palette mode at once.
     window.fx.applyFrostEnabled(false)
@@ -552,7 +566,7 @@ test('typing sparks follow active season, filter IME composing, burst on clear, 
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
     const offTag = cv?.dataset.season ?? null
 
-    return { duringCompose, afterCommit, springTag, afterBlur, typingOnBlur, burstCount, winterTag, offTag }
+    return { duringCompose, afterCommit, springTag, afterBlur, typingOnBlur, deleteCount, winterTag, sendBurstCount, offTag }
   })
 
   assert.equal(ime.duringCompose, 0)
@@ -560,8 +574,9 @@ test('typing sparks follow active season, filter IME composing, burst on clear, 
   assert.equal(ime.springTag, 'spring')
   assert.equal(ime.afterBlur, 0)
   assert.equal(ime.typingOnBlur, null)
-  assert.ok(ime.burstCount >= 14, `expected clear burst >= 14, got ${ime.burstCount}`)
+  assert.equal(ime.deleteCount, 4, `expected delete to empty to emit 4 sparks, got ${ime.deleteCount}`)
   assert.equal(ime.winterTag, 'winter')
+  assert.ok(ime.sendBurstCount >= 14, `expected real send burst >= 14, got ${ime.sendBurstCount}`)
   assert.equal(ime.offTag, null)
 })
 

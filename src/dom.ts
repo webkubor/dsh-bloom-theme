@@ -379,6 +379,10 @@ export function markLiveTurn() {
   }, 2500)
 }
 
+export function isLiveTurnActive(doc: Document = document): boolean {
+  return Boolean(doc.querySelector(`[${LIVE_TURN_ATTR}]`))
+}
+
 /* v0.5.0：氛围层（壁纸 / 玻璃开关 / 主题包）整体移除，玻璃改为默认常开。 */
 
 export function readVariant() {

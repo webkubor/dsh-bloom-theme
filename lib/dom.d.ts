@@ -41,5 +41,6 @@ export declare const THINK_CLOSE = "</think>";
 export declare function markThinkTags(root?: Node): void;
 export declare function watchThinkTags(): void;
 export declare function markLiveTurn(): void;
+export declare function isLiveTurnActive(doc?: Document): boolean;
 export declare function readVariant(): string;
 export declare function injectCSS(css: any, idSuffix: any): void;

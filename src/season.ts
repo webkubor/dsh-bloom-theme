@@ -304,6 +304,7 @@ export function initComposerFrost(): () => void {
     if (observedCard && scrollMoves(event, observedCard)) scheduleSync()
   }
   window.addEventListener('resize', scheduleSync, { passive: true })
+  window.addEventListener('focus', scheduleSync, { passive: true })
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
 
   sync()
@@ -320,6 +321,7 @@ export function initComposerFrost(): () => void {
       rafId = 0
     }
     window.removeEventListener('resize', scheduleSync)
+    window.removeEventListener('focus', scheduleSync)
     window.removeEventListener('scroll', onScroll, true)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${COMPOSER_FROST_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()

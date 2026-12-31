@@ -428,3 +428,22 @@ test('switching palette re-colours meteors one cycle at a time, not all at once'
   // Other meteors are untouched: they switch one by one, not all at once.
   assert.notEqual(r.other, '#00ff00')
 })
+
+test('starfield pauses frames on window blur and resumes on focus', async t => {
+  const page = await setup(t, true)
+  const r = await page.evaluate(async () => {
+    document.body.setAttribute('data-bloom-ambience-dark', 'galaxy')
+    await window.fixture.lit()
+    window.dispatchEvent(new Event('blur'))
+    await new Promise(done => setTimeout(done, 80))
+    const frozen = window.fixture.pixels()
+    await new Promise(done => setTimeout(done, 180))
+    const stillFrozen = window.fixture.pixels() === frozen
+    window.dispatchEvent(new Event('focus'))
+    await new Promise(done => setTimeout(done, 200))
+    const resumed = window.fixture.pixels() !== frozen
+    return { stillFrozen, resumed }
+  })
+  assert.equal(r.stillFrozen, true)
+  assert.equal(r.resumed, true)
+})

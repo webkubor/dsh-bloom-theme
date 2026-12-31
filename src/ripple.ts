@@ -8,7 +8,7 @@
  *   4. 零常驻 rAF 循环：静置只绘制 1 帧即停，仅在 pointerdown 激发水波时步进，平息后自动停机。
  */
 
-import { isMotionAllowed } from './dom.js'
+import { isLiveTurnActive, isMotionAllowed } from './dom.js'
 
 export const RIPPLES_ID = 'dsh-bloom-ripples'
 const RIPPLE_THROTTLE_MS = 60
@@ -674,9 +674,21 @@ export function initAmbientRipple(): () => void {
     return active
   }
 
+  let winBlurred = false
+  let liveTurn = false
+  let liveTurnAt = 0
+
   const tick = (now: number) => {
     rafId = 0
-    if (document.hidden || !wave) return
+    if (document.hidden || winBlurred || !wave) return
+    if (now - liveTurnAt >= 250) {
+      liveTurnAt = now
+      liveTurn = isLiveTurnActive()
+    }
+    if (liveTurn && lastFrameAt > 0 && now - lastFrameAt < 64) {
+      rafId = window.requestAnimationFrame(tick)
+      return
+    }
     const dt = lastFrameAt > 0 ? Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000)) : 0.016
     lastFrameAt = now
     wave.advance(dt)
@@ -702,17 +714,45 @@ export function initAmbientRipple(): () => void {
       return
     }
     refreshTheme()
-    if (!rafId && !document.hidden) {
+    if (!rafId && !document.hidden && !winBlurred) {
       paintFrame(0)
     }
   }
 
   const onVisibility = () => {
-    if (!document.hidden && isMatrixAmbienceActive() && !rafId && refreshBase) scheduleSingleDraw()
+    if (document.hidden) {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+        lastFrameAt = 0
+      }
+      return
+    }
+    if (!winBlurred && isMatrixAmbienceActive() && !rafId) {
+      if (wave?.active() && isMotionAllowed()) rafId = window.requestAnimationFrame(tick)
+      else if (refreshBase) scheduleSingleDraw()
+    }
+  }
+
+  const onWinBlur = () => {
+    winBlurred = true
+    if (rafId !== 0) {
+      window.cancelAnimationFrame(rafId)
+      rafId = 0
+      lastFrameAt = 0
+    }
+  }
+
+  const onWinFocus = () => {
+    winBlurred = false
+    if (!document.hidden && isMatrixAmbienceActive() && !rafId) {
+      if (wave?.active() && isMotionAllowed()) rafId = window.requestAnimationFrame(tick)
+      else if (refreshBase) scheduleSingleDraw()
+    }
   }
 
   const onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0 || !isMatrixAmbienceActive() || !isMotionAllowed() || document.hidden) return
+    if (e.button !== 0 || !isMatrixAmbienceActive() || !isMotionAllowed() || document.hidden || winBlurred) return
     if (!isAmbientBackgroundTarget(e.target, e.clientX, e.clientY)) return
     const now = performance.now()
     if (lastClickAt > 0 && now - lastClickAt < RIPPLE_THROTTLE_MS) return
@@ -769,12 +809,16 @@ export function initAmbientRipple(): () => void {
   document.addEventListener('visibilitychange', onVisibility)
   document.addEventListener('pointerdown', onPointerDown, { passive: true })
   window.addEventListener('resize', onResize, { passive: true })
+  window.addEventListener('blur', onWinBlur)
+  window.addEventListener('focus', onWinFocus)
   scheduleSingleDraw()
 
   const dispose = () => {
     document.removeEventListener('visibilitychange', onVisibility)
     document.removeEventListener('pointerdown', onPointerDown)
     window.removeEventListener('resize', onResize)
+    window.removeEventListener('blur', onWinBlur)
+    window.removeEventListener('focus', onWinFocus)
     mo.disconnect()
     if (rafId !== 0) {
       window.cancelAnimationFrame(rafId)

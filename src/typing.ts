@@ -10,7 +10,8 @@
  *      输入框，它就永远不停。所以没动静一段时间后打上 data-bloom-halo-rest 让它原地停住。
  */
 
-import { isMotionAllowed, readEdgeGlowEnabled } from './dom.js'
+import { isLiveTurnActive, isMotionAllowed, readEdgeGlowEnabled, readFrostEnabled } from './dom.js'
+import { resolveSeason, type Season } from './season.js'
 
 const TYPING_ATTR = 'data-bloom-typing'
 export const TYPING_SPARKS_ID = 'dsh-bloom-typing-sparks'
@@ -20,7 +21,32 @@ const HALO_REST_ATTR = 'data-bloom-halo-rest'
 /** 光晕在聚焦或输入后转两圈，之后停在原地（#158）。 */
 const HALO_ACTIVE_MS = 15000
 const SPARK_THROTTLE_MS = 32
+const LIVE_TURN_FRAME_MS = 66
+const LIVE_TURN_CHECK_MS = 250
+const IME_DUP_WINDOW_MS = 40
+const CLEAR_BURST_COUNT = 14
 const MAX_ACTIVE_SPARKS = 96
+const SPRITE_SIZE = 24
+const MAX_SPRITE_CACHE = 16
+
+const SEASON_SPARKS: Record<Season, { dark: readonly string[]; light: readonly string[] }> = {
+  winter: {
+    dark: ['rgba(244, 249, 255, 0.96)', '#cde6ff', '#a7d4ff'],
+    light: ['#5a9fd4', '#8cc2eb'],
+  },
+  spring: {
+    dark: ['rgba(232, 255, 246, 0.94)', '#8de2c6', '#64c8a8'],
+    light: ['#2f9b78', '#5dc2a0'],
+  },
+  summer: {
+    dark: ['rgba(255, 248, 224, 0.95)', '#ffd978', '#84d2ff'],
+    light: ['#d89b28', '#4ea9e8'],
+  },
+  autumn: {
+    dark: ['rgba(255, 238, 212, 0.94)', '#f5b864', '#e58f48'],
+    light: ['#c97b24', '#e09b44'],
+  },
+}
 
 interface SnowMote {
   x: number
@@ -85,7 +111,16 @@ function estimateCaretX(target: HTMLElement, cardRect: DOMRect): number {
   return cardRect.left + cardRect.width * (0.2 + Math.random() * 0.6)
 }
 
+function readInputLength(el: HTMLElement): number {
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value.length
+  return (el.textContent ?? '').trim().length
+}
+
 function resolveBurstCount(e: Event): number {
+  if (e.type === 'compositionend') {
+    const text = (e as CompositionEvent).data ?? ''
+    return Math.min(18, 7 + Math.ceil(text.length * 0.35))
+  }
   if (!(e instanceof InputEvent)) return 7
   const text = e.data ?? ''
   if (text.length > 1) return Math.min(18, 7 + Math.ceil(text.length * 0.35))
@@ -93,17 +128,40 @@ function resolveBurstCount(e: Event): number {
   return 7 + Math.floor(Math.random() * 4)
 }
 
-function sampleSparkPalette(): string[] {
+function sampleSparkPalette(): { key: string; season: Season | null; colors: string[] } {
   const body = document.body
-  if (!body) return ['#ffffff', '#9dc2ff', '#9fe0d6']
+  if (!body) return { key: 'fallback', season: null, colors: ['#ffffff', '#9dc2ff', '#9fe0d6'] }
   const dark = body.hasAttribute('data-ds-dark-theme')
   const style = getComputedStyle(body)
   const accent = style.getPropertyValue('--bloom-accent').trim() || '#6b8f71'
   const m1 = style.getPropertyValue('--bloom-motion-1').trim() || accent
   const m2 = style.getPropertyValue('--bloom-motion-2').trim() || accent
-  return dark
-    ? ['rgba(255, 255, 255, 0.95)', m1, m2, accent]
-    : [m1, m2, accent, m1]
+  const frostOn = readFrostEnabled()
+  if (frostOn) {
+    const season = resolveSeason()
+    const tones = dark ? SEASON_SPARKS[season].dark : SEASON_SPARKS[season].light
+    const colors = dark ? [...tones, m1] : [...tones, m1, accent]
+    return { key: `${dark ? 'd' : 'l'}:${season}:${accent}:${m1}`, season, colors }
+  }
+  const colors = dark ? ['rgba(255, 255, 255, 0.95)', m1, m2, accent] : [m1, m2, accent, m1]
+  return { key: `${dark ? 'd' : 'l'}:off:${accent}:${m1}:${m2}`, season: null, colors }
+}
+
+function bakeMoteSprite(color: string): HTMLCanvasElement | null {
+  const c = document.createElement('canvas')
+  c.width = SPRITE_SIZE
+  c.height = SPRITE_SIZE
+  const sctx = c.getContext('2d')
+  if (!sctx || typeof sctx.createRadialGradient !== 'function') return null
+  const half = SPRITE_SIZE / 2
+  const g = sctx.createRadialGradient(half, half, 0, half, half, half)
+  g.addColorStop(0, color)
+  g.addColorStop(0.34, color)
+  g.addColorStop(0.62, 'rgba(255, 255, 255, 0)')
+  g.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  sctx.fillStyle = g
+  sctx.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
+  return c
 }
 
 /**
@@ -119,10 +177,19 @@ export function initTypingGlow(): () => void {
   let emitRafId = 0
   let animRafId = 0
   let lastEmitAt = 0
+  let lastPaintAt = 0
+  let lastImeCommitAt = 0
+  let liveTurnAt = 0
+  let liveTurn = false
+  let winBlurred = false
   let pendingBurst = 0
+  let pendingWideBurst = false
   let pendingTarget: HTMLElement | null = null
   let toneSeq = 0
   let ownsLayer = false
+  let paletteFastKey = ''
+  let paletteKey = ''
+  let paletteSeason: Season | null = null
   let paletteCache: string[] = []
   let paletteAt = 0
   let canvas: HTMLCanvasElement | null = null
@@ -130,6 +197,8 @@ export function initTypingGlow(): () => void {
   let canvasW = 0
   let canvasH = 0
   let canvasDpr = 1
+  const inputLengths = new WeakMap<HTMLElement, number>()
+  const spriteCache = new Map<string, HTMLCanvasElement | null>()
   const motes: SnowMote[] = []
 
   const clearIdle = () => {
@@ -199,17 +268,35 @@ export function initTypingGlow(): () => void {
     syncCountAttr()
   }
 
+  const getSprite = (color: string): HTMLCanvasElement | null => {
+    if (spriteCache.has(color)) return spriteCache.get(color) ?? null
+    if (spriteCache.size >= MAX_SPRITE_CACHE) spriteCache.clear()
+    const sprite = bakeMoteSprite(color)
+    spriteCache.set(color, sprite)
+    return sprite
+  }
+
   const renderFrame = (now: number) => {
     animRafId = 0
-    if (!ctx || !canvas || !canvas.isConnected || motes.length === 0 || !isMotionAllowed() || document.hidden) {
+    if (!ctx || !canvas || !canvas.isConnected || motes.length === 0 || !isMotionAllowed() || document.hidden || winBlurred) {
       motes.length = 0
       stopAnim()
       return
     }
+    if (now - liveTurnAt >= LIVE_TURN_CHECK_MS) {
+      liveTurnAt = now
+      liveTurn = isLiveTurnActive()
+    }
+    if (liveTurn && lastPaintAt > 0 && now - lastPaintAt < LIVE_TURN_FRAME_MS) {
+      animRafId = window.requestAnimationFrame(renderFrame)
+      return
+    }
+    lastPaintAt = now
 
     ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0)
     ctx.clearRect(0, 0, canvasW, canvasH)
 
+    const canDrawImage = typeof ctx.drawImage === 'function'
     let write = 0
     for (let i = 0; i < motes.length; i++) {
       const m = motes[i]
@@ -248,17 +335,24 @@ export function initTypingGlow(): () => void {
       const px = m.x + offX
       const py = m.y + offY
       const r = Math.max(0.45, (m.size * scale) * 0.5)
+      const sprite = canDrawImage ? getSprite(m.color) : null
 
-      ctx.globalAlpha = alpha * 0.35
-      ctx.fillStyle = m.color
-      ctx.beginPath()
-      ctx.arc(px, py, r + m.glow * 0.45, 0, Math.PI * 2)
-      ctx.fill()
+      if (sprite) {
+        const drawR = r + m.glow * 0.55
+        ctx.globalAlpha = alpha
+        ctx.drawImage(sprite, px - drawR, py - drawR, drawR * 2, drawR * 2)
+      } else {
+        ctx.globalAlpha = alpha * 0.35
+        ctx.fillStyle = m.color
+        ctx.beginPath()
+        ctx.arc(px, py, r + m.glow * 0.45, 0, Math.PI * 2)
+        ctx.fill()
 
-      ctx.globalAlpha = alpha
-      ctx.beginPath()
-      ctx.arc(px, py, r, 0, Math.PI * 2)
-      ctx.fill()
+        ctx.globalAlpha = alpha
+        ctx.beginPath()
+        ctx.arc(px, py, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
     }
     motes.length = write
     ctx.globalAlpha = 1
@@ -267,6 +361,7 @@ export function initTypingGlow(): () => void {
     if (motes.length > 0) {
       animRafId = window.requestAnimationFrame(renderFrame)
     } else {
+      lastPaintAt = 0
       stopAnim()
     }
   }
@@ -275,11 +370,13 @@ export function initTypingGlow(): () => void {
     emitRafId = 0
     const target = pendingTarget
     const count = pendingBurst
+    const wideBurst = pendingWideBurst
     pendingTarget = null
     pendingBurst = 0
+    pendingWideBurst = false
 
     if (!target || !target.isConnected || count <= 0) return
-    if (!isMotionAllowed() || document.hidden) return
+    if (!isMotionAllowed() || document.hidden || winBlurred) return
 
     // ── Measure 阶段（零 DOM 写入）───────────────────────────────────────
     const composer = target.closest<HTMLElement>('[class*="_composer"]')
@@ -304,17 +401,28 @@ export function initTypingGlow(): () => void {
     horizon.style.width = `${cardRect.width.toFixed(1)}px`
     horizon.dataset.active = 'true'
 
-    ensureCanvas(layer)
+    const cv = ensureCanvas(layer)
     const now = performance.now()
-    if (paletteCache.length === 0 || now - paletteAt > 1200) {
-      paletteCache = sampleSparkPalette()
+    const body = document.body
+    const fastKey = `${body?.hasAttribute('data-ds-dark-theme') ? 'd' : 'l'}:${readFrostEnabled() ? resolveSeason() : 'off'}`
+    if (paletteCache.length === 0 || fastKey !== paletteFastKey || now - paletteAt > 400) {
+      const next = sampleSparkPalette()
+      paletteFastKey = fastKey
+      if (next.key !== paletteKey) {
+        paletteKey = next.key
+        paletteSeason = next.season
+        paletteCache = next.colors
+        spriteCache.clear()
+      }
       paletteAt = now
     }
+    if (paletteSeason) cv.dataset.season = paletteSeason
+    else delete cv.dataset.season
 
     const overflow = motes.length + count - MAX_ACTIVE_SPARKS
     if (overflow > 0) motes.splice(0, Math.min(overflow, motes.length))
 
-    const focusCount = Math.ceil(count * 0.42)
+    const focusCount = wideBurst ? 0 : Math.ceil(count * 0.42)
     for (let i = 0; i < count; i++) {
       const x = i < focusCount
         ? clamp(caretX + (Math.random() - 0.5) * 110, cardRect.left + 8, cardRect.right - 8)
@@ -324,16 +432,18 @@ export function initTypingGlow(): () => void {
         ? 1.9 + Math.random() * 0.7
         : 0.9 + Math.random() * 0.9
 
-      const spawnLift = 4 + Math.pow(Math.random(), 0.9) * 44
+      const spawnLift = wideBurst
+        ? 2 + Math.random() * 24
+        : 4 + Math.pow(Math.random(), 0.9) * 44
       const tone = toneSeq++ % paletteCache.length
 
       motes.push({
         x,
         y: topEdge - spawnLift,
         size,
-        dx: (Math.random() - 0.5) * 16,
+        dx: (Math.random() - 0.5) * (wideBurst ? 26 : 16),
         rise: -(3 + Math.random() * 10),
-        fall: 16 + Math.random() * 28,
+        fall: (wideBurst ? 22 : 16) + Math.random() * 28,
         sway: (Math.random() - 0.5) * 18,
         peak: 0.48 + Math.random() * 0.46,
         glow: size * 1.4,
@@ -346,6 +456,7 @@ export function initTypingGlow(): () => void {
     syncCountAttr()
     lastEmitAt = now
     if (animRafId === 0 && motes.length > 0) {
+      lastPaintAt = 0
       animRafId = window.requestAnimationFrame(renderFrame)
     }
   }
@@ -360,10 +471,22 @@ export function initTypingGlow(): () => void {
     if (isComposerInput(e.target)) wakeHalo()
   }
 
+  const queueSparks = (target: HTMLElement, count: number, wide = false) => {
+    if (!isMotionAllowed() || document.hidden || winBlurred) return
+    const now = performance.now()
+    pendingBurst = Math.max(pendingBurst, count)
+    if (wide) pendingWideBurst = true
+    pendingTarget = target
+    if (emitRafId === 0 && (wide || lastEmitAt === 0 || now - lastEmitAt >= SPARK_THROTTLE_MS)) {
+      emitRafId = window.requestAnimationFrame(emitSparks)
+    }
+  }
+
   const onInput = (e: Event) => {
     if (!isComposerInput(e.target)) return
     wakeHalo()
     if (!readEdgeGlowEnabled()) return
+    const isComposing = e instanceof InputEvent && (e.isComposing || e.inputType === 'insertCompositionText')
     setTyping(true)
     clearIdle()
     idleTimer = window.setTimeout(() => {
@@ -372,13 +495,36 @@ export function initTypingGlow(): () => void {
       deactivateHorizon()
     }, IDLE_MS)
 
-    if (!isMotionAllowed() || document.hidden) return
+    if (isComposing) return
     const now = performance.now()
-    pendingBurst = Math.max(pendingBurst, resolveBurstCount(e))
-    pendingTarget = e.target
-    if (emitRafId === 0 && (lastEmitAt === 0 || now - lastEmitAt >= SPARK_THROTTLE_MS)) {
-      emitRafId = window.requestAnimationFrame(emitSparks)
+    const prevLen = inputLengths.get(e.target) ?? 0
+    const nextLen = readInputLength(e.target)
+    inputLengths.set(e.target, nextLen)
+
+    if (prevLen >= 2 && nextLen === 0) {
+      queueSparks(e.target, CLEAR_BURST_COUNT, true)
+      return
     }
+    if (lastImeCommitAt > 0 && now - lastImeCommitAt < IME_DUP_WINDOW_MS) return
+    queueSparks(e.target, resolveBurstCount(e))
+  }
+
+  const onCompositionEnd = (e: Event) => {
+    if (!isComposerInput(e.target)) return
+    const data = (e as CompositionEvent).data ?? ''
+    if (!data.trim()) return
+    wakeHalo()
+    if (!readEdgeGlowEnabled()) return
+    lastImeCommitAt = performance.now()
+    inputLengths.set(e.target, readInputLength(e.target))
+    setTyping(true)
+    clearIdle()
+    idleTimer = window.setTimeout(() => {
+      idleTimer = undefined
+      setTyping(false)
+      deactivateHorizon()
+    }, IDLE_MS)
+    queueSparks(e.target, resolveBurstCount(e))
   }
 
   const onFocusOut = (e: Event) => {
@@ -388,15 +534,38 @@ export function initTypingGlow(): () => void {
     deactivateHorizon()
   }
 
+  const onWinBlur = () => {
+    winBlurred = true
+    clearIdle()
+    setTyping(false)
+    deactivateHorizon()
+    if (emitRafId !== 0) {
+      window.cancelAnimationFrame(emitRafId)
+      emitRafId = 0
+    }
+    motes.length = 0
+    stopAnim()
+  }
+
+  const onWinFocus = () => {
+    winBlurred = false
+  }
+
   document.addEventListener('input', onInput, true)
+  document.addEventListener('compositionend', onCompositionEnd, true)
   document.addEventListener('focusout', onFocusOut, true)
   document.addEventListener('focusin', onFocusIn, true)
+  window.addEventListener('blur', onWinBlur)
+  window.addEventListener('focus', onWinFocus)
   wakeHalo()
 
   const dispose = () => {
     document.removeEventListener('input', onInput, true)
+    document.removeEventListener('compositionend', onCompositionEnd, true)
     document.removeEventListener('focusout', onFocusOut, true)
     document.removeEventListener('focusin', onFocusIn, true)
+    window.removeEventListener('blur', onWinBlur)
+    window.removeEventListener('focus', onWinFocus)
     window.clearTimeout(haloTimer)
     document.body?.removeAttribute(HALO_REST_ATTR)
     clearIdle()
@@ -405,9 +574,11 @@ export function initTypingGlow(): () => void {
       emitRafId = 0
     }
     motes.length = 0
+    spriteCache.clear()
     stopAnim()
     pendingTarget = null
     pendingBurst = 0
+    pendingWideBurst = false
     canvas = null
     ctx = null
     setTyping(false)

@@ -509,3 +509,73 @@ test('granular switches control frost, edge glow, text tone, power saving, and u
   assert.equal(state.updEnabled, false)
   assert.equal(state.frostDisplay, 'none')
 })
+
+test('typing sparks follow active season, filter IME composing, burst on clear, and pause on window blur', async t => {
+  const page = await setupPage(t)
+
+  // IME composing events must not emit sparks, while compositionend commits do.
+  const ime = await page.evaluate(async () => {
+    const ta = document.getElementById('ta')
+    ta.focus()
+    ta.value = 'ni'
+    ta.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'ni', inputType: 'insertCompositionText', isComposing: true }))
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const duringCompose = Number(document.querySelector('canvas.dsh-bloom-typing-canvas')?.dataset.sparkCount ?? '0')
+
+    document.body.dataset.bloomSeasonOverride = 'spring'
+    ta.value = '你好'
+    ta.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '你好' }))
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const cv = document.querySelector('canvas.dsh-bloom-typing-canvas')
+    const afterCommit = Number(cv?.dataset.sparkCount ?? '0')
+    const springTag = cv?.dataset.season ?? null
+
+    // Window blur immediately halts sparks and clears typing state.
+    window.dispatchEvent(new Event('blur'))
+    const afterBlur = Number(cv?.dataset.sparkCount ?? '0')
+    const typingOnBlur = document.body.getAttribute('data-bloom-typing')
+
+    // Refocus and clear populated composer -> triggers clear burst with updated season.
+    window.dispatchEvent(new Event('focus'))
+    document.body.dataset.bloomSeasonOverride = 'winter'
+    ta.value = ''
+    ta.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }))
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const burstCount = Number(cv?.dataset.sparkCount ?? '0')
+    const winterTag = cv?.dataset.season ?? null
+
+    // Disabling frost drops seasonal spark tagging back to palette mode at once.
+    window.fx.applyFrostEnabled(false)
+    ta.value = 'hi'
+    ta.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'hi', inputType: 'insertText' }))
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const offTag = cv?.dataset.season ?? null
+
+    return { duringCompose, afterCommit, springTag, afterBlur, typingOnBlur, burstCount, winterTag, offTag }
+  })
+
+  assert.equal(ime.duringCompose, 0)
+  assert.ok(ime.afterCommit >= 7, `expected sparks on compositionend, got ${ime.afterCommit}`)
+  assert.equal(ime.springTag, 'spring')
+  assert.equal(ime.afterBlur, 0)
+  assert.equal(ime.typingOnBlur, null)
+  assert.ok(ime.burstCount >= 14, `expected clear burst >= 14, got ${ime.burstCount}`)
+  assert.equal(ime.winterTag, 'winter')
+  assert.equal(ime.offTag, null)
+})
+
+test('composer frost refreshes daypart on window focus', async t => {
+  const page = await setupPage(t)
+  const daypart = await page.evaluate(async () => {
+    document.body.dataset.bloomDaypartOverride = 'dawn'
+    window.dispatchEvent(new Event('focus'))
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const first = document.getElementById(window.fx.COMPOSER_FROST_ID)?.dataset.bloomDaypart
+    document.body.dataset.bloomDaypartOverride = 'night'
+    window.dispatchEvent(new Event('focus'))
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const second = document.getElementById(window.fx.COMPOSER_FROST_ID)?.dataset.bloomDaypart
+    return { first, second }
+  })
+  assert.deepEqual(daypart, { first: 'dawn', second: 'night' })
+})

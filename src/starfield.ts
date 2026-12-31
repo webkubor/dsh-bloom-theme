@@ -7,6 +7,8 @@
  * a few pixels per second, so a higher rate only costs power.
  */
 
+import { isLiveTurnActive } from './dom.js'
+
 export type StarCluster = 's-tr' | 's-bl' | 's-amb' | 's-galaxy-edge'
 
 export interface Star {
@@ -175,20 +177,34 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
 
   const pixelRatio = () => Math.min(view.devicePixelRatio || 1, 2)
 
+  let winBlurred = false
+  let liveTurn = false
+  let liveTurnAt = 0
+
+  const frameGap = (now: number) => {
+    if (now - liveTurnAt >= 300) {
+      liveTurnAt = now
+      liveTurn = isLiveTurnActive(doc)
+    }
+    return liveTurn ? FRAME_MS * 2.5 : FRAME_MS
+  }
+
   const tick = (now: number) => {
+    if (doc.hidden || winBlurred) { stop(); return }
     // Moving to a display with another pixel ratio does not resize the layer.
     if (pixelRatio() !== dpr) { sync(); return }
+    const gap = frameGap(now)
     // A small slack keeps 60 Hz displays on every second frame.
-    if (now - last < FRAME_MS - 3) { raf = view.requestAnimationFrame(tick); return }
+    if (now - last < gap - 3) { raf = view.requestAnimationFrame(tick); return }
     last = now
     paint(now / 1000)
-    schedule()
+    schedule(gap)
   }
 
   // Requesting a frame wakes the whole page even if nothing is painted in it, so sleep
   // through the frames in between instead of skipping them (#158).
-  const schedule = () => {
-    timer = view.setTimeout(() => { raf = view.requestAnimationFrame(tick) }, FRAME_MS - 12)
+  const schedule = (gap: number = FRAME_MS) => {
+    timer = view.setTimeout(() => { raf = view.requestAnimationFrame(tick) }, Math.max(8, gap - 12))
   }
   const stop = () => {
     view.clearTimeout(timer)
@@ -211,10 +227,23 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     buildAtlas()
     if (reduced.matches) paint(null)
-    else {
+    else if (!doc.hidden && !winBlurred) {
       paint(view.performance.now() / 1000)
       raf = view.requestAnimationFrame(tick)
     }
+  }
+
+  const onBlur = () => {
+    winBlurred = true
+    stop()
+  }
+  const onFocus = () => {
+    winBlurred = false
+    if (!doc.hidden) sync()
+  }
+  const onVisibility = () => {
+    if (doc.hidden) stop()
+    else if (!winBlurred) sync()
   }
 
   const dispose = () => {
@@ -222,6 +251,9 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
     resize.disconnect()
     attributes.disconnect()
     reduced.removeEventListener('change', sync)
+    view.removeEventListener('blur', onBlur)
+    view.removeEventListener('focus', onFocus)
+    doc.removeEventListener('visibilitychange', onVisibility)
     canvas.width = canvas.height = atlas.width = atlas.height = 0
     disposers.delete(layer)
   }
@@ -236,4 +268,7 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
     attributeFilter: ['data-bloom-variant', 'data-ds-dark-theme', 'data-bloom-ambience-dark', 'data-bloom-motion'],
   })
   reduced.addEventListener('change', sync)
+  view.addEventListener('blur', onBlur)
+  view.addEventListener('focus', onFocus)
+  doc.addEventListener('visibilitychange', onVisibility)
 }

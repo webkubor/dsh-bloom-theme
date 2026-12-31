@@ -399,11 +399,7 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-ripples {
   position: relative;
 }
 
-/* Home Studio 在场时欢迎页内容整体上移：热力图加入后面板变高，
-   宿主默认的垂直居中会让下半屏放不下整个面板。translate 不改布局流，
-   面板定位量的是 getBoundingClientRect，会跟随卡片一起上移；
-   面板隐藏（进入对话）时 :has 不成立，欢迎页布局自动还原。 */
-body:has(#dsh-bloom-home-studio:not([hidden])) div[class*="_composerHero"] {
+body[data-bloom-home-studio="open"] div[class*="_composerHero"] {
   transform: translateY(-8vh);
 }
 

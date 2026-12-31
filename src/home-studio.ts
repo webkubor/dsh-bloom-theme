@@ -9,6 +9,7 @@
 import { subscribeDomMutations } from './dom-observer.js'
 
 export const HOME_STUDIO_ID = 'dsh-bloom-home-studio'
+const HOME_STUDIO_ATTR = 'data-bloom-home-studio'
 const HOME_STATS_URL = '/api/bloom/home-stats'
 const FALLBACK_USAGE_URL = '/api/dsh-llm-hub/usage/summary'
 const BALANCE_URL = '/api/dsh-llm-hub/balance'
@@ -330,28 +331,39 @@ export function initHomeStudio(): () => void {
     el.style.maxHeight = `${availH}px`
   }
 
+  const setOpen = (layer: HTMLElement, open: boolean) => {
+    layer.hidden = !open
+    const body = document.body
+    if (!body) return
+    if (open) {
+      if (body.getAttribute(HOME_STUDIO_ATTR) !== 'open') body.setAttribute(HOME_STUDIO_ATTR, 'open')
+    } else {
+      body.removeAttribute(HOME_STUDIO_ATTR)
+    }
+  }
+
   const render = () => {
     if (disposed) return
     const layer = getOrCreateLayer()
     if (!layer) return
     const card = findHeroCard()
     if (!card) {
-      layer.hidden = true
+      setOpen(layer, false)
       return
     }
     if (!stats) {
-      layer.hidden = true
+      setOpen(layer, false)
       void loadStats()
       return
     }
     if (stats.sessions.length === 0 && stats.modelBuckets.length === 0) {
-      layer.hidden = true
+      setOpen(layer, false)
       return
     }
 
     const view = computeView()
     if (!view) {
-      layer.hidden = true
+      setOpen(layer, false)
       return
     }
 
@@ -367,7 +379,7 @@ export function initHomeStudio(): () => void {
       lastRenderSig = ''
     }
     syncGeometry(layer, card)
-    layer.hidden = false
+    setOpen(layer, true)
 
     const renderSig = `${activeTab}|${projectFilter}|${includeBlank}|${rangeDays}|${stats.now}|${quotaState.loading}|${quotaState.loaded}`
     if (renderSig === lastRenderSig && layer.childElementCount > 0) return
@@ -636,6 +648,7 @@ export function initHomeStudio(): () => void {
     document.removeEventListener('pointerover', onPointerOver)
     document.removeEventListener('pointerout', onPointerOut)
     renderedLayer = null
+    document.body?.removeAttribute(HOME_STUDIO_ATTR)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${HOME_STUDIO_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
       else { cur.hidden = true; cur.replaceChildren() }

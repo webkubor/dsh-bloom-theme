@@ -13,6 +13,13 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.36.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.36.1...v0.36.2) (2026-12-31)
+
+
+### 🐛 缺陷修复
+
+* 消除空白会话打字触发的整页样式重算 ([#212](https://github.com/webkubor/dsh-bloom-theme/issues/212)) ([79045e9](https://github.com/webkubor/dsh-bloom-theme/commit/79045e95f9e9b5cdff98a7b42db8f6c40a47b4d2))
+
 ## [0.36.1](https://github.com/webkubor/dsh-bloom-theme/compare/v0.36.0...v0.36.1) (2026-12-29)
 
 

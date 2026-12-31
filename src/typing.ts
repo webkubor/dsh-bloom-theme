@@ -144,7 +144,7 @@ function findComposerInput(root: ParentNode): HTMLElement | null {
 }
 
 function isSendingPhase(phase: string | null): boolean {
-  return phase === 'sending' || phase === 'submitting'
+  return phase === 'sending'
 }
 
 function composerBand(cardRect: DOMRect): Rect {
@@ -651,12 +651,17 @@ export function initTypingGlow(): () => void {
   const queueSparks = (target: HTMLElement, count: number, wide = false) => {
     if (!isMotionAllowed() || document.hidden || winBlurred) return
     const now = performance.now()
+    if (emitRafId === 0) {
+      if (!wide && lastEmitAt > 0 && now - lastEmitAt < SPARK_THROTTLE_MS) return
+      pendingBurst = count
+      pendingWideBurst = wide
+      pendingTarget = target
+      emitRafId = window.requestAnimationFrame(emitSparks)
+      return
+    }
     pendingBurst = Math.max(pendingBurst, count)
     if (wide) pendingWideBurst = true
     pendingTarget = target
-    if (emitRafId === 0 && (wide || lastEmitAt === 0 || now - lastEmitAt >= SPARK_THROTTLE_MS)) {
-      emitRafId = window.requestAnimationFrame(emitSparks)
-    }
   }
 
   const triggerSendBurst = (target: HTMLElement) => {
@@ -725,13 +730,6 @@ export function initTypingGlow(): () => void {
     const root = (composer && findComposerInput(composer)) ?? el
     if (readInputLength(root) === 0) return
     queueDeleteSparks(root)
-  }
-
-  const onSubmit = (e: Event) => {
-    if (!(e.target instanceof HTMLFormElement)) return
-    const input = findComposerInput(e.target)
-    if (!input || readInputLength(input) === 0) return
-    triggerSendBurst(input)
   }
 
   const stopDomObserver = subscribeDomMutations((records) => {
@@ -826,7 +824,6 @@ export function initTypingGlow(): () => void {
   document.addEventListener('compositionend', onCompositionEnd, true)
   document.addEventListener('keydown', onKeyDown, true)
   document.addEventListener('cut', onCut, true)
-  document.addEventListener('submit', onSubmit, true)
   document.addEventListener('focusout', onFocusOut, true)
   document.addEventListener('focusin', onFocusIn, true)
   window.addEventListener('blur', onWinBlur)
@@ -840,7 +837,6 @@ export function initTypingGlow(): () => void {
     document.removeEventListener('compositionend', onCompositionEnd, true)
     document.removeEventListener('keydown', onKeyDown, true)
     document.removeEventListener('cut', onCut, true)
-    document.removeEventListener('submit', onSubmit, true)
     document.removeEventListener('focusout', onFocusOut, true)
     document.removeEventListener('focusin', onFocusIn, true)
     window.removeEventListener('blur', onWinBlur)

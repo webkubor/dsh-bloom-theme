@@ -286,13 +286,13 @@ test('select-all delete, cut, and undo keep delete sparks without send shake-off
     editor.setAttribute('contenteditable', 'true')
     btn.removeAttribute('data-sending')
 
-    // 6. Real DSH slash-command send: data-phase -> submitting.
+    // 6. Slash command submitting phase must NOT trigger send shake-off (0 sparks).
     resetMotes()
     await new Promise(r => setTimeout(r, 150))
     editor.setAttribute('contenteditable', 'false')
     editor.setAttribute('data-phase', 'submitting')
     await waitFrames()
-    const submittingSend = readCount()
+    const submittingCommand = readCount()
     editor.setAttribute('data-phase', 'plain')
     editor.setAttribute('contenteditable', 'true')
 
@@ -304,7 +304,7 @@ test('select-all delete, cut, and undo keep delete sparks without send shake-off
     const btnSending = readCount()
     btn.removeAttribute('data-sending')
 
-    // 8. Form submit with empty input -> 0; with non-empty input -> 14.
+    // 8. Generic form submit (empty or populated) must NOT trigger send shake-off (0 sparks).
     resetMotes()
     await new Promise(r => setTimeout(r, 150))
     editor.textContent = ''
@@ -329,7 +329,7 @@ test('select-all delete, cut, and undo keep delete sparks without send shake-off
       emptyOrComposingBackspace,
       stopClick,
       realSendDedup,
-      submittingSend,
+      submittingCommand,
       btnSending,
       emptyFormSubmit,
       populatedFormSubmit,
@@ -345,10 +345,88 @@ test('select-all delete, cut, and undo keep delete sparks without send shake-off
   assert.equal(counts.emptyOrComposingBackspace, 0)
   assert.equal(counts.stopClick, 0)
   assert.equal(counts.realSendDedup, 14)
-  assert.equal(counts.submittingSend, 14)
+  assert.equal(counts.submittingCommand, 0)
   assert.equal(counts.btnSending, 14)
   assert.equal(counts.emptyFormSubmit, 0)
-  assert.equal(counts.populatedFormSubmit, 14)
+  assert.equal(counts.populatedFormSubmit, 0)
+})
+
+test('throttled typing never leaks stale pendingBurst into subsequent backspace, select-all delete, cut, or undo', async t => {
+  const page = await setupPage(t)
+
+  const deltas = await page.evaluate(async () => {
+    const editor = document.getElementById('editor')
+    const waitFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const readCount = () => Number(document.querySelector('canvas.dsh-bloom-typing-canvas')?.dataset.sparkCount ?? '0')
+
+    const triggerThrottledTyping = async () => {
+      // Reset between independent sub-cases, NOT between throttled typing and the edit action below.
+      window.dispatchEvent(new Event('blur'))
+      window.dispatchEvent(new Event('focus'))
+      await new Promise(r => setTimeout(r, 45))
+      editor.focus()
+      editor.textContent = 'seed text for throttle check'
+      editor.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'a', inputType: 'insertText' }))
+      // Wait for the seed emitSparks rAF to finish, then fire the throttled input immediately (< 5ms after lastEmitAt).
+      const deadline = performance.now() + 2000
+      await new Promise((resolve, reject) => {
+        const poll = () => {
+          if (readCount() > 0) resolve()
+          else if (performance.now() > deadline) reject(new Error('seed emit timed out'))
+          else requestAnimationFrame(poll)
+        }
+        requestAnimationFrame(poll)
+      })
+      const afterSeed = readCount()
+      editor.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'abcdefghijkl', inputType: 'insertText' }))
+      await new Promise(r => setTimeout(r, 80))
+      return { afterSeed, afterThrottled: readCount() }
+    }
+
+    // 1. Single backspace after throttled typing -> +4 only (never leaked 9..12).
+    const t1 = await triggerThrottledTyping()
+    const beforeBackspace = readCount()
+    editor.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Backspace' }))
+    await waitFrames()
+    const backspaceDelta = readCount() - beforeBackspace
+
+    // 2. Select-all delete after throttled typing -> +4 only.
+    const t2 = await triggerThrottledTyping()
+    const beforeSelectAll = readCount()
+    editor.textContent = ''
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }))
+    await waitFrames()
+    const selectAllDelta = readCount() - beforeSelectAll
+
+    // 3. Cut after throttled typing -> +4 only.
+    const t3 = await triggerThrottledTyping()
+    const beforeCut = readCount()
+    editor.innerHTML = '<p><span>cut target</span></p>'
+    editor.querySelector('span').firstChild.dispatchEvent(new Event('cut', { bubbles: true }))
+    await waitFrames()
+    const cutDelta = readCount() - beforeCut
+
+    // 4. Undo after throttled typing -> +4 only (never shake-off).
+    const t4 = await triggerThrottledTyping()
+    const beforeUndo = readCount()
+    editor.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'z', metaKey: true }))
+    await waitFrames()
+    const undoDelta = readCount() - beforeUndo
+
+    return {
+      throttledSilent: [t1, t2, t3, t4].every(t => t.afterThrottled === t.afterSeed),
+      backspaceDelta,
+      selectAllDelta,
+      cutDelta,
+      undoDelta,
+    }
+  })
+
+  assert.equal(deltas.throttledSilent, true)
+  assert.equal(deltas.backspaceDelta, 4)
+  assert.equal(deltas.selectAllDelta, 4)
+  assert.equal(deltas.cutDelta, 4)
+  assert.equal(deltas.undoDelta, 4)
 })
 
 test('Chinese IME flow, delete, real send, and window resize keep horizon and canvas aligned without clipping', async t => {

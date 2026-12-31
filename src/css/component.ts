@@ -810,11 +810,16 @@ div[class*="_composer"] div[class*="_card"]:hover {
    rgb(153,200,255)，跟 8 套莫兰迪配色全都打架（用户实拍反馈里那个蓝圈）。
    注意它不是 DSH 的 token，改 --dsw-* 改不到，只能靠这条兜底。
 
-   用 :focus-visible 而不是 :focus —— 只在键盘导航时出现，鼠标点击不显示，
-   这也是 WCAG 2.4.7「焦点可见」的正确做法：焦点依然清晰，只是跟着主题走。 */
-:focus-visible {
+   注意：浏览器对可编辑输入元素（contenteditable / textarea）无论鼠标还是键盘
+   都会匹配 :focus-visible；而 composer 外层 _card 已经用 :focus-within /
+   :has(:focus-visible) 提供圆角焦点环，不能再给内层编辑框套一层直角 outline。
+   用 :where(...) 包住排除条件，保持全局 :focus-visible 的 (0,1,0) 特异性不变。 */
+:focus-visible:not(:where(div[class*="_composer"] div[class*="_card"] :is([data-composer-input], [contenteditable="true"], textarea))) {
   outline: 2px solid var(--dsw-focus-ring-color, var(--bloom-accent)) !important;
   outline-offset: 2px;
+}
+div[class*="_composer"] div[class*="_card"] :is([data-composer-input], [contenteditable="true"], textarea):focus-visible {
+  outline: none;
 }
 
 /* 重新截图/使用观察时可平滑淡入的低频面板入场（默认不绑到常驻元素上） */

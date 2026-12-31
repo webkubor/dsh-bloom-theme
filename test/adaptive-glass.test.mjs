@@ -283,6 +283,36 @@ test('mouse modality hides button focus token but not editable input focus', asy
   }
 })
 
+test('composer inner editor omits rectangular focus outline while other controls keep focus ring', async t => {
+  const page = await setup(t, { dark: true })
+  await select(page, 'liquid')
+  await page.evaluate(() => {
+    const card = document.querySelector('.x_composer .x_card')
+    const ed = document.createElement('div')
+    ed.setAttribute('data-composer-input', 'true')
+    ed.setAttribute('contenteditable', 'true')
+    ed.textContent = 'hello'
+    card.prepend(ed)
+  })
+  await page.locator('[data-composer-input]').focus()
+  const editor = await page.evaluate(() => {
+    const card = document.querySelector('.x_composer .x_card')
+    const ed = document.querySelector('[data-composer-input]')
+    return {
+      focusVisible: ed.matches(':focus-visible'),
+      outlineStyle: getComputedStyle(ed).outlineStyle,
+      cardBeforeShadow: getComputedStyle(card, '::before').boxShadow,
+    }
+  })
+  assert.equal(editor.focusVisible, true)
+  assert.equal(editor.outlineStyle, 'none')
+  assert.notEqual(editor.cardBeforeShadow, 'none')
+
+  await page.locator('.dsh-bloom-trigger').focus()
+  const triggerOutline = await page.locator('.dsh-bloom-trigger').evaluate(el => getComputedStyle(el).outlineStyle)
+  assert.equal(triggerOutline, 'solid')
+})
+
 test('coarse pointer grows tappable rows', async t => {
   const page = await setup(t, { touch: true })
   const height = await page.evaluate(() => {

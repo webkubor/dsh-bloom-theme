@@ -65,10 +65,40 @@ For local development and candidate-package validation, follow [Contributing](CO
 
 ## More from the author
 
-Bloom stays free. Two other tools by the same author, in case they help:
+Bloom stays free. See more tools at [webkubor.online](https://webkubor.online):
 
-- [Social Hub](https://social-hub.webkubor.online): manage assets, drafts and schedules for multiple social accounts on your own computer, on macOS and Windows. The basic edition is free; Pro is a one-time US$19 purchase.
-- [SkillHub](https://skillhub.webkubor.online): see which Skills are installed across Claude Code, Codex and other AI assistants, and find name conflicts. The tool is free and open source; an offline inventory report tool (Chinese only) is sold separately for US$15.
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://social-hub.webkubor.online">
+        <img src="https://webkubor.online/logos/socialhub.svg" width="40" height="40" alt="Social Hub" /><br />
+        <strong>Social Hub</strong>
+      </a><br />
+      <sub>Local multi-account social manager</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://skillhub.webkubor.online">
+        <img src="https://skillhub.webkubor.online/apple-touch-icon.png" width="40" height="40" alt="SkillHub" /><br />
+        <strong>SkillHub</strong>
+      </a><br />
+      <sub>AI assistant skill inventory &amp; conflict check</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://wicket.webkubor.online">
+        <img src="https://wicket.webkubor.online/apple-touch-icon.png" width="40" height="40" alt="Wicket" /><br />
+        <strong>Wicket</strong>
+      </a><br />
+      <sub>Local Mac mail &amp; agent approval gate</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://ky.webkubor.online">
+        <img src="https://ky.webkubor.online/assets/ky-logo.png" width="40" height="40" alt="KyVault" /><br />
+        <strong>KyVault</strong>
+      </a><br />
+      <sub>Local vault &amp; safe agent secret injection</sub>
+    </td>
+  </tr>
+</table>
 
 Like Bloom? [Leave a ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) so more people find it, and share your palette.
 

@@ -65,12 +65,40 @@ dsh --profile web
 
 ## 作者的其他工具
 
-Bloom 会一直免费。如果你也用得上，可以看看同一作者的两个工具：
+Bloom 会一直免费。更多作品见 [webkubor.online](https://webkubor.online)：
 
-- [Social Hub](https://social-hub.webkubor.online)：在本机管理多个社交账号的素材、草稿和排期，支持 macOS 与 Windows。基础版免费，Pro 为 19 美元一次买断。
-- [SkillHub](https://skillhub.webkubor.online)：盘点 Claude Code、Codex 等 AI 助手里装了哪些 Skill，找出同名冲突。本体免费开源，可另购 15 美元的离线盘点报告工具。
-- [Wicket](https://wicket.webkubor.online)：免费开源的 Mac 本地邮箱与 MCP 授权门禁，多账号验证码与 TOTP 一键复制，按范围弹窗审批 AI Agent 读信与起草回复。
-- [KyVault](https://ky.webkubor.online)：开源本地密码库与剪贴板历史工具，Agent 通过别名安全调用密钥而不接触明文。
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://social-hub.webkubor.online">
+        <img src="https://webkubor.online/logos/socialhub.svg" width="40" height="40" alt="Social Hub" /><br />
+        <strong>Social Hub</strong>
+      </a><br />
+      <sub>多平台社交账号本地管理</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://skillhub.webkubor.online">
+        <img src="https://skillhub.webkubor.online/apple-touch-icon.png" width="40" height="40" alt="SkillHub" /><br />
+        <strong>SkillHub</strong>
+      </a><br />
+      <sub>AI 助手 Skill 盘点与冲突检测</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://wicket.webkubor.online">
+        <img src="https://wicket.webkubor.online/apple-touch-icon.png" width="40" height="40" alt="Wicket" /><br />
+        <strong>Wicket</strong>
+      </a><br />
+      <sub>Mac 本地邮箱与 Agent 授权门禁</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://ky.webkubor.online">
+        <img src="https://ky.webkubor.online/assets/ky-logo.png" width="40" height="40" alt="KyVault" /><br />
+        <strong>KyVault</strong>
+      </a><br />
+      <sub>本地密码库与安全密钥调用</sub>
+    </td>
+  </tr>
+</table>
 
 喜欢 Bloom？[点一颗 ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) 让更多人看到它，也欢迎分享你的配色。
 

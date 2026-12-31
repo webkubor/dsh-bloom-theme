@@ -13,6 +13,19 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.37.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.36.2...v0.37.0) (2026-12-31)
+
+
+### ✨ 新增特性
+
+* 打字粒子联动四季与发送抖落，补齐失焦暂停和流式降频 ([33e23ca](https://github.com/webkubor/dsh-bloom-theme/commit/33e23ca20b2b35b1feca91be6f288d019f623c40))
+
+
+### 🐛 缺陷修复
+
+* 收紧发送抖落为 sending 信号并修复节流残留粒子数 ([4932f49](https://github.com/webkubor/dsh-bloom-theme/commit/4932f4931a83ddb3da093a3fb74846efb60750e4))
+* 缩小打字粒子画布清绘范围并改用真实发送信号触发抖落 ([ee161d0](https://github.com/webkubor/dsh-bloom-theme/commit/ee161d0179c5c24c3351305128012bbffb4921dd))
+
 ## [0.36.2](https://github.com/webkubor/dsh-bloom-theme/compare/v0.36.1...v0.36.2) (2026-12-31)
 
 

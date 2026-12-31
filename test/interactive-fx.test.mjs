@@ -546,6 +546,7 @@ test('typing sparks follow active season, filter IME composing, burst on clear, 
 
     // Disabling frost drops seasonal spark tagging back to palette mode at once.
     window.fx.applyFrostEnabled(false)
+    await new Promise(r => setTimeout(r, 45))
     ta.value = 'hi'
     ta.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'hi', inputType: 'insertText' }))
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))

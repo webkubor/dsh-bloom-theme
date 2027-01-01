@@ -189,16 +189,17 @@ body[data-bloom-variant="cinnabar"]::after { display: none; }
 }
 body[data-ds-dark-theme] .dsh-bloom-sparkles { display: block; }
 body[data-ds-dark-theme][data-bloom-ambience-dark="off"] .dsh-bloom-sparkles,
-body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-sparkles,
-body[data-ds-dark-theme][data-bloom-ambience-dark="fireworks"] .dsh-bloom-sparkles { display: none; }
+body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-sparkles { display: none; }
 body[data-ds-dark-theme][data-bloom-ambience-dark="diagonal"] .dsh-bloom-sparkles,
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles {
+body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles,
+body[data-ds-dark-theme][data-bloom-ambience-dark="fireworks"] .dsh-bloom-sparkles {
   width: 100vw;
   height: 100vh;
   -webkit-mask-image: radial-gradient(ellipse 62% 52% at 50% 52%, transparent 38%, black 86%);
   mask-image: radial-gradient(ellipse 62% 52% at 50% 52%, transparent 38%, black 86%);
 }
-body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles {
+body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles,
+body[data-ds-dark-theme][data-bloom-ambience-dark="fireworks"] .dsh-bloom-sparkles {
   opacity: 1;
   -webkit-mask-image: radial-gradient(ellipse 56% 46% at 50% 54%, rgba(0, 0, 0, 0.25) 30%, black 80%);
   mask-image: radial-gradient(ellipse 56% 46% at 50% 54%, rgba(0, 0, 0, 0.25) 30%, black 80%);
@@ -285,6 +286,10 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-ripples {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.92;
+  -webkit-mask-image: radial-gradient(ellipse 52% 44% at 54% 56%, rgba(0, 0, 0, 0.10) 24%, rgba(0, 0, 0, 0.85) 70%, black 100%);
+  mask-image: radial-gradient(ellipse 52% 44% at 54% 56%, rgba(0, 0, 0, 0.10) 24%, rgba(0, 0, 0, 0.85) 70%, black 100%);
 }
 
 body[data-ds-dark-theme][data-bloom-ambience-dark="fireworks"] .dsh-bloom-fireworks {

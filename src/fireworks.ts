@@ -14,7 +14,8 @@ interface Shell {
   vy: number
   targetY: number
   color: string
-  style: 'chrysanthemum' | 'willow' | 'ring'
+  style: 'peony' | 'willow' | 'ring'
+  trail: [number, number][]
 }
 
 interface Spark {
@@ -29,18 +30,28 @@ interface Spark {
   gravity: number
   drag: number
   twinkle: boolean
+  trail: [number, number][]
+}
+
+interface Flash {
+  x: number
+  y: number
+  r: number
+  maxR: number
+  life: number
+  maxLife: number
+  color: string
 }
 
 const PALETTES = [
-  ['#ffe066', '#ff9f1c', '#fff4cc', '#ffbf69'],
-  ['#ff5c8a', '#ff99b6', '#ffd166', '#ffe6f0'],
-  ['#4cc9f0', '#72efdd', '#ffd166', '#c8f7ff'],
-  ['#c77dff', '#f72585', '#ffbe0b', '#e8d5ff'],
-  ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff'],
-  ['#ff8fa3', '#ffb703', '#fb8500', '#fff0c2'],
+  ['#ffe4a3', '#ffbe6b', '#fff6dc'],
+  ['#ffa3be', '#ffd1df', '#ffe6b8'],
+  ['#8ee6ff', '#cef4ff', '#ffe4a3'],
+  ['#cbb6ff', '#eae0ff', '#ffb3cf'],
+  ['#ffd18c', '#ff9678', '#fff0cc'],
 ] as const
 
-const MAX_SPARKS = 680
+const MAX_SPARKS = 520
 
 let disposeFireworks: (() => void) | undefined
 
@@ -82,6 +93,7 @@ export function initFireworks(): () => void {
   let dpr = 1
   const shells: Shell[] = []
   const sparks: Spark[] = []
+  const flashes: Flash[] = []
 
   const getCanvas = (): HTMLCanvasElement | null => {
     const existing = document.querySelector<HTMLCanvasElement>(`#${FIREWORKS_ID} canvas`)
@@ -103,6 +115,7 @@ export function initFireworks(): () => void {
     height = 0
     shells.length = 0
     sparks.length = 0
+    flashes.length = 0
   }
 
   const resizeCanvas = (cv: HTMLCanvasElement) => {
@@ -118,29 +131,34 @@ export function initFireworks(): () => void {
   }
 
   const spawnShell = (targetX?: number, targetY?: number) => {
-    if (width <= 0 || height <= 0 || shells.length >= 7) return
+    if (width <= 0 || height <= 0 || shells.length >= 6) return
+    const sidebar = document.querySelector<HTMLElement>('[class*="_sidebarCol"]')
+    const minX = sidebar ? Math.min(width * 0.35, sidebar.getBoundingClientRect().right + 48) : width * 0.08
+    const span = Math.max(240, width - minX - 48)
     let tx = targetX
     if (tx === undefined) {
       const band = Math.random()
-      if (band < 0.36) tx = width * (0.06 + Math.random() * 0.28)
-      else if (band < 0.72) tx = width * (0.66 + Math.random() * 0.28)
-      else tx = width * (0.28 + Math.random() * 0.44)
+      // 落在主画布左上、右上和高空区域，避开侧栏与正中输入框
+      if (band < 0.44) tx = minX + span * (0.06 + Math.random() * 0.28)
+      else if (band < 0.88) tx = minX + span * (0.66 + Math.random() * 0.28)
+      else tx = minX + span * (0.34 + Math.random() * 0.32)
     }
-    const ty = targetY ?? height * (0.10 + Math.random() * 0.42)
-    const startX = tx + (Math.random() - 0.5) * 140
-    const startY = height * (0.88 + Math.random() * 0.1)
-    const flight = 28 + Math.random() * 14
+    const ty = targetY ?? height * (0.10 + Math.random() * 0.26)
+    const startX = Math.max(minX, Math.min(width - 36, tx + (Math.random() - 0.5) * 90))
+    const startY = height * (0.90 + Math.random() * 0.06)
+    const flight = 32 + Math.random() * 14
     const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)]
     const r = Math.random()
-    const style: Shell['style'] = r < 0.45 ? 'chrysanthemum' : r < 0.75 ? 'willow' : 'ring'
+    const style: Shell['style'] = r < 0.46 ? 'peony' : r < 0.78 ? 'willow' : 'ring'
     shells.push({
       x: startX,
       y: startY,
       vx: (tx - startX) / flight,
-      vy: (ty - startY) / flight - 0.5 * 0.045 * flight,
+      vy: (ty - startY) / flight - 0.5 * 0.042 * flight,
       targetY: ty,
       color: palette[0],
       style,
+      trail: [],
     })
   }
 
@@ -149,49 +167,60 @@ export function initFireworks(): () => void {
     const room = Math.max(0, MAX_SPARKS - sparks.length)
     if (room < 16) return
 
+    flashes.push({
+      x: shell.x,
+      y: shell.y,
+      r: 8,
+      maxR: shell.style === 'willow' ? 130 : 105,
+      life: 0,
+      maxLife: 24,
+      color: palette[0],
+    })
+
     if (shell.style === 'ring') {
-      const outerCount = Math.min(56, Math.floor(room * 0.65))
-      const innerCount = Math.min(32, room - outerCount)
+      const outerCount = Math.min(44, Math.floor(room * 0.65))
+      const innerCount = Math.min(24, room - outerCount)
       for (let i = 0; i < outerCount; i++) {
-        const a = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.06
-        const sp = 4.2 + Math.random() * 1.1
+        const a = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.05
+        const sp = 3.4 + Math.random() * 0.6
         sparks.push({
           x: shell.x, y: shell.y,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0, maxLife: 62 + Math.random() * 28,
-          size: 2.2 + Math.random() * 1.2,
-          color: palette[i % 2], gravity: 0.032, drag: 0.974, twinkle: true,
+          life: 0, maxLife: 62 + Math.random() * 24,
+          size: 1.9 + Math.random() * 0.8,
+          color: palette[i % 2], gravity: 0.026, drag: 0.968, twinkle: true, trail: [],
         })
       }
       for (let i = 0; i < innerCount; i++) {
         const a = (i / innerCount) * Math.PI * 2
-        const sp = 2.3 + Math.random() * 0.6
+        const sp = 1.85 + Math.random() * 0.4
         sparks.push({
           x: shell.x, y: shell.y,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0, maxLife: 50 + Math.random() * 20,
-          size: 1.8 + Math.random() * 0.9,
-          color: palette[2] ?? palette[1], gravity: 0.028, drag: 0.975, twinkle: false,
+          life: 0, maxLife: 48 + Math.random() * 18,
+          size: 1.5 + Math.random() * 0.6,
+          color: palette[2], gravity: 0.022, drag: 0.97, twinkle: false, trail: [],
         })
       }
       return
     }
 
     const isWillow = shell.style === 'willow'
-    const count = Math.min(isWillow ? 76 : 92, room)
+    const count = Math.min(isWillow ? 72 : 84, room)
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2
-      const sp = (isWillow ? 2.0 : 2.2) + Math.random() * (isWillow ? 3.8 : 4.8)
+      const sp = (isWillow ? 1.8 : 2.1) + Math.random() * (isWillow ? 3.5 : 4.2)
       sparks.push({
         x: shell.x, y: shell.y,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         life: 0,
-        maxLife: (isWillow ? 84 : 62) + Math.random() * 34,
-        size: isWillow ? 1.8 + Math.random() * 1.0 : 2.0 + Math.random() * 1.5,
-        color: isWillow ? (i % 4 === 0 ? '#fff4cc' : '#ffd166') : palette[i % palette.length],
-        gravity: isWillow ? 0.048 : 0.032,
-        drag: isWillow ? 0.971 : 0.975,
+        maxLife: (isWillow ? 96 : 70) + Math.random() * 34,
+        size: isWillow ? 1.6 + Math.random() * 0.8 : 1.8 + Math.random() * 1.1,
+        color: isWillow ? (i % 4 === 0 ? '#fff6dc' : '#ffd98e') : palette[i % palette.length],
+        gravity: isWillow ? 0.044 : 0.028,
+        drag: isWillow ? 0.968 : 0.971,
         twinkle: !isWillow && i % 2 === 0,
+        trail: [],
       })
     }
   }
@@ -220,37 +249,58 @@ export function initFireworks(): () => void {
 
     if (ts >= nextLaunchAt) {
       spawnShell()
-      if (Math.random() < 0.58) spawnShell()
-      if (Math.random() < 0.24) spawnShell()
-      nextLaunchAt = ts + 650 + Math.random() * 750
+      if (Math.random() < 0.48) spawnShell()
+      nextLaunchAt = ts + 950 + Math.random() * 950
     }
 
     ctx.save()
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    // 透明拖尾擦除，不覆盖底层主题渐变
-    ctx.globalCompositeOperation = 'destination-out'
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.11)'
-    ctx.fillRect(0, 0, width, height)
+    ctx.clearRect(0, 0, width, height)
     ctx.globalCompositeOperation = 'lighter'
+
+    // 柔光绽放光晕（模拟真实夜空烟花照亮夜气）
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i]
+      f.life += dt
+      if (f.life >= f.maxLife) {
+        flashes.splice(i, 1)
+        continue
+      }
+      const t = f.life / f.maxLife
+      const r = f.r + (f.maxR - f.r) * (1 - Math.pow(1 - t, 3))
+      const alpha = (1 - t) * (1 - t) * 0.14
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r)
+      g.addColorStop(0, f.color)
+      g.addColorStop(0.22, f.color)
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(f.x, f.y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
 
     for (let i = shells.length - 1; i >= 0; i--) {
       const s = shells[i]
-      const px = s.x
-      const py = s.y
+      s.trail.push([s.x, s.y])
+      if (s.trail.length > 8) s.trail.shift()
       s.x += s.vx * dt
       s.y += s.vy * dt
-      s.vy += 0.045 * dt
+      s.vy += 0.042 * dt
 
-      ctx.strokeStyle = s.color
-      ctx.globalAlpha = 0.72
-      ctx.lineWidth = 1.6
-      ctx.beginPath()
-      ctx.moveTo(px, py)
-      ctx.lineTo(s.x, s.y)
-      ctx.stroke()
+      for (let j = 1; j < s.trail.length; j++) {
+        const frac = j / s.trail.length
+        ctx.strokeStyle = s.color
+        ctx.globalAlpha = frac * 0.48
+        ctx.lineWidth = 0.7 + frac * 1.1
+        ctx.beginPath()
+        ctx.moveTo(s.trail[j - 1][0], s.trail[j - 1][1])
+        ctx.lineTo(s.trail[j][0], s.trail[j][1])
+        ctx.stroke()
+      }
 
-      ctx.fillStyle = '#fff8df'
-      ctx.globalAlpha = 0.92
+      ctx.fillStyle = '#fff9e6'
+      ctx.globalAlpha = 0.85
       ctx.beginPath()
       ctx.arc(s.x, s.y, 1.8, 0, Math.PI * 2)
       ctx.fill()
@@ -261,10 +311,11 @@ export function initFireworks(): () => void {
       }
     }
 
+    ctx.lineCap = 'round'
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i]
-      const px = p.x
-      const py = p.y
+      p.trail.push([p.x, p.y])
+      if (p.trail.length > 7) p.trail.shift()
       p.life += dt
       if (p.life >= p.maxLife) {
         sparks.splice(i, 1)
@@ -276,21 +327,32 @@ export function initFireworks(): () => void {
       p.y += p.vy * dt
 
       const ratio = 1 - p.life / p.maxLife
-      const flicker = p.twinkle ? 0.65 + 0.35 * Math.sin(p.life * 0.85) : 1
-      const alpha = Math.max(0, ratio * ratio * 0.88 * flicker)
+      const flicker = p.twinkle && ratio < 0.55 ? 0.45 + 0.55 * Math.sin(p.life * 1.25) : 1
+      const alpha = Math.max(0, Math.pow(ratio, 1.45) * 0.86 * flicker)
 
-      ctx.strokeStyle = p.color
-      ctx.globalAlpha = alpha * 0.65
-      ctx.lineWidth = Math.max(0.7, p.size * 0.75)
-      ctx.beginPath()
-      ctx.moveTo(px, py)
-      ctx.lineTo(p.x, p.y)
-      ctx.stroke()
+      // 丝滑渐隐弧形拖尾
+      for (let j = 1; j < p.trail.length; j++) {
+        const frac = j / p.trail.length
+        ctx.strokeStyle = p.color
+        ctx.globalAlpha = alpha * frac * 0.52
+        ctx.lineWidth = Math.max(0.5, p.size * frac * 0.82)
+        ctx.beginPath()
+        ctx.moveTo(p.trail[j - 1][0], p.trail[j - 1][1])
+        ctx.lineTo(p.trail[j][0], p.trail[j][1])
+        ctx.stroke()
+      }
 
+      // 柔和外晕 + 明亮星核
       ctx.fillStyle = p.color
+      ctx.globalAlpha = alpha * 0.24
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.size * 2.4 * (0.5 + 0.5 * ratio), 0, Math.PI * 2)
+      ctx.fill()
+
+      ctx.fillStyle = ratio > 0.72 ? '#fffaf0' : p.color
       ctx.globalAlpha = alpha
       ctx.beginPath()
-      ctx.arc(p.x, p.y, p.size * (0.45 + 0.55 * ratio), 0, Math.PI * 2)
+      ctx.arc(p.x, p.y, p.size * (0.42 + 0.58 * ratio), 0, Math.PI * 2)
       ctx.fill()
     }
 
@@ -349,6 +411,7 @@ export function initFireworks(): () => void {
     window.removeEventListener('pointerdown', onPointerDown)
     document.removeEventListener('visibilitychange', sync)
     releaseCanvas()
+    document.getElementById(FIREWORKS_ID)?.remove()
     if (disposeFireworks === dispose) disposeFireworks = undefined
   }
   disposeFireworks = dispose

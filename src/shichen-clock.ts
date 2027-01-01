@@ -52,8 +52,8 @@ function renderClockSVG(date: Date): string {
   const isEn = getLang() === 'en'
   const cx = 100
   const cy = 100
-  const ringR = 72
-  const labelR = 88
+  const ringR = 66
+  const labelR = 85
 
   const ticks: string[] = []
   for (let i = 0; i < 60; i++) {
@@ -104,16 +104,16 @@ function renderClockSVG(date: Date): string {
     </defs>
     <circle cx="${cx}" cy="${cy}" r="${ringR}" fill="url(#sc-bg)"/>
     <circle cx="${cx}" cy="${cy}" r="${ringR}" class="sc-ring"/>
-    <circle cx="${cx}" cy="${cy}" r="${ringR - 14}" class="sc-ring-inner"/>
+    <circle cx="${cx}" cy="${cy}" r="${ringR - 13}" class="sc-ring-inner"/>
     ${ticks.join('')}
-    <path d="${trail}" class="sc-trail" stroke="url(#sc-trail)" stroke-width="2.4" stroke-linecap="round" filter="url(#sc-glow)"/>
-    <line x1="${innerX.toFixed(1)}" y1="${innerY.toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" stroke="url(#sc-beam)" stroke-width="5.2" stroke-linecap="round" opacity="0.34" filter="url(#sc-glow)"/>
-    <line x1="${tailX.toFixed(1)}" y1="${tailY.toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" stroke="url(#sc-beam)" stroke-width="1.6" stroke-linecap="round" filter="url(#sc-glow)"/>
-    <circle cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" r="3.2" class="sc-tip" filter="url(#sc-glow)"/>
+    <path d="${trail}" class="sc-trail" stroke="url(#sc-trail)" stroke-width="2.6" stroke-linecap="round" filter="url(#sc-glow)"/>
+    <line x1="${innerX.toFixed(1)}" y1="${innerY.toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" class="sc-beam-halo" stroke="url(#sc-beam)" stroke-width="5.2" stroke-linecap="round" opacity="0.34" filter="url(#sc-glow)"/>
+    <line x1="${tailX.toFixed(1)}" y1="${tailY.toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" class="sc-hand" stroke="url(#sc-beam)" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" r="3.4" class="sc-tip"/>
     <circle cx="${cx}" cy="${cy}" r="5.5" class="sc-hub-outer"/>
-    <circle cx="${cx}" cy="${cy}" r="2.2" class="sc-hub-inner"/>
+    <circle cx="${cx}" cy="${cy}" r="2.3" class="sc-hub-inner"/>
     ${labels}
-    <text x="${cx}" y="${cy + 30}" class="sc-sub" text-anchor="middle">${sub}</text>
+    <text x="${cx}" y="${cy + 27}" class="sc-sub" text-anchor="middle">${sub}</text>
   </svg>`
 }
 

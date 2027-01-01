@@ -253,62 +253,67 @@ body:not([data-ds-dark-theme]) .ss-flake { background: rgba(164, 198, 232, 0.85)
 
 .dsh-bloom-shichen-clock {
   position: fixed;
-  right: 26px;
+  right: 22px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 5;
   pointer-events: none;
   color: #f3d08a;
-  opacity: 0.92;
+  opacity: 0.96;
   transition: opacity 220ms ease;
 }
 .dsh-bloom-shichen-clock[hidden] { display: none; }
 .dsh-bloom-shichen-clock__svg { display: block; overflow: visible; }
-.dsh-bloom-shichen-clock .sc-bg-in { stop-color: rgba(20, 26, 30, 0.56); }
-.dsh-bloom-shichen-clock .sc-bg-mid { stop-color: rgba(14, 19, 24, 0.34); }
-.dsh-bloom-shichen-clock .sc-bg-out { stop-color: rgba(10, 14, 18, 0); }
-.dsh-bloom-shichen-clock .sc-ring { stroke: rgba(226, 206, 168, 0.24); stroke-width: 0.9; }
-.dsh-bloom-shichen-clock .sc-ring-inner { stroke: rgba(226, 206, 168, 0.09); stroke-width: 0.7; stroke-dasharray: 2 3; }
-.dsh-bloom-shichen-clock .sc-tick-major { stroke: rgba(232, 214, 178, 0.38); stroke-width: 1; }
-.dsh-bloom-shichen-clock .sc-tick-minor { stroke: rgba(232, 214, 178, 0.14); stroke-width: 0.6; }
-.dsh-bloom-shichen-clock .sc-beam-0 { stop-color: rgba(246, 212, 134, 0.32); }
-.dsh-bloom-shichen-clock .sc-beam-1 { stop-color: rgba(255, 224, 148, 0.88); }
+.dsh-bloom-shichen-clock .sc-bg-in { stop-color: rgba(24, 30, 38, 0.72); }
+.dsh-bloom-shichen-clock .sc-bg-mid { stop-color: rgba(16, 21, 28, 0.54); }
+.dsh-bloom-shichen-clock .sc-bg-out { stop-color: rgba(12, 16, 22, 0.28); }
+.dsh-bloom-shichen-clock .sc-ring { stroke: rgba(232, 212, 170, 0.38); stroke-width: 1.1; }
+.dsh-bloom-shichen-clock .sc-ring-inner { stroke: rgba(232, 212, 170, 0.18); stroke-width: 0.75; stroke-dasharray: 2 3; }
+.dsh-bloom-shichen-clock .sc-tick-major { stroke: rgba(236, 218, 180, 0.58); stroke-width: 1.15; }
+.dsh-bloom-shichen-clock .sc-tick-minor { stroke: rgba(236, 218, 180, 0.24); stroke-width: 0.7; }
+.dsh-bloom-shichen-clock .sc-beam-0 { stop-color: rgba(246, 212, 134, 0.42); }
+.dsh-bloom-shichen-clock .sc-beam-1 { stop-color: rgba(255, 224, 148, 0.92); }
 .dsh-bloom-shichen-clock .sc-beam-2 { stop-color: rgba(255, 248, 226, 1); }
 .dsh-bloom-shichen-clock .sc-tip { fill: #fff7dc; }
-.dsh-bloom-shichen-clock .sc-hub-outer { fill: rgba(24, 28, 32, 0.9); stroke: rgba(244, 212, 140, 0.72); stroke-width: 1.2; }
+.dsh-bloom-shichen-clock .sc-hub-outer { fill: rgba(22, 27, 34, 0.94); stroke: rgba(244, 212, 140, 0.82); stroke-width: 1.3; }
 .dsh-bloom-shichen-clock .sc-hub-inner { fill: #f7db98; }
 .dsh-bloom-shichen-clock .sc-label {
-  font-size: 7.8px;
+  font-size: 9.2px;
+  font-weight: 500;
   font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
-  fill: rgba(226, 224, 216, 0.34);
-  letter-spacing: 0.04em;
+  fill: rgba(234, 230, 220, 0.64);
+  letter-spacing: 0.03em;
 }
 .dsh-bloom-shichen-clock .sc-label.is-active {
-  font-size: 9.2px;
-  font-weight: 600;
+  font-size: 10.8px;
+  font-weight: 700;
   fill: #fff6dc;
 }
 .dsh-bloom-shichen-clock .sc-sub {
-  font-size: 7.6px;
+  font-size: 9px;
+  font-weight: 500;
   font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
-  fill: rgba(240, 222, 184, 0.54);
-  letter-spacing: 0.14em;
+  fill: rgba(244, 226, 186, 0.84);
+  letter-spacing: 0.1em;
 }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock { color: #b8842d; }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-in { stop-color: rgba(255, 252, 245, 0.52); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-mid { stop-color: rgba(246, 240, 228, 0.28); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-ring { stroke: rgba(108, 86, 52, 0.28); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-major { stroke: rgba(108, 86, 52, 0.42); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-minor { stroke: rgba(108, 86, 52, 0.18); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-0 { stop-color: rgba(186, 134, 46, 0.35); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-1 { stop-color: rgba(196, 140, 44, 0.88); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-2 { stop-color: rgba(140, 88, 18, 1); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tip { fill: #b4741a; }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-outer { fill: rgba(255, 250, 240, 0.92); stroke: rgba(168, 118, 42, 0.72); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-inner { fill: #b87c24; }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label { fill: rgba(68, 58, 46, 0.36); }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label.is-active { fill: #6b4210; }
-body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-sub { fill: rgba(96, 72, 42, 0.56); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock { color: #9c6414; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-in { stop-color: rgba(255, 253, 249, 0.92); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-mid { stop-color: rgba(248, 243, 234, 0.82); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-out { stop-color: rgba(238, 230, 216, 0.66); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-ring { stroke: rgba(96, 70, 36, 0.52); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-ring-inner { stroke: rgba(96, 70, 36, 0.24); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-major { stroke: rgba(92, 66, 32, 0.66); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-minor { stroke: rgba(92, 66, 32, 0.34); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-halo { opacity: 0.16; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-0 { stop-color: rgba(156, 100, 20, 0.55); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-1 { stop-color: rgba(140, 86, 16, 0.92); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-2 { stop-color: rgba(96, 56, 8, 1); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tip { fill: #8a520c; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-outer { fill: rgba(255, 252, 246, 0.96); stroke: rgba(138, 86, 18, 0.85); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-inner { fill: #8a520c; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label { fill: rgba(46, 36, 24, 0.74); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label.is-active { fill: #6e3f08; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-sub { fill: rgba(62, 44, 22, 0.86); }
 body[data-bloom-frost="off"] .dsh-bloom-shichen-clock,
 body[data-bloom-frost="off"] .dsh-bloom-season-scene { display: none; }
 `

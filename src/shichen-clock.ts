@@ -1,0 +1,220 @@
+/**
+ * 十二时辰中国风罗盘时钟 —— 挂在页面右侧，按现实时间转动指针并点亮当前时辰。
+ * 零常驻 rAF：仅在挂载、每分钟整点、焦点恢复或主题/季节切换时刷新一次。
+ */
+import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
+import { readFrostEnabled } from './dom.js'
+import { getLang, tr } from './lang.js'
+import { resolveSeason, resolveShichen } from './season.js'
+
+export const SHICHEN_CLOCK_ID = 'dsh-bloom-shichen-clock'
+
+const DIZHI: readonly (readonly [string, string])[] = [
+  ['子鼠', 'Zi'], ['丑牛', 'Chou'], ['寅虎', 'Yin'], ['卯兔', 'Mao'],
+  ['辰龙', 'Chen'], ['巳蛇', 'Si'], ['午马', 'Wu'], ['未羊', 'Wei'],
+  ['申猴', 'Shen'], ['酉鸡', 'You'], ['戌狗', 'Xu'], ['亥猪', 'Hai'],
+]
+
+const SEASON_TAG: Record<string, string> = {
+  spring: '春',
+  summer: '夏',
+  autumn: '秋',
+  winter: '冬',
+}
+
+let disposeClock: (() => void) | undefined
+
+function clockAngles(date: Date): { index: number; deg: number } {
+  const h = date.getHours()
+  const m = date.getMinutes()
+  // 子时中点在 00:00（正上方 0°），每 2 小时走 30°（每分钟 0.25°）
+  const deg = (((h + m / 60) * 15) % 360 + 360) % 360
+  const index = Math.floor(((h + 1) % 24) / 2)
+  return { index, deg }
+}
+
+function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
+  const rad = ((deg - 90) * Math.PI) / 180
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]
+}
+
+function arcPath(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
+  const [sx, sy] = polar(cx, cy, r, startDeg)
+  const [ex, ey] = polar(cx, cy, r, endDeg)
+  return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 0 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`
+}
+
+function renderClockSVG(date: Date): string {
+  const { index, deg } = clockAngles(date)
+  const shichen = resolveShichen(date)
+  const season = resolveSeason(date)
+  const isEn = getLang() === 'en'
+  const cx = 100
+  const cy = 100
+  const ringR = 72
+  const labelR = 88
+
+  const ticks: string[] = []
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6
+    const major = i % 5 === 0
+    const [x1, y1] = polar(cx, cy, ringR - (major ? 4.5 : 2), a)
+    const [x2, y2] = polar(cx, cy, ringR, a)
+    ticks.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${major ? 'sc-tick-major' : 'sc-tick-minor'}"/>`)
+  }
+
+  const labels = DIZHI.map(([zh, en], i) => {
+    const a = i * 30
+    const [x, y] = polar(cx, cy, labelR, a)
+    const active = i === index
+    const text = isEn ? en : zh
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="sc-label${active ? ' is-active' : ''}" text-anchor="middle" dominant-baseline="central">${text}</text>`
+  }).join('')
+
+  const [tipX, tipY] = polar(cx, cy, ringR, deg)
+  const [tailX, tailY] = polar(cx, cy, 12, deg + 180)
+  const [innerX, innerY] = polar(cx, cy, 10, deg)
+  const trail = arcPath(cx, cy, ringR, deg - 36, deg)
+  const sub = isEn ? `${tr(SEASON_TAG[season] ?? '')} · ${shichen.name}` : `${SEASON_TAG[season] ?? ''} · ${shichen.name}`
+
+  return `<svg class="dsh-bloom-shichen-clock__svg" viewBox="0 0 200 200" width="184" height="184" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="sc-bg" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" class="sc-bg-in"/>
+        <stop offset="72%" class="sc-bg-mid"/>
+        <stop offset="100%" class="sc-bg-out"/>
+      </radialGradient>
+      <linearGradient id="sc-beam" x1="${cx}" y1="${cy}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" class="sc-beam-0"/>
+        <stop offset="68%" class="sc-beam-1"/>
+        <stop offset="100%" class="sc-beam-2"/>
+      </linearGradient>
+      <linearGradient id="sc-trail" x1="${polar(cx, cy, ringR, deg - 36)[0].toFixed(1)}" y1="${polar(cx, cy, ringR, deg - 36)[1].toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0"/>
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0.92"/>
+      </linearGradient>
+      <filter id="sc-glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="2.6" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <circle cx="${cx}" cy="${cy}" r="${ringR}" fill="url(#sc-bg)"/>
+    <circle cx="${cx}" cy="${cy}" r="${ringR}" class="sc-ring"/>
+    <circle cx="${cx}" cy="${cy}" r="${ringR - 14}" class="sc-ring-inner"/>
+    ${ticks.join('')}
+    <path d="${trail}" class="sc-trail" stroke="url(#sc-trail)" stroke-width="2.4" stroke-linecap="round" filter="url(#sc-glow)"/>
+    <line x1="${innerX.toFixed(1)}" y1="${innerY.toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" stroke="url(#sc-beam)" stroke-width="5.2" stroke-linecap="round" opacity="0.34" filter="url(#sc-glow)"/>
+    <line x1="${tailX.toFixed(1)}" y1="${tailY.toFixed(1)}" x2="${tipX.toFixed(1)}" y2="${tipY.toFixed(1)}" stroke="url(#sc-beam)" stroke-width="1.6" stroke-linecap="round" filter="url(#sc-glow)"/>
+    <circle cx="${tipX.toFixed(1)}" cy="${tipY.toFixed(1)}" r="3.2" class="sc-tip" filter="url(#sc-glow)"/>
+    <circle cx="${cx}" cy="${cy}" r="5.5" class="sc-hub-outer"/>
+    <circle cx="${cx}" cy="${cy}" r="2.2" class="sc-hub-inner"/>
+    ${labels}
+    <text x="${cx}" y="${cy + 30}" class="sc-sub" text-anchor="middle">${sub}</text>
+  </svg>`
+}
+
+export function buildShichenClockLayer(doc: Document): HTMLElement {
+  const el = doc.createElement('div')
+  el.id = SHICHEN_CLOCK_ID
+  el.className = SHICHEN_CLOCK_ID
+  el.setAttribute('aria-hidden', 'true')
+  el.hidden = true
+  return el
+}
+
+export function initShichenClock(): () => void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
+  disposeClock?.()
+
+  let disposed = false
+  let ownsLayer = false
+  let layer: HTMLElement | null = null
+  let lastKey = ''
+  let timer: number | undefined
+
+  const getOrCreateLayer = (): HTMLElement | null => {
+    const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${SHICHEN_CLOCK_ID}`))
+    const preferred = matches.find((el) => el.closest('.dsh-bloom-overlay') !== null) ?? matches[0]
+    if (preferred) {
+      for (const el of matches) {
+        if (el !== preferred) el.remove()
+      }
+      if (preferred.closest('.dsh-bloom-overlay') !== null) ownsLayer = false
+      return preferred
+    }
+    const host = document.querySelector('.dsh-bloom-overlay') ?? document.body
+    if (!host) return null
+    const created = buildShichenClockLayer(document)
+    host.appendChild(created)
+    ownsLayer = true
+    return created
+  }
+
+  const sync = () => {
+    if (disposed) return
+    if (!layer?.isConnected) {
+      layer = getOrCreateLayer()
+      lastKey = ''
+    }
+    if (!layer) return
+
+    const narrow = window.innerWidth < 1140
+    const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
+    if (!readFrostEnabled() || narrow || modalOpen) {
+      if (!layer.hidden) layer.hidden = true
+      return
+    }
+
+    const now = new Date()
+    const season = resolveSeason(now)
+    const lang = getLang()
+    const dark = document.body?.hasAttribute('data-ds-dark-theme') ? 'd' : 'l'
+    const key = `${now.getHours()}:${now.getMinutes()}:${season}:${lang}:${dark}`
+    if (key !== lastKey) {
+      lastKey = key
+      layer.dataset.bloomSeason = season
+      layer.innerHTML = renderClockSVG(now)
+    }
+    if (layer.hidden) layer.hidden = false
+  }
+
+  const modals = watchModals(sync)
+  const stopDomObserver = subscribeDomMutations((records) => {
+    for (const rec of records) {
+      if (rec.type === 'attributes' && (
+        rec.attributeName === 'data-bloom-frost' ||
+        rec.attributeName === 'data-bloom-season-choice' ||
+        rec.attributeName === 'data-bloom-season-override' ||
+        rec.attributeName === 'data-ds-dark-theme'
+      )) {
+        sync()
+        return
+      }
+    }
+  })
+
+  const onVisible = () => { if (!document.hidden) sync() }
+  window.addEventListener('resize', sync, { passive: true })
+  window.addEventListener('focus', sync, { passive: true })
+  document.addEventListener('visibilitychange', onVisible)
+  timer = window.setInterval(sync, 60_000)
+
+  sync()
+
+  const dispose = () => {
+    disposed = true
+    if (timer !== undefined) window.clearInterval(timer)
+    modals.dispose()
+    stopDomObserver()
+    window.removeEventListener('resize', sync)
+    window.removeEventListener('focus', sync)
+    document.removeEventListener('visibilitychange', onVisible)
+    for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${SHICHEN_CLOCK_ID}`))) {
+      if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
+      else { cur.hidden = true; cur.replaceChildren() }
+    }
+    if (disposeClock === dispose) disposeClock = undefined
+  }
+  disposeClock = dispose
+  return dispose
+}

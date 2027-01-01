@@ -67,6 +67,8 @@ import { registerBloomSettings } from './settings.js'
 import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
 import { initComposerFrost, initSeasonChoice } from './season.js'
+import { initShichenClock } from './shichen-clock.js'
+import { initSeasonScene } from './season-scene.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
@@ -727,6 +729,8 @@ window.__ModuleLoader__.load({
       ctx.effect?.(() => initTypingGlow(), 'dsh-bloom-theme: typing glow')
       ctx.effect?.(() => initAmbientRipple(), 'dsh-bloom-theme: ambient ripple')
       ctx.effect?.(() => initComposerFrost(), 'dsh-bloom-theme: composer frost')
+      ctx.effect?.(() => initShichenClock(), 'dsh-bloom-theme: shichen clock')
+      ctx.effect?.(() => initSeasonScene(), 'dsh-bloom-theme: season scene')
       ctx.effect?.(() => initBatteryMotionGuard(), 'dsh-bloom-theme: battery motion')
     }
 

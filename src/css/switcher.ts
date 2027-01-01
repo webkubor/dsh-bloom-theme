@@ -1641,4 +1641,130 @@ body[data-bloom-frost="off"] .dsh-bloom-season-pill__season { display: none; }
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
 }
+
+/* 十二时辰中国风罗盘时钟（页面右侧）与四季飘落/积攒画布层 */
+.dsh-bloom-season-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dsh-bloom-season-scene[hidden] { display: none; }
+.dsh-bloom-season-scene__fall { position: absolute; inset: 0; overflow: hidden; }
+.dsh-bloom-season-scene__crown { position: fixed; z-index: 5; pointer-events: none; display: block; }
+.dsh-bloom-season-scene__crown[hidden] { display: none; }
+@keyframes bloom-ss-fall {
+  0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: var(--op, 0.85); }
+  88% { opacity: var(--op, 0.85); }
+  100% { transform: translate3d(var(--dx, 24px), 104vh, 0) rotate(240deg); opacity: 0; }
+}
+@keyframes bloom-ss-firefly {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0.25; }
+  50% { transform: translate3d(16px, -18px, 0) scale(1.25); opacity: 0.95; }
+}
+.ss-flake {
+  position: absolute;
+  top: -12px;
+  width: var(--sz, 4px);
+  height: var(--sz, 4px);
+  border-radius: 50%;
+  background: rgba(240, 248, 255, 0.92);
+  box-shadow: 0 0 6px rgba(210, 234, 255, 0.55);
+  animation: bloom-ss-fall var(--dur, 10s) linear var(--del, 0s) infinite;
+}
+.ss-flake--star { box-shadow: 0 0 8px rgba(255, 255, 255, 0.85); }
+body:not([data-ds-dark-theme]) .ss-flake { background: rgba(164, 198, 232, 0.85); }
+.ss-petal {
+  position: absolute;
+  top: -14px;
+  width: var(--sz, 7px);
+  height: calc(var(--sz, 7px) * 0.58);
+  border-radius: 60% 40% 60% 40%;
+  background: var(--c, #ffd6e4);
+  animation: bloom-ss-fall var(--dur, 12s) linear var(--del, 0s) infinite;
+}
+.ss-leaf {
+  position: absolute;
+  top: -20px;
+  width: var(--sz, 13px);
+  height: var(--sz, 13px);
+  animation: bloom-ss-fall var(--dur, 11s) linear var(--del, 0s) infinite;
+}
+.ss-firefly {
+  position: absolute;
+  width: var(--sz, 8px);
+  height: var(--sz, 8px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 186, 0.95) 0%, rgba(246, 214, 110, 0.4) 45%, transparent 72%);
+  animation: bloom-ss-firefly var(--dur, 7s) ease-in-out var(--del, 0s) infinite;
+}
+.ss-firefly--jade {
+  background: radial-gradient(circle, rgba(216, 255, 238, 0.92) 0%, rgba(122, 224, 188, 0.38) 45%, transparent 72%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-flake, .ss-petal, .ss-leaf, .ss-firefly { animation: none; display: none; }
+}
+
+.dsh-bloom-shichen-clock {
+  position: fixed;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  pointer-events: none;
+  color: #f3d08a;
+  opacity: 0.92;
+  transition: opacity 220ms ease;
+}
+.dsh-bloom-shichen-clock[hidden] { display: none; }
+.dsh-bloom-shichen-clock__svg { display: block; overflow: visible; }
+.dsh-bloom-shichen-clock .sc-bg-in { stop-color: rgba(20, 26, 30, 0.56); }
+.dsh-bloom-shichen-clock .sc-bg-mid { stop-color: rgba(14, 19, 24, 0.34); }
+.dsh-bloom-shichen-clock .sc-bg-out { stop-color: rgba(10, 14, 18, 0); }
+.dsh-bloom-shichen-clock .sc-ring { stroke: rgba(226, 206, 168, 0.24); stroke-width: 0.9; }
+.dsh-bloom-shichen-clock .sc-ring-inner { stroke: rgba(226, 206, 168, 0.09); stroke-width: 0.7; stroke-dasharray: 2 3; }
+.dsh-bloom-shichen-clock .sc-tick-major { stroke: rgba(232, 214, 178, 0.38); stroke-width: 1; }
+.dsh-bloom-shichen-clock .sc-tick-minor { stroke: rgba(232, 214, 178, 0.14); stroke-width: 0.6; }
+.dsh-bloom-shichen-clock .sc-beam-0 { stop-color: rgba(246, 212, 134, 0.32); }
+.dsh-bloom-shichen-clock .sc-beam-1 { stop-color: rgba(255, 224, 148, 0.88); }
+.dsh-bloom-shichen-clock .sc-beam-2 { stop-color: rgba(255, 248, 226, 1); }
+.dsh-bloom-shichen-clock .sc-tip { fill: #fff7dc; }
+.dsh-bloom-shichen-clock .sc-hub-outer { fill: rgba(24, 28, 32, 0.9); stroke: rgba(244, 212, 140, 0.72); stroke-width: 1.2; }
+.dsh-bloom-shichen-clock .sc-hub-inner { fill: #f7db98; }
+.dsh-bloom-shichen-clock .sc-label {
+  font-size: 7.8px;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  fill: rgba(226, 224, 216, 0.34);
+  letter-spacing: 0.04em;
+}
+.dsh-bloom-shichen-clock .sc-label.is-active {
+  font-size: 9.2px;
+  font-weight: 600;
+  fill: #fff6dc;
+}
+.dsh-bloom-shichen-clock .sc-sub {
+  font-size: 7.6px;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  fill: rgba(240, 222, 184, 0.54);
+  letter-spacing: 0.14em;
+}
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock { color: #b8842d; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-in { stop-color: rgba(255, 252, 245, 0.52); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-mid { stop-color: rgba(246, 240, 228, 0.28); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-ring { stroke: rgba(108, 86, 52, 0.28); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-major { stroke: rgba(108, 86, 52, 0.42); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-minor { stroke: rgba(108, 86, 52, 0.18); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-0 { stop-color: rgba(186, 134, 46, 0.35); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-1 { stop-color: rgba(196, 140, 44, 0.88); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-beam-2 { stop-color: rgba(140, 88, 18, 1); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tip { fill: #b4741a; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-outer { fill: rgba(255, 250, 240, 0.92); stroke: rgba(168, 118, 42, 0.72); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-inner { fill: #b87c24; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label { fill: rgba(68, 58, 46, 0.36); }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label.is-active { fill: #6b4210; }
+body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-sub { fill: rgba(96, 72, 42, 0.56); }
+body[data-bloom-frost="off"] .dsh-bloom-shichen-clock,
+body[data-bloom-frost="off"] .dsh-bloom-season-scene { display: none; }
 `

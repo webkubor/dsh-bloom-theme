@@ -974,6 +974,21 @@ test('glass off replaces the background and season choices with a reason and sto
   assert.equal(await canvasWidth(), 0)
 })
 
+test('fireworks fill the window when the overlay brings a fresh canvas', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.evaluate(() => {
+    document.body.setAttribute('data-ds-dark-theme', '')
+    localStorage.setItem('dsh-bloom-variant-ambience-dark', 'fireworks')
+    window.applyModule(window.mockLocale, window.mockTheme)
+  })
+  const filled = () => page.waitForFunction(() =>
+    document.querySelector('.dsh-bloom-overlay #dsh-bloom-fireworks canvas')?.width === innerWidth, null, { timeout: 2000 })
+  await filled()
+  await page.evaluate(() => { window.unmountFixtureSlot('shell.overlay'); window.remountFixtureSlot('shell.overlay') })
+  await filled()
+})
+
 test('the panel re-reads a background that was changed elsewhere', async t => {
   const page = await setupPage(t)
   await page.evaluate(() => {

@@ -148,7 +148,7 @@ export function initFireworks(): () => void {
     const w = Math.max(320, window.innerWidth)
     const h = Math.max(240, window.innerHeight)
     const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5)
-    if (w === width && h === height && nextDpr === dpr && cv.width > 0) return
+    if (w === width && h === height && cv.width === Math.round(w * nextDpr)) return
     width = w
     height = h
     dpr = nextDpr

@@ -64,6 +64,8 @@ import { initTypingGlow } from './typing.js'
 import { initAmbientRipple } from './ripple.js'
 import { initComposerFrost, initSeasonChoice } from './season.js'
 import { initShichenClock } from './shichen-clock.js'
+import { initSidebarFestoon } from './sidebar-festoon.js'
+import { initDecorChoices } from './decor-controls.js'
 import { initSeasonScene } from './season-scene.js'
 import { initFireworks } from './fireworks.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
@@ -100,6 +102,7 @@ function installSkin(): () => void {
     document.body.dataset.bloomVariant = variant
     applyMotion(readMotion())
     initSeasonChoice()
+    initDecorChoices()
     applyFrostEnabled(readFrostEnabled())
     applyEdgeGlowEnabled(readEdgeGlowEnabled())
     applyTextTone(readTextTone())
@@ -727,6 +730,7 @@ window.__ModuleLoader__.load({
       ctx.effect?.(() => initAmbientRipple(), 'dsh-bloom-theme: ambient ripple')
       ctx.effect?.(() => initComposerFrost(), 'dsh-bloom-theme: composer frost')
       ctx.effect?.(() => initShichenClock(), 'dsh-bloom-theme: shichen clock')
+      ctx.effect?.(() => initSidebarFestoon(), 'dsh-bloom-theme: sidebar festoon')
       ctx.effect?.(() => initSeasonScene(), 'dsh-bloom-theme: season scene')
       ctx.effect?.(() => initFireworks(), 'dsh-bloom-theme: fireworks')
       ctx.effect?.(() => initBatteryMotionGuard(), 'dsh-bloom-theme: battery motion')

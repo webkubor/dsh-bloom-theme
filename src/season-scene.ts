@@ -9,7 +9,8 @@
 import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { watchAnchorMove } from './switcher-layout.js'
 import { readFrostEnabled } from './dom.js'
-import { readSeasonChoice, resolveSeason, type Season } from './season.js'
+import { isGlassOff } from './glass.js'
+import { resolveSeason, type Season } from './season.js'
 import { resolveFestival, type FestivalId } from './solar-festival.js'
 import { buildFestivalFallHTML, drawFestivalCrown, seededRand } from './festival-scene.js'
 
@@ -24,6 +25,7 @@ const SNOW_BINS = 72
 const SNOW_MAX_H = 15.5
 const LOCAL_H = 88
 const CROWN_H = 48
+const FESTIVAL_CROWN_H = 80
 const MAX_REST_LEAVES = 12
 
 interface RestLeaf {
@@ -53,8 +55,8 @@ function isReducedMotion(): boolean {
 function changesSceneTargets(record: MutationRecord): boolean {
   if (record.type === 'attributes') {
     const a = record.attributeName
-    return a === 'data-bloom-frost' || a === 'data-bloom-season-choice' || a === 'data-bloom-season-override' ||
-      a === 'data-bloom-festival-override' || a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
+    return a === 'data-bloom-frost' || a === 'data-bloom-glass' || a === 'data-bloom-season-choice' || a === 'data-bloom-season-override' ||
+      a === 'data-bloom-festival-override' || a === 'data-bloom-festival-choice' || a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
   }
   for (const node of record.addedNodes) {
     if (node instanceof Element && (node.matches(WATCH_TARGETS) || node.querySelector(WATCH_TARGETS))) return true
@@ -601,7 +603,8 @@ export function initSeasonScene(): () => void {
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const w = Math.round(rect.width)
-    const key = `${Math.round(rect.left)}:${Math.round(rect.top)}:${w}`
+    const h = activeFestival ? FESTIVAL_CROWN_H : CROWN_H
+    const key = `${Math.round(rect.left)}:${Math.round(rect.top)}:${w}:${h}`
     if (key !== slot.lastKey) {
       slot.lastKey = key
       slot.box.style.left = `${rect.left.toFixed(1)}px`
@@ -609,16 +612,16 @@ export function initSeasonScene(): () => void {
       slot.box.style.width = `${w}px`
       slot.box.style.height = `${LOCAL_H}px`
       slot.crown.style.width = `${w}px`
-      slot.crown.style.height = `${CROWN_H}px`
+      slot.crown.style.height = `${h}px`
       slot.crown.width = Math.round(w * dpr)
-      slot.crown.height = Math.round(CROWN_H * dpr)
+      slot.crown.height = Math.round(h * dpr)
     }
     const ctx = slot.crown.getContext('2d')
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, CROWN_H)
+      ctx.clearRect(0, 0, w, h)
       const dark = document.body?.hasAttribute('data-ds-dark-theme') ?? true
-      if (activeFestival) drawFestivalCrown(ctx, w, CROWN_H, activeFestival, dark)
+      if (activeFestival) drawFestivalCrown(ctx, w, h, activeFestival, dark)
       else if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark, slot.compact ? 0.62 : 1)
       else if (activeSeason === 'spring') drawSpringCrown(ctx, w, springGrowth, dark)
       else if (activeSeason === 'autumn') drawAutumnCrown(ctx, w, restLeaves, slot.compact ? 4 : MAX_REST_LEAVES)
@@ -718,7 +721,8 @@ export function initSeasonScene(): () => void {
     if (!wrap) return
 
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
-    if (!readFrostEnabled() || modalOpen || document.hidden) {
+    const festival = resolveFestival()
+    if ((!readFrostEnabled() && !festival) || isGlassOff() || modalOpen || document.hidden) {
       if (!wrap.hidden) wrap.hidden = true
       return
     }
@@ -735,7 +739,6 @@ export function initSeasonScene(): () => void {
     }
 
     const season = resolveSeason()
-    const festival = (readSeasonChoice() === 'auto' || document.body?.dataset.bloomFestivalOverride) ? resolveFestival() : null
     if (season !== activeSeason || festival !== activeFestival) seedSeason(season, festival)
     wrap.dataset.bloomSeason = season
     if (festival) wrap.dataset.bloomFestival = festival

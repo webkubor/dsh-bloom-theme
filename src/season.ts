@@ -16,6 +16,7 @@ import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './d
 import { watchAnchorMove } from './switcher-layout.js'
 import { applyFrostEnabled, readFrostEnabled } from './dom.js'
 import { STORAGE_SEASON_KEY } from './meta.js'
+import { resolveCalendarMoment } from './solar-festival.js'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 export type Daypart = 'dawn' | 'day' | 'dusk' | 'night'
@@ -129,6 +130,11 @@ export function resolveSeason(date: Date = new Date()): Season {
   if (isSeason(override)) return override
   const chosen = typeof document !== 'undefined' ? document.body?.dataset.bloomSeasonChoice : undefined
   if (isSeason(chosen)) return chosen
+  return calendarSeason(date)
+}
+
+/** 真实日期的季节。时钟和标签报的是今天，不跟装饰选项走。 */
+export function calendarSeason(date: Date = new Date()): Season {
   const month = date.getMonth()
   if (month >= 2 && month <= 4) return 'spring'
   if (month >= 5 && month <= 7) return 'summer'
@@ -159,11 +165,13 @@ export function getSeasonSnapshot(date: Date = new Date()): SeasonSnapshot {
   const daypart = resolveDaypart(date)
   const shichen = resolveShichen(date)
   const time = getLang() === 'en' ? tr(DAYPART_KEY[daypart]) : shichen.name
-  const iconSVG = `<svg class="dsh-bloom-season-pill__icon" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEASON_ICON_BODY[season]}</svg>`
+  const today = calendarSeason(date)
+  const badge = resolveCalendarMoment(date).badge
+  const iconSVG = `<svg class="dsh-bloom-season-pill__icon" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEASON_ICON_BODY[today]}</svg>`
   return {
     season,
     daypart,
-    pillHTML: `<span class="dsh-bloom-season-pill__season">${iconSVG}${tr(SEASON_KEY[season])} ·</span><span data-shichen>${time}</span>`,
+    pillHTML: `<span class="dsh-bloom-season-pill__season">${iconSVG}${tr(badge?.label ?? SEASON_KEY[today])} ·</span><span data-shichen>${time}</span>`,
     pillTitle: readFrostEnabled() ? `${shichen.title}\n${tr(SEASON_HINT_KEY[season])}` : shichen.title,
   }
 }

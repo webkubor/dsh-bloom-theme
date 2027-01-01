@@ -11,12 +11,15 @@ export declare const STORAGE_KEY = "dsh-bloom-variant";
 export declare const STORAGE_MOTION_KEY = "dsh-bloom-motion";
 export declare const STORAGE_FROST_KEY = "dsh-bloom-frost";
 export declare const STORAGE_SEASON_KEY = "dsh-bloom-season";
+export declare const STORAGE_FESTIVAL_KEY = "dsh-bloom-festival";
+export declare const STORAGE_CLOCK_KEY = "dsh-bloom-clock";
 export declare const STORAGE_EDGE_GLOW_KEY = "dsh-bloom-edge-glow";
 export declare const STORAGE_MOTION_POWER_KEY = "dsh-bloom-motion-power";
 export declare const STORAGE_TEXT_TONE_KEY = "dsh-bloom-text-tone";
 export declare const STORAGE_UPDATE_CHECK_KEY = "dsh-bloom-update-check";
 export declare const STORAGE_BLUR_STRENGTH_KEY = "dsh-bloom-blur-strength";
 export declare const PLUGIN_ID = "dsh-bloom-theme";
+export declare const SHICHEN_CLOCK_ID = "dsh-bloom-shichen-clock";
 /** 当前装的版本 —— 由 release-please 在 release PR 里连同 package.json 一起 bump
  *  （靠行尾的 x-release-please-version 标记，见 release-please-config.json 的
  *  extra-files）。本地 dev 另有 scripts/sync-version.mjs 做兜底同步。勿手改。 */

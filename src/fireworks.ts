@@ -4,6 +4,7 @@
  * 切走或隐藏时立刻停帧并释放画布显存。
  */
 import { subscribeDomMutations } from './dom-observer.js'
+import { isGlassOff } from './glass.js'
 
 export const FIREWORKS_ID = 'dsh-bloom-fireworks'
 
@@ -83,7 +84,7 @@ let disposeFireworks: (() => void) | undefined
 function isFireworksActive(): boolean {
   const body = document.body
   if (!body) return false
-  return body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'fireworks'
+  return !isGlassOff() && body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'fireworks'
 }
 
 function isMotionAllowed(): boolean {
@@ -429,7 +430,7 @@ export function initFireworks(): () => void {
     for (const r of records) {
       if (r.type === 'attributes') {
         const a = r.attributeName
-        if (a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-motion') {
+        if (a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-motion' || a === 'data-bloom-glass') {
           sync()
           return
         }

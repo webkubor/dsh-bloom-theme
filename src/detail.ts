@@ -18,6 +18,8 @@ const ICON = {
   glass: '<path d="M2.6 5.2h10.8M2.6 8h10.8M2.6 10.8h10.8M4.6 2.6v10.8M8 2.6v10.8M11.4 2.6v10.8" stroke="currentColor" stroke-width="1" opacity=".85"/>',
   matte: '<rect x="2.4" y="3.4" width="11.2" height="9.2" rx="2" fill="currentColor" opacity=".22"/><rect x="2.4" y="3.4" width="11.2" height="9.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/>',
   liquid: '<path d="M8 2.2c2.2 2.6 3.6 4.4 3.6 6a3.6 3.6 0 1 1-7.2 0c0-1.6 1.4-3.4 3.6-6z" fill="currentColor" opacity=".85"/>',
+  festival: '<path d="M8 1.8v1.8M8 12.4v2M6 3.6h4M6 12.4h4"/><ellipse cx="8" cy="8" rx="5" ry="4.4"/><path d="M8 3.6c-2.6 2.6-2.6 6.2 0 8.8M8 3.6c2.6 2.6 2.6 6.2 0 8.8"/>',
+  clock: '<circle cx="8" cy="8" r="5.6"/><path d="M8 4.8V8l2.2 1.6"/>',
   background: '<rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.2 10.2 5.4 7l2.6 2.4 2.2-1.8 3.6 3" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
   meteor: '<path d="M13.4 2.6 6.8 9.2M11.2 4.8l2.6-2.6M9 7l-2.6 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="4.6" cy="11.4" r="1.6" fill="currentColor"/>',
   solid: '<circle cx="8" cy="8" r="4.2" fill="currentColor"/>',
@@ -99,7 +101,8 @@ function groupTitle(label: string, extra = ''): string {
  *     动效开关，全部图标化，文字只留给 tooltip 与 aria-label。
  *   · 组与组之间用留白分组，不再靠「小标题 + 换行」硬隔。
  */
-import { applySeasonChoice, seasonChoiceButtons, syncSeasonChoiceButtons, type SeasonChoice } from './season.js'
+import { seasonChoiceButtons } from './season.js'
+import { clockChoiceButtons, clockNoteHTML, decorNoteHTML, festivalSelectHTML, handleDecorChange, handleDecorClick, syncDecorControls } from './decor-controls.js'
 import { readRotationMinutes, setRotationMinutes, ROTATION_MINUTES } from './rotation.js'
 import {
   applyBlurStrength,
@@ -197,7 +200,9 @@ export function buildDetailRowsHTML(): string {
       ${row('glass', tr('材质'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('质感')}">${glassChoices}</span>`)}
       <p class="dsh-bloom-hint" data-glass-hint hidden></p>
       ${row('glass', tr('模糊强度'), `<span class="dsh-bloom-range-wrap"><input class="dsh-bloom-range" data-blur-range type="range" min="8" max="36" step="1" value="${blurStrength}" aria-label="${tr('模糊强度')}" /><span class="dsh-bloom-range__val" data-blur-val>${blurStrength}px</span></span>`, ' data-blur-row')}
-      ${row('glass', tr('四季微景'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('四季微景')}">${seasonChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`)}
+      ${row('glass', tr('四季微景'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('四季微景')}">${seasonChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`, ' data-glass-row')}
+      ${row('festival', tr('节日效果'), festivalSelectHTML(), ' data-glass-row')}
+      ${row('clock', tr('时辰钟'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('时辰钟')}">${clockChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>${clockNoteHTML()}`, ' data-clock-row')}
       ${row('motion', tr('边缘光晕特效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('边缘光晕特效')}">
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="on" role="radio" aria-checked="${edgeGlowOn}" data-active="${edgeGlowOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="off" role="radio" aria-checked="${!edgeGlowOn}" data-active="${!edgeGlowOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
@@ -209,7 +214,8 @@ export function buildDetailRowsHTML(): string {
     </div>
     ${groupTitle(tr('背景'))}
     <div class="dsh-bloom-group__body">
-      ${row('background', tr('氛围'), `<span class="dsh-bloom-ambience-wrap">${ambience}</span>`)}
+      ${row('background', tr('氛围'), `<span class="dsh-bloom-ambience-wrap">${ambience}</span>`, ' data-glass-row')}
+      ${decorNoteHTML()}
     </div>
     ${groupTitle(tr('流星'), ' data-meteor-group')}
     <div class="dsh-bloom-group__body" data-meteor-group>
@@ -295,6 +301,7 @@ export function bindDetailEvents(el: HTMLElement): () => void {
     if (val) val.textContent = `${Math.round(px)}px`
   }
   const onChange = (e: Event) => {
+    if (handleDecorChange(e.target as HTMLElement)) return
     const control = (e.target as HTMLElement).closest<HTMLSelectElement>('.dsh-bloom-rotation__select')
     if (control) {
       setRotationMinutes(Number(control.value))
@@ -358,6 +365,7 @@ export function bindDetailEvents(el: HTMLElement): () => void {
           b.dataset.active = String(on)
           b.setAttribute('aria-checked', String(on))
         })
+        syncDecorControls(el)
       }
       return
     }
@@ -371,13 +379,12 @@ export function bindDetailEvents(el: HTMLElement): () => void {
         b.dataset.active = String(active)
         b.setAttribute('aria-checked', String(active))
       })
+      syncDecorControls(el)
       return
     }
-    const frostBtn = target.closest<HTMLButtonElement>('[data-frost]')
-    if (frostBtn) {
+    if (handleDecorClick(target)) {
       e.stopPropagation()
-      applySeasonChoice(frostBtn.dataset.frost as SeasonChoice)
-      syncSeasonChoiceButtons(el)
+      syncDecorControls(el)
       return
     }
     const edgeBtn = target.closest<HTMLButtonElement>('[data-edge-glow]')
@@ -434,6 +441,7 @@ export function bindDetailEvents(el: HTMLElement): () => void {
       if ((GLASS_MODES as readonly string[]).includes(mode)) {
         writeGlassMode(mode)
         syncGlassRow(el)
+        syncDecorControls(el)
       }
       e.stopPropagation()
       return
@@ -475,7 +483,7 @@ export function syncGlassRow(el: HTMLElement) {
   }
   const hint = el.querySelector<HTMLElement>('[data-glass-hint]')
   if (!hint) return
-  const systemDowngraded = effective === 'solid'
+  const systemDowngraded = effective === 'solid' && stored !== 'off'
   hint.hidden = !systemDowngraded
   if (systemDowngraded) {
     hint.textContent = tr('系统设置已降低透明效果；已保留你的质感选择。')

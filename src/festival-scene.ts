@@ -89,50 +89,6 @@ function drawLantern(ctx: CanvasRenderingContext2D, x: number, y: number, r: num
   ctx.restore()
 }
 
-function drawFirecrackerString(ctx: CanvasRenderingContext2D, x: number, topY: number, dark: boolean): void {
-  ctx.save()
-  ctx.translate(x, topY)
-  // 顶部金环与主引线
-  ctx.strokeStyle = dark ? '#ffd97d' : '#c88218'
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ctx.arc(0, 0, 2.4, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.moveTo(0, 2.4)
-  ctx.lineTo(0, 31)
-  ctx.stroke()
-
-  // 左右交替错落的朱红金边小炮竹（5 节）
-  for (let i = 0; i < 5; i++) {
-    const side = i % 2 === 0 ? -1 : 1
-    const py = 6.5 + i * 5.2
-    ctx.save()
-    ctx.translate(side * 1.6, py)
-    ctx.rotate(side * 0.52)
-    ctx.fillStyle = dark ? '#ef4444' : '#d62828'
-    ctx.beginPath()
-    ctx.roundRect(side === -1 ? -8.5 : 0, -2.1, 8.5, 4.2, 1.3)
-    ctx.fill()
-    // 金色炮竹腰带
-    ctx.fillStyle = dark ? '#fde047' : '#f59e0b'
-    ctx.fillRect(side === -1 ? -5.8 : 2.8, -2.1, 1.5, 4.2)
-    ctx.restore()
-  }
-
-  // 底部一点金色火花
-  const sparkY = 33
-  const glow = ctx.createRadialGradient(0, sparkY, 0.5, 0, sparkY, 6)
-  glow.addColorStop(0, '#fff7cc')
-  glow.addColorStop(0.5, 'rgba(255, 190, 64, 0.72)')
-  glow.addColorStop(1, 'rgba(255, 120, 48, 0)')
-  ctx.fillStyle = glow
-  ctx.beginPath()
-  ctx.arc(0, sparkY, 6, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
 function drawStarburst(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, dark: boolean): void {
   const gold = dark ? '#ffe07d' : '#c97a10'
   const crimson = dark ? '#ff7b89' : '#d6334c'
@@ -158,6 +114,35 @@ function drawStarburst(ctx: CanvasRenderingContext2D, cx: number, cy: number, r:
   ctx.fill()
 }
 
+/** 右上角一条金绳，挂灯笼；鞭炮在侧栏边沿（sidebar-festoon.ts）。 */
+function drawFestoon(ctx: CanvasRenderingContext2D, w: number, y0: number, dark: boolean): void {
+  const roomy = w > 340
+  const right = w - 8
+  const left = right - (roomy ? 110 : 62)
+  const top = y0 - 72
+  const sag = 12
+  const ropeY = (x: number) => {
+    const t = (x - left) / (right - left)
+    return top + 4 * sag * t * (1 - t)
+  }
+  const hang = (x: number, r: number) => {
+    const cy = ropeY(x) + r + 7
+    ctx.beginPath()
+    ctx.moveTo(x, ropeY(x))
+    ctx.lineTo(x, cy - r * 0.9)
+    ctx.stroke()
+    drawLantern(ctx, x, cy, r, dark)
+  }
+  ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.72)' : 'rgba(190, 104, 20, 0.72)'
+  ctx.lineWidth = 1.4
+  ctx.beginPath()
+  ctx.moveTo(left, top)
+  ctx.quadraticCurveTo((left + right) / 2, top + 2 * sag, right, top)
+  ctx.stroke()
+  hang(right - 30, 17)
+  if (roomy) hang(right - 78, 14)
+}
+
 export function drawFestivalCrown(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -169,48 +154,16 @@ export function drawFestivalCrown(
   ctx.save()
   ctx.lineCap = 'round'
 
-  if (festival === 'chuxi' || festival === 'spring_festival') {
-    // 两侧朱红金穗小灯笼 + 框沿暖金喜庆彩弧
-    const lx = Math.min(54, w * 0.14)
-    const rx = w - lx
-    ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.42)' : 'rgba(216, 124, 48, 0.40)'
-    ctx.lineWidth = 1.1
-    ctx.beginPath()
-    ctx.moveTo(lx, y0 - 28)
-    ctx.quadraticCurveTo(w * 0.5, y0 - 10, rx, y0 - 28)
-    ctx.stroke()
-
-    drawLantern(ctx, lx, y0 - 20, 8.5, dark)
-    drawLantern(ctx, rx, y0 - 20, 8.5, dark)
-    if (w > 340) {
-      drawLantern(ctx, lx + 34, y0 - 14, 5.8, dark)
-      drawLantern(ctx, rx - 34, y0 - 14, 5.8, dark)
-    }
-    ctx.restore()
-    return
-  }
-
-  if (festival === 'new_year') {
-    // 元旦：右侧留白区布置红灯笼 + 鞭炮串 + 喜庆金弧 + 双层烟花星芒（完全避开左侧输入框工具条）
-    if (w > 340) {
-      const lx1 = w - 28
-      const lx2 = w - 72
-      const fx = w - 114
-      ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.56)' : 'rgba(202, 118, 28, 0.52)'
-      ctx.lineWidth = 1.15
-      ctx.beginPath()
-      ctx.moveTo(fx - 14, y0 - 38)
-      ctx.quadraticCurveTo((fx + lx1) * 0.5, y0 - 22, lx1 + 10, y0 - 38)
-      ctx.stroke()
-
-      drawLantern(ctx, lx1, y0 - 22, 8.8, dark)
-      drawLantern(ctx, lx2, y0 - 18, 6.6, dark)
-      drawFirecrackerString(ctx, fx, y0 - 36, dark)
-      drawStarburst(ctx, w * 0.56, y0 - 26, 12.5, dark)
-      drawStarburst(ctx, w * 0.72, y0 - 20, 9.2, dark)
-    } else {
-      drawLantern(ctx, w - 24, y0 - 20, 7.2, dark)
-      drawStarburst(ctx, w * 0.28, y0 - 22, 9.5, dark)
+  if (festival === 'chuxi' || festival === 'spring_festival' || festival === 'new_year') {
+    // 全部挂在右侧，左侧留给输入框上方的工具条
+    drawFestoon(ctx, w, y0, dark)
+    const roomy = w > 340
+    if (festival === 'new_year') {
+      drawStarburst(ctx, w * (roomy ? 0.56 : 0.28), y0 - 32, roomy ? 17 : 10, dark)
+      if (roomy) drawStarburst(ctx, w * 0.68, y0 - 24, 12, dark)
+    } else if (roomy) {
+      drawLantern(ctx, w * 0.56, y0 - 30, 13, dark)
+      drawLantern(ctx, w * 0.66, y0 - 24, 10, dark)
     }
     ctx.restore()
     return

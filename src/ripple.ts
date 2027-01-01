@@ -10,6 +10,7 @@
 
 import { isLiveTurnActive, isMotionAllowed } from './dom.js'
 import { subscribeDomMutations } from './dom-observer.js'
+import { isGlassOff } from './glass.js'
 
 export const RIPPLES_ID = 'dsh-bloom-ripples'
 const RIPPLE_THROTTLE_MS = 60
@@ -410,7 +411,7 @@ export function isAmbientBackgroundTarget(target: EventTarget | null, x?: number
 function isMatrixAmbienceActive(): boolean {
   const body = document.body
   if (!body) return false
-  return body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'matrix'
+  return !isGlassOff() && body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'matrix'
 }
 
 export function initAmbientRipple(): () => void {
@@ -790,7 +791,7 @@ export function initAmbientRipple(): () => void {
     for (const r of records) {
       if (r.type === 'attributes' && r.target === document.body) {
         const a = r.attributeName
-        if (a === 'data-bloom-variant' || a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-ambience-light' || a === 'data-bloom-motion') {
+        if (a === 'data-bloom-variant' || a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-ambience-light' || a === 'data-bloom-motion' || a === 'data-bloom-glass') {
           relevant = true
           break
         }

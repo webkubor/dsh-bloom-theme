@@ -89,6 +89,11 @@ export function effectiveGlassMode(): EffectiveGlassMode {
   return 'liquid'
 }
 
+/** 背景、四季微景等装饰在「关闭玻璃」和高对比下都不画。 */
+export function isGlassOff(): boolean {
+  return document.body?.dataset.bloomGlass === 'solid' || matchesMedia('(forced-colors: active)') || matchesMedia('(prefers-contrast: more)')
+}
+
 /** 系统是否要求降低透明度。 */
 export function systemPrefersReducedTransparency(): boolean {
   return matchesMedia('(prefers-reduced-transparency: reduce)')

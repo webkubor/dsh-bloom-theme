@@ -29,7 +29,7 @@ export interface CalendarMoment {
   badge: CalendarBadge | null
 }
 
-const FESTIVAL_LABELS: Record<FestivalId, string> = {
+export const FESTIVAL_LABELS: Record<FestivalId, string> = {
   new_year: '元旦',
   chuxi: '除夕',
   spring_festival: '春节',
@@ -59,7 +59,7 @@ const SOLAR_TERMS: readonly (readonly [number, string, number])[] = [
 
 const VALID_FESTIVALS = new Set<string>(Object.keys(FESTIVAL_LABELS))
 
-function isFestivalId(value: string | undefined): value is FestivalId {
+export function isFestivalId(value: string | undefined): value is FestivalId {
   return value !== undefined && VALID_FESTIVALS.has(value)
 }
 
@@ -101,7 +101,14 @@ function readLunarMonthDay(date: Date): { month: number; day: number; leap: bool
   }
 }
 
+/** 画哪个节日：用户指定的优先，auto 跟日历走。 */
 export function resolveFestival(date: Date = new Date()): FestivalId | null {
+  const choice = typeof document !== 'undefined' ? document.body?.dataset.bloomFestivalChoice : undefined
+  if (choice === 'off') return null
+  return isFestivalId(choice) ? choice : resolveCalendarFestival(date)
+}
+
+function resolveCalendarFestival(date: Date): FestivalId | null {
   const override = typeof document !== 'undefined' ? document.body?.dataset.bloomFestivalOverride : undefined
   if (override === 'off') return null
   if (isFestivalId(override)) return override
@@ -126,7 +133,7 @@ export function resolveFestival(date: Date = new Date()): FestivalId | null {
 }
 
 export function resolveCalendarMoment(date: Date = new Date()): CalendarMoment {
-  const festival = resolveFestival(date)
+  const festival = resolveCalendarFestival(date)
   const solarTerm = resolveSolarTerm(date)
   const festivalLabel = festival ? FESTIVAL_LABELS[festival] : null
   const badge: CalendarBadge | null = festival && festivalLabel

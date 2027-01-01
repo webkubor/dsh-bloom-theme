@@ -32,6 +32,8 @@ export declare function applyGlassMode(): void;
  * 高对比、降低透明度）才强制 solid —— 那是系统要求，不是用户偏好。
  */
 export declare function effectiveGlassMode(): EffectiveGlassMode;
+/** 背景、四季微景等装饰在「关闭玻璃」和高对比下都不画。 */
+export declare function isGlassOff(): boolean;
 /** 系统是否要求降低透明度。 */
 export declare function systemPrefersReducedTransparency(): boolean;
 /** 初始化时归一旧存档、应用材质并注册可解绑的系统偏好监听。 */

@@ -16,7 +16,7 @@ import { setVersionUpdatesActive } from './version.js'
 import { clearAppearanceSync } from './appearance.js'
 
 /** Bloom 写在 body / 消息节点上的 data-* 属性。 */
-const BODY_ATTRS = ['data-bloom-variant', 'data-bloom-glass', 'data-bloom-ambience-dark', 'data-bloom-ambience-light', 'data-bloom-typing', 'data-bloom-halo-rest', 'data-bloom-update', 'data-bloom-motion', 'data-bloom-frost', 'data-bloom-season-choice', 'data-bloom-edge-glow', 'data-bloom-text-tone', 'data-bloom-font-scale', 'data-bloom-line-height', 'data-bloom-home-studio']
+const BODY_ATTRS = ['data-bloom-variant', 'data-bloom-glass', 'data-bloom-ambience-dark', 'data-bloom-ambience-light', 'data-bloom-typing', 'data-bloom-halo-rest', 'data-bloom-update', 'data-bloom-motion', 'data-bloom-frost', 'data-bloom-season-choice', 'data-bloom-clock', 'data-bloom-festival-choice', 'data-bloom-edge-glow', 'data-bloom-text-tone', 'data-bloom-font-scale', 'data-bloom-line-height', 'data-bloom-home-studio']
 const NODE_ATTRS = ['data-bloom-think', 'data-bloom-think-body', 'data-bloom-live-turn']
 
 export function teardownBloom(): void {
@@ -34,7 +34,7 @@ export function teardownBloom(): void {
   delete window.__BLOOM_DEBUG__
 
   document.querySelectorAll(`style[data-plugin="${PLUGIN_ID}"]`).forEach((n) => n.remove())
-  document.querySelectorAll('.dsh-bloom-switcher, #dsh-bloom-sparkles, #dsh-bloom-starlight, #dsh-bloom-ripples, #dsh-bloom-fireworks, #dsh-bloom-typing-sparks, #dsh-bloom-home-studio, #dsh-bloom-composer-frost, #dsh-bloom-shichen-clock, #dsh-bloom-season-scene, #dsh-bloom-update-banner')
+  document.querySelectorAll('.dsh-bloom-switcher, #dsh-bloom-sparkles, #dsh-bloom-starlight, #dsh-bloom-ripples, #dsh-bloom-fireworks, #dsh-bloom-typing-sparks, #dsh-bloom-home-studio, #dsh-bloom-composer-frost, #dsh-bloom-shichen-clock, #dsh-bloom-season-scene, #dsh-bloom-sidebar-festoon, #dsh-bloom-update-banner')
     .forEach((n) => n.remove())
 
   const body = document.body

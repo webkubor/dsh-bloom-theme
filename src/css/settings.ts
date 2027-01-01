@@ -191,14 +191,14 @@ body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row] { display: none; }
 .dsh-bloom-swatch {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 8px 8px;
   border-radius: 10px;
   border: 1px solid rgba(var(--sw-rgb, 146, 168, 179), 0.24);
   background: color-mix(in oklch, var(--sw-bg, transparent) 24%, rgba(var(--sw-rgb, 146, 168, 179), 0.08));
   color: var(--dsw-alias-label-primary, #1f2937);
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.2;
   cursor: pointer;
   text-align: left;

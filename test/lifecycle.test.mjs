@@ -531,7 +531,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   // Operate the controls by keyboard only.
   await page.focus('.dsh-bloom-trigger')
   await page.keyboard.press('Enter')
-  for (let i = 0; i < 60 && !(await activeInfo(page)).glass; i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < expected && !(await activeInfo(page)).glass; i++) await page.keyboard.press('Tab')
   while ((await activeInfo(page)).glass !== 'liquid') await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   assert.equal(await page.evaluate(() => document.body.dataset.bloomGlass), 'liquid', 'Enter on a focused glass choice applies it')
@@ -654,6 +654,38 @@ test('the clock yields as soon as a wide composer mounts and returns when it lea
     window.dispatchEvent(new Event('resize'))
   })
   await clockHidden(false)
+})
+
+const resizeAndReadClock = page => page.evaluate(async () => {
+  window.dispatchEvent(new Event('resize'))
+  await new Promise(requestAnimationFrame)
+  return document.getElementById('dsh-bloom-shichen-clock').hidden
+})
+
+test('the clock finds a composer whose classes arrive after its empty container', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  assert.equal(await resizeAndReadClock(page), false)
+  await page.evaluate(async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="wrap"><div id="inner" style="width:1200px;height:80px"></div></div>')
+    await new Promise(requestAnimationFrame)
+    document.getElementById('wrap').className = 'x_composer'
+    document.getElementById('inner').className = 'x_card'
+  })
+  assert.equal(await resizeAndReadClock(page), true)
+})
+
+test('the clock drops a retained composer that lost its class and measures the live one', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+    '<div class="x_composer" id="old"><div class="x_card" style="width:400px;height:80px"></div></div>' +
+    '<div class="x_composer" id="new"><div class="x_card" style="width:1200px;height:80px"></div></div>'))
+  assert.equal(await resizeAndReadClock(page), false)
+  await page.evaluate(() => { document.getElementById('old').className = 'x_archived' })
+  assert.equal(await resizeAndReadClock(page), true)
 })
 
 for (const kind of ['aria-modal', 'dialog']) {

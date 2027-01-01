@@ -165,7 +165,7 @@ export function initShichenClock(): () => void {
 
   const isCrowded = () => {
     if (window.innerWidth < 1140) return true
-    if (cardDirty || card?.isConnected === false) {
+    if (cardDirty || (card && !(card.isConnected && card.matches(COMPOSER_CARD)))) {
       card = findComposerCard()
       cardDirty = false
     }
@@ -202,11 +202,16 @@ export function initShichenClock(): () => void {
     if (layer.hidden) layer.hidden = false
   }
 
+  const rescan = () => {
+    cardDirty = true
+    sync()
+  }
+
+  // 弹窗开关很频繁，只走 sync，不全页查找输入框。
   const modals = watchModals(sync)
   const stopDomObserver = subscribeDomMutations((records) => {
     if (records.some(addsComposerCard)) {
-      cardDirty = true
-      sync()
+      rescan()
       return
     }
     for (const rec of records) {
@@ -223,13 +228,13 @@ export function initShichenClock(): () => void {
     }
   })
 
-  const onVisible = () => { if (!document.hidden) sync() }
-  window.addEventListener('resize', sync, { passive: true })
-  window.addEventListener('focus', sync, { passive: true })
+  const onVisible = () => { if (!document.hidden) rescan() }
+  window.addEventListener('resize', rescan, { passive: true })
+  window.addEventListener('focus', rescan, { passive: true })
   window.addEventListener(LANG_CHANGE_EVENT, sync)
   document.addEventListener('transitionend', sync, { passive: true, capture: true })
   document.addEventListener('visibilitychange', onVisible)
-  timer = window.setInterval(sync, 60_000)
+  timer = window.setInterval(rescan, 60_000)
 
   sync()
 
@@ -238,8 +243,8 @@ export function initShichenClock(): () => void {
     if (timer !== undefined) window.clearInterval(timer)
     modals.dispose()
     stopDomObserver()
-    window.removeEventListener('resize', sync)
-    window.removeEventListener('focus', sync)
+    window.removeEventListener('resize', rescan)
+    window.removeEventListener('focus', rescan)
     window.removeEventListener(LANG_CHANGE_EVENT, sync)
     document.removeEventListener('transitionend', sync, true)
     document.removeEventListener('visibilitychange', onVisible)

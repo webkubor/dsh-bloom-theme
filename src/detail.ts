@@ -35,6 +35,7 @@ const ICON = {
   ambDiagonal: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 13.6 13.6 2.4v11.2z" fill="currentColor" opacity=".38"/>',
   ambGalaxy: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="5.4" r=".9" fill="currentColor"/><circle cx="9.6" cy="4.4" r=".7" fill="currentColor" opacity=".8"/><circle cx="11" cy="9" r=".9" fill="currentColor"/><circle cx="6.4" cy="10.4" r=".7" fill="currentColor" opacity=".8"/>',
   ambMatrix: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.4 6.2 4.6 8l1.8 1.8M9.6 6.2 11.4 8 9.6 9.8" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  ambFireworks: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.2v2.2M8 9.6v2.2M4.2 8h2.2M9.6 8h2.2M5.3 5.3l1.5 1.5M9.2 9.2l1.5 1.5M10.7 5.3 9.2 6.8M6.8 9.2l-1.5 1.5" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>',
   ambCorner: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M13.6 12.8a4 4 0 0 0-4-4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
   ambStream: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 9.6c2.4-2.6 4.4 2.6 6.8 0s4.4 2.6 4.4 2.6" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
   ambWash: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6.6" r="2.4" fill="currentColor" opacity=".32"/><circle cx="9.8" cy="9.4" r="2.8" fill="currentColor" opacity=".24"/>',
@@ -103,22 +104,16 @@ import { readRotationMinutes, setRotationMinutes, ROTATION_MINUTES } from './rot
 import {
   applyBlurStrength,
   applyEdgeGlowEnabled,
-  applyFontScale,
-  applyLineHeight,
   applyMotion,
   applyMotionPower,
   applyTextTone,
   applyUpdateCheckEnabled,
   readBlurStrength,
   readEdgeGlowEnabled,
-  readFontScale,
-  readLineHeight,
   readMotion,
   readMotionPower,
   readTextTone,
   readUpdateCheckEnabled,
-  type FontScaleMode,
-  type LineHeightMode,
   type MotionPowerMode,
   type TextToneMode,
 } from './dom.js'
@@ -150,14 +145,20 @@ import { setTelemetryEnabled, track, type PanelEvent } from './track.js'
 import { PLUGIN_VERSION, PLUGIN_VERSION_LABEL } from './meta.js'
 
 export const AMBIENCE_LABELS: Record<string, string> = {
-  diagonal: '对角漫染', galaxy: '漫天星辰', matrix: '代码矩阵', corner: '角落微光',
+  diagonal: '对角漫染', galaxy: '漫天星辰', matrix: '代码矩阵', fireworks: '满城烟火', corner: '角落微光',
   stream: '斜光流转', wash: '水彩晕染', clear: '清透留白', off: '不显示',
 }
 
 /** 每个氛围预设一个专属图标（形状区分，颜色由氛围层自己渲染）。 */
 const AMBIENCE_ICONS: Record<string, keyof typeof ICON> = {
-  diagonal: 'ambDiagonal', galaxy: 'ambGalaxy', matrix: 'ambMatrix', corner: 'ambCorner',
+  diagonal: 'ambDiagonal', galaxy: 'ambGalaxy', matrix: 'ambMatrix', fireworks: 'ambFireworks', corner: 'ambCorner',
   stream: 'ambStream', wash: 'ambWash', clear: 'ambClear', off: 'ambOff',
+}
+
+export function buildRotationRowHTML(): string {
+  const rotationOptions = ROTATION_MINUTES.map((m) =>
+    `<option value="${m}"${readRotationMinutes() === m ? ' selected' : ''}>${m === 0 ? tr('关闭自动换色') : tr('每 {0} 分钟', m)}</option>`).join('')
+  return row('rotation', tr('自动换色'), `<select class="dsh-bloom-rotation__select" aria-label="${tr('自动换色')}">${rotationOptions}</select>`)
 }
 
 /** 创建已绑定事件的细节行容器（设置页 / 测试夹具共用）。 */
@@ -171,9 +172,6 @@ export function buildDetailEl(): HTMLElement {
 
 /** 细节行 HTML —— 质感 / 背景 / 流星 / 自动换色 / 动效。 */
 export function buildDetailRowsHTML(): string {
-  const rotationOptions = ROTATION_MINUTES.map((m) =>
-    `<option value="${m}"${readRotationMinutes() === m ? ' selected' : ''}>${m === 0 ? tr('关闭自动换色') : tr('每 {0} 分钟', m)}</option>`).join('')
-
   /* 质感：图标三选一（文字只进 title / aria-label）。
      与面板其余单选行保持同一套 radiogroup 语义：role=radio + aria-checked。 */
   const glassChoices = GLASS_MODES.map((mode) => {
@@ -201,8 +199,6 @@ export function buildDetailRowsHTML(): string {
   const edgeGlowOn = readEdgeGlowEnabled()
   const motionPower = readMotionPower()
   const textTone = readTextTone()
-  const fontScale = readFontScale()
-  const lineHeight = readLineHeight()
   const blurStrength = readBlurStrength()
   const updateCheckOn = readUpdateCheckEnabled()
 
@@ -210,29 +206,16 @@ export function buildDetailRowsHTML(): string {
     <div class="dsh-bloom-group__body">
       ${row('glass', tr('材质'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('质感')}">${glassChoices}</span>`)}
       <p class="dsh-bloom-hint" data-glass-hint hidden></p>
-      ${row('glass', tr('模糊强度'), `<span class="dsh-bloom-range-wrap"><input class="dsh-bloom-range" data-blur-range type="range" min="8" max="36" step="1" value="${blurStrength}" aria-label="${tr('模糊强度')}" /><span class="dsh-bloom-range__val" data-blur-val>${blurStrength}px</span></span>`)}
-      ${row('glass', tr('季节边框'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('季节边框')}">${seasonChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`)}
+      ${row('glass', tr('模糊强度'), `<span class="dsh-bloom-range-wrap"><input class="dsh-bloom-range" data-blur-range type="range" min="8" max="36" step="1" value="${blurStrength}" aria-label="${tr('模糊强度')}" /><span class="dsh-bloom-range__val" data-blur-val>${blurStrength}px</span></span>`, ' data-blur-row')}
+      ${row('glass', tr('四季微景'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('四季微景')}">${seasonChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`)}
       ${row('motion', tr('边缘光晕特效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('边缘光晕特效')}">
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="on" role="radio" aria-checked="${edgeGlowOn}" data-active="${edgeGlowOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="off" role="radio" aria-checked="${!edgeGlowOn}" data-active="${!edgeGlowOn}" title="${tr('停用')}" aria-label="${tr('停用')}"><span class="dsh-bloom-icon-choice__label">${tr('停用')}</span></button>
       </span>`)}
-    </div>
-    ${groupTitle(tr('排版与阅读'))}
-    <div class="dsh-bloom-group__body">
-      ${row('changelog', tr('字号'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('字号')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-font-scale="compact" role="radio" aria-checked="${fontScale === 'compact'}" data-active="${fontScale === 'compact'}" title="${tr('紧凑')}" aria-label="${tr('紧凑')}"><span class="dsh-bloom-icon-choice__label">${tr('紧凑')}</span></button>
-        <button type="button" class="dsh-bloom-icon-choice" data-font-scale="default" role="radio" aria-checked="${fontScale === 'default'}" data-active="${fontScale === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
-        <button type="button" class="dsh-bloom-icon-choice" data-font-scale="large" role="radio" aria-checked="${fontScale === 'large'}" data-active="${fontScale === 'large'}" title="${tr('舒适')}" aria-label="${tr('舒适')}"><span class="dsh-bloom-icon-choice__label">${tr('舒适')}</span></button>
-      </span>`)}
-      ${row('changelog', tr('行高'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('行高')}">
-        <button type="button" class="dsh-bloom-icon-choice" data-line-height="compact" role="radio" aria-checked="${lineHeight === 'compact'}" data-active="${lineHeight === 'compact'}" title="${tr('紧凑')}" aria-label="${tr('紧凑')}"><span class="dsh-bloom-icon-choice__label">${tr('紧凑')}</span></button>
-        <button type="button" class="dsh-bloom-icon-choice" data-line-height="default" role="radio" aria-checked="${lineHeight === 'default'}" data-active="${lineHeight === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
-        <button type="button" class="dsh-bloom-icon-choice" data-line-height="relaxed" role="radio" aria-checked="${lineHeight === 'relaxed'}" data-active="${lineHeight === 'relaxed'}" title="${tr('宽松')}" aria-label="${tr('宽松')}"><span class="dsh-bloom-icon-choice__label">${tr('宽松')}</span></button>
-      </span>`)}
       ${row('colorful', tr('暗色字色'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('暗色字色')}">
         <button type="button" class="dsh-bloom-icon-choice" data-text-tone="default" role="radio" aria-checked="${textTone === 'default'}" data-active="${textTone === 'default'}" title="${tr('标准')}" aria-label="${tr('标准')}"><span class="dsh-bloom-icon-choice__label">${tr('标准')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-text-tone="soft" role="radio" aria-checked="${textTone === 'soft'}" data-active="${textTone === 'soft'}" title="${tr('柔和')}" aria-label="${tr('柔和')}"><span class="dsh-bloom-icon-choice__label">${tr('柔和')}</span></button>
-      </span>`)}
+      </span>`, ' data-dark-only-row')}
     </div>
     ${groupTitle(tr('背景'))}
     <div class="dsh-bloom-group__body">
@@ -265,8 +248,7 @@ export function buildDetailRowsHTML(): string {
       ${row('motion', tr('省电策略'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('省电策略')}">
         <button type="button" class="dsh-bloom-icon-choice" data-motion-power="always" role="radio" aria-checked="${motionPower === 'always'}" data-active="${motionPower === 'always'}" title="${tr('始终')}" aria-label="${tr('始终')}"><span class="dsh-bloom-icon-choice__label">${tr('始终')}</span></button>
         <button type="button" class="dsh-bloom-icon-choice" data-motion-power="plugged" role="radio" aria-checked="${motionPower === 'plugged'}" data-active="${motionPower === 'plugged'}" title="${tr('仅插电')}" aria-label="${tr('仅插电')}"><span class="dsh-bloom-icon-choice__label">${tr('仅插电')}</span></button>
-      </span>`)}
-      ${row('rotation', tr('自动换色'), `<select class="dsh-bloom-rotation__select" aria-label="${tr('自动换色')}">${rotationOptions}</select>`)}
+      </span>`, ' data-power-row')}
     </div>
     ${buildAboutHTML(updateCheckOn)}`
 }
@@ -431,32 +413,6 @@ export function bindDetailEvents(el: HTMLElement): () => void {
       applyTextTone(tone)
       el.querySelectorAll<HTMLButtonElement>('[data-text-tone]').forEach(b => {
         const active = b.dataset.textTone === tone
-        b.dataset.active = String(active)
-        b.setAttribute('aria-checked', String(active))
-      })
-      return
-    }
-    const fontBtn = target.closest<HTMLButtonElement>('[data-font-scale]')
-    if (fontBtn) {
-      e.stopPropagation()
-      const val = fontBtn.dataset.fontScale
-      const mode: FontScaleMode = val === 'compact' || val === 'large' ? val : 'default'
-      applyFontScale(mode)
-      el.querySelectorAll<HTMLButtonElement>('[data-font-scale]').forEach(b => {
-        const active = b.dataset.fontScale === mode
-        b.dataset.active = String(active)
-        b.setAttribute('aria-checked', String(active))
-      })
-      return
-    }
-    const lhBtn = target.closest<HTMLButtonElement>('[data-line-height]')
-    if (lhBtn) {
-      e.stopPropagation()
-      const val = lhBtn.dataset.lineHeight
-      const mode: LineHeightMode = val === 'compact' || val === 'relaxed' ? val : 'default'
-      applyLineHeight(mode)
-      el.querySelectorAll<HTMLButtonElement>('[data-line-height]').forEach(b => {
-        const active = b.dataset.lineHeight === mode
         b.dataset.active = String(active)
         b.setAttribute('aria-checked', String(active))
       })

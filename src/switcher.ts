@@ -285,8 +285,8 @@ export function buildSwitcherHTML(currentVariant) {
         </button>
       </div>
     </div>
-    <div class="dsh-bloom-section dsh-bloom-season-choice">${tr('季节边框')}</div>
-    <div class="dsh-bloom-season-choice dsh-bloom-season-choice__row" role="radiogroup" aria-label="${tr('季节边框')}">
+    <div class="dsh-bloom-section dsh-bloom-season-choice">${tr('四季微景')}</div>
+    <div class="dsh-bloom-season-choice dsh-bloom-season-choice__row" role="radiogroup" aria-label="${tr('四季微景')}">
       <div class="dsh-bloom-appearance__seg">${seasonChoiceButtons('dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div>
     </div>
     <div class="dsh-bloom-settings-hint" role="note">${tr('更多质感与动效：设置 › Bloom 外观')}</div>

@@ -76,8 +76,11 @@ test('invalid writes preserve stored, in-memory and DOM values', () => {
   f.blocked.write = true
   f.api.writeAmbience('light', 'wash')
   assert.equal(f.api.writeAmbience('light', 'galaxy'), false)
+  assert.equal(f.api.writeAmbience('light', 'fireworks'), false)
+  assert.equal(f.api.writeAmbience('dark', 'fireworks'), true)
+  assert.equal(f.api.readAmbience('dark'), 'fireworks')
+  assert.equal(f.attrs.get('data-bloom-ambience-dark'), 'fireworks')
   assert.equal(f.api.writeAmbience('dark', 'wash'), false)
   assert.equal(f.api.readAmbience('light'), 'wash')
   assert.equal(f.attrs.get('data-bloom-ambience-light'), 'wash')
-  assert.equal(f.attrs.has('data-bloom-ambience-dark'), false)
 })

@@ -69,6 +69,7 @@ import { initAmbientRipple } from './ripple.js'
 import { initComposerFrost, initSeasonChoice } from './season.js'
 import { initShichenClock } from './shichen-clock.js'
 import { initSeasonScene } from './season-scene.js'
+import { initFireworks } from './fireworks.js'
 import { checkUpdate, setVersionUpdatesActive } from './version.js'
 import { teardownBloom } from './teardown.js'
 import { collectDiagnostics, copyDiagnostics } from './diagnostics.js'
@@ -731,6 +732,7 @@ window.__ModuleLoader__.load({
       ctx.effect?.(() => initComposerFrost(), 'dsh-bloom-theme: composer frost')
       ctx.effect?.(() => initShichenClock(), 'dsh-bloom-theme: shichen clock')
       ctx.effect?.(() => initSeasonScene(), 'dsh-bloom-theme: season scene')
+      ctx.effect?.(() => initFireworks(), 'dsh-bloom-theme: fireworks')
       ctx.effect?.(() => initBatteryMotionGuard(), 'dsh-bloom-theme: battery motion')
     }
 

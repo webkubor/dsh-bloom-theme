@@ -10,11 +10,11 @@ import { STORAGE_KEY } from './meta.js'
 
 export type Scheme = 'dark' | 'light'
 export const AMBIENCE_PRESETS = {
-  dark: ['galaxy', 'matrix', 'off', 'corner', 'diagonal'],
+  dark: ['galaxy', 'matrix', 'fireworks', 'off', 'corner', 'diagonal'],
   light: ['stream', 'wash', 'clear', 'off'],
 } as const
 export const VISIBLE_AMBIENCE_PRESETS = {
-  dark: ['galaxy', 'matrix', 'off'],
+  dark: ['galaxy', 'matrix', 'fireworks', 'off'],
   light: ['stream', 'wash', 'clear', 'off'],
 } as const
 export type AmbiencePreset<S extends Scheme = Scheme> = typeof AMBIENCE_PRESETS[S][number]

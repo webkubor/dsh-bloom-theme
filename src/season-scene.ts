@@ -19,8 +19,8 @@ const WATCH_TARGETS = [CARD_SEL, SEAT_CARD_SEL, MENU_SEL, '#' + SEASON_SCENE_ID]
 
 const SNOW_BINS = 72
 const SNOW_MAX_H = 15.5
-const LOCAL_H = 72
-const CROWN_H = 34
+const LOCAL_H = 88
+const CROWN_H = 48
 const MAX_REST_LEAVES = 12
 
 interface RestLeaf {
@@ -83,14 +83,14 @@ function buildLocalFallHTML(season: Season, compact = false): string {
     }).join('')
   }
   if (season === 'spring') {
-    const tints = ['#ffd6e4', '#f8c2d6', '#b6e8c6', '#ffe4ee']
-    const n = compact ? 5 : 9
+    const tints = ['#ffd0e2', '#ffb6cf', '#a8e6bc', '#ffe6f0', '#fff0a8']
+    const n = compact ? 7 : 14
     return Array.from({ length: n }, (_, i) => {
-      const left = (6 + rand() * 88).toFixed(1)
-      const size = (4.5 + rand() * 3.2).toFixed(1)
-      const dur = (3.4 + rand() * 2.8).toFixed(1)
+      const left = (4 + rand() * 92).toFixed(1)
+      const size = (4.8 + rand() * 3.6).toFixed(1)
+      const dur = (3.2 + rand() * 2.8).toFixed(1)
       const delay = (-rand() * 6).toFixed(1)
-      const drift = (12 + rand() * 28).toFixed(0)
+      const drift = (10 + rand() * 30).toFixed(0)
       return `<i class="ss-petal" style="left:${left}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s;--dx:${drift}px;--c:${tints[i % tints.length]}"></i>`
     }).join('')
   }
@@ -110,12 +110,12 @@ function buildLocalFallHTML(season: Season, compact = false): string {
       return `<svg class="ss-leaf" viewBox="0 0 24 24" style="left:${left}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s;--dx:${drift}px;fill:${color}">${shape}</svg>`
     }).join('')
   }
-  const n = compact ? 4 : 8
+  const n = compact ? 6 : 12
   return Array.from({ length: n }, (_, i) => {
-    const left = (8 + rand() * 84).toFixed(1)
-    const top = (18 + rand() * 52).toFixed(1)
-    const size = (5.5 + rand() * 4.5).toFixed(1)
-    const dur = (3.8 + rand() * 3.2).toFixed(1)
+    const left = (6 + rand() * 88).toFixed(1)
+    const top = (14 + rand() * 56).toFixed(1)
+    const size = (6 + rand() * 5).toFixed(1)
+    const dur = (3.4 + rand() * 3.0).toFixed(1)
     const delay = (-rand() * 6).toFixed(1)
     const cls = i % 3 === 0 ? 'ss-firefly ss-firefly--jade' : 'ss-firefly'
     return `<i class="${cls}" style="left:${left}%;top:${top}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s"></i>`
@@ -209,152 +209,290 @@ function drawSnowCrown(ctx: CanvasRenderingContext2D, w: number, profile: Float3
 }
 
 function drawSpringCrown(ctx: CanvasRenderingContext2D, w: number, growth: number, dark: boolean): void {
-  const g = Math.max(0.15, Math.min(1, growth))
-  const y0 = CROWN_H - 2
-  const stemColor = dark ? 'rgba(134, 202, 154, 0.86)' : 'rgba(72, 134, 92, 0.84)'
-  const leafFill = dark ? 'rgba(156, 224, 176, 0.82)' : 'rgba(94, 168, 114, 0.80)'
-  const blossomFill = dark ? 'rgba(255, 214, 226, 0.94)' : 'rgba(232, 140, 168, 0.90)'
-  const blossomCore = dark ? 'rgba(255, 236, 170, 0.96)' : 'rgba(220, 168, 62, 0.92)'
+  const g = Math.max(0.25, Math.min(1, growth))
+  const y0 = CROWN_H - 1
+  const rand = seededRand(Math.round(w) * 131 + 2027)
 
-  const drawLeaf = (x: number, y: number, ang: number, len: number) => {
-    if (len < 1.5) return
+  const stemDark = dark ? 'rgba(92, 168, 114, 0.90)' : 'rgba(48, 118, 68, 0.88)'
+  const stemLight = dark ? 'rgba(138, 214, 152, 0.92)' : 'rgba(74, 156, 92, 0.88)'
+  const leafColors = dark
+    ? ['rgba(104, 192, 128, 0.88)', 'rgba(136, 218, 150, 0.90)', 'rgba(168, 232, 162, 0.86)']
+    : ['rgba(62, 146, 86, 0.86)', 'rgba(88, 174, 104, 0.88)', 'rgba(122, 194, 112, 0.84)']
+  const grassColors = dark
+    ? ['rgba(78, 164, 104, 0.78)', 'rgba(116, 206, 134, 0.86)', 'rgba(156, 228, 148, 0.84)']
+    : ['rgba(52, 132, 74, 0.78)', 'rgba(82, 166, 96, 0.86)', 'rgba(118, 192, 108, 0.82)']
+  const flowerColors = dark
+    ? ['#ffb8d2', '#ffe07d', '#fff4e6', '#d5c0ff', '#ff9db8']
+    : ['#e66e98', '#e5aa24', '#fff7e8', '#987ce0', '#ef82a4']
+  const flowerCore = dark ? '#ffe680' : '#d98a18'
+
+  const drawLeaf = (x: number, y: number, ang: number, len: number, ci: number) => {
+    if (len < 2) return
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(ang)
     ctx.beginPath()
     ctx.moveTo(0, 0)
-    ctx.quadraticCurveTo(len * 0.48, -len * 0.36, len, 0)
-    ctx.quadraticCurveTo(len * 0.48, len * 0.36, 0, 0)
-    ctx.fillStyle = leafFill
+    ctx.quadraticCurveTo(len * 0.45, -len * 0.4, len, 0)
+    ctx.quadraticCurveTo(len * 0.45, len * 0.4, 0, 0)
+    ctx.fillStyle = leafColors[ci % leafColors.length]
     ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(len * 0.14, 0)
+    ctx.lineTo(len * 0.82, 0)
+    ctx.strokeStyle = dark ? 'rgba(220, 255, 226, 0.42)' : 'rgba(255, 255, 240, 0.42)'
+    ctx.lineWidth = 0.7
+    ctx.stroke()
     ctx.restore()
   }
 
-  const drawBlossom = (x: number, y: number, r: number) => {
-    if (r < 1.2) return
+  const drawBlossom = (x: number, y: number, r: number, color: string, petals = 5) => {
+    if (r < 1.5) return
     ctx.save()
     ctx.translate(x, y)
-    ctx.fillStyle = blossomFill
-    for (let k = 0; k < 5; k++) {
-      const a = (k * Math.PI * 2) / 5
+    ctx.fillStyle = color
+    for (let k = 0; k < petals; k++) {
+      const a = (k * Math.PI * 2) / petals - Math.PI / 2
       ctx.beginPath()
-      ctx.ellipse(Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76, r * 0.56, r * 0.42, a, 0, Math.PI * 2)
+      ctx.ellipse(Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76, r * 0.58, r * 0.42, a, 0, Math.PI * 2)
       ctx.fill()
     }
     ctx.beginPath()
-    ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2)
-    ctx.fillStyle = blossomCore
+    ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2)
+    ctx.fillStyle = flowerCore
     ctx.fill()
     ctx.restore()
   }
 
   ctx.save()
   ctx.lineCap = 'round'
-  const lx = 22
-  const lSpan = Math.min(126, w * 0.34) * g
-  ctx.beginPath()
-  ctx.moveTo(lx, y0)
-  ctx.bezierCurveTo(lx + lSpan * 0.26, y0 - 16 * g, lx + lSpan * 0.62, y0 - 21 * g, lx + lSpan, y0 - 12 * g)
-  ctx.strokeStyle = stemColor
-  ctx.lineWidth = 1.8
-  ctx.stroke()
-  drawLeaf(lx + lSpan * 0.32, y0 - 11.5 * g, -0.72, 16 * g)
-  drawLeaf(lx + lSpan * 0.54, y0 - 16 * g, -0.22, 18 * g)
-  drawLeaf(lx + lSpan * 0.78, y0 - 15 * g, 0.32, 14 * g)
-  drawBlossom(lx + lSpan * 0.46, y0 - 17 * g, 4.8 * Math.max(0, (g - 0.25) / 0.75))
-  drawBlossom(lx + lSpan * 0.88, y0 - 13 * g, 4.1 * Math.max(0, (g - 0.4) / 0.6))
 
-  if (w > 300) {
-    const rx = w - 24
-    const rSpan = Math.min(104, w * 0.22) * g
+  // 1. 铺满整条框沿的茂密青草坪（后排高草 + 前排嫩芽）
+  const bladeCount = Math.max(28, Math.min(110, Math.floor((w - 20) / 6.2)))
+  for (let i = 0; i < bladeCount; i++) {
+    const u = (i + 0.3 + rand() * 0.4) / bladeCount
+    const bx = 10 + u * (w - 20)
+    const edgeBoost = 1 + 0.38 * Math.pow(Math.abs(u - 0.5) * 2, 1.5)
+    const h = (8 + rand() * 14) * edgeBoost * g
+    const sway = (rand() - 0.5) * 11
     ctx.beginPath()
-    ctx.moveTo(rx, y0)
-    ctx.bezierCurveTo(rx - rSpan * 0.28, y0 - 14 * g, rx - rSpan * 0.64, y0 - 18 * g, rx - rSpan, y0 - 10 * g)
-    ctx.strokeStyle = stemColor
-    ctx.lineWidth = 1.6
+    ctx.moveTo(bx, y0 + 1)
+    ctx.quadraticCurveTo(bx + sway * 0.45, y0 - h * 0.55, bx + sway, y0 - h)
+    ctx.strokeStyle = grassColors[i % grassColors.length]
+    ctx.lineWidth = i % 3 === 0 ? 1.85 : 1.35
     ctx.stroke()
-    drawLeaf(rx - rSpan * 0.35, y0 - 10.5 * g, -2.38, 15 * g)
-    drawLeaf(rx - rSpan * 0.68, y0 - 14.5 * g, -2.76, 16 * g)
-    drawBlossom(rx - rSpan * 0.56, y0 - 15.5 * g, 4.3 * Math.max(0, (g - 0.3) / 0.7))
+  }
 
-    for (const [i, u] of [0.36, 0.52, 0.66].entries()) {
-      const sx = w * u
-      const sg = Math.max(0, Math.min(1, (g - i * 0.1) / 0.78))
-      if (sg <= 0.05) continue
-      const h = (10 + (i % 2) * 3.5) * sg
-      ctx.beginPath()
-      ctx.moveTo(sx, y0)
-      ctx.quadraticCurveTo(sx + 1.5, y0 - h * 0.6, sx + 2, y0 - h)
-      ctx.strokeStyle = stemColor
-      ctx.lineWidth = 1.35
-      ctx.stroke()
-      drawLeaf(sx + 2, y0 - h, -0.72, 9 * sg)
-      drawLeaf(sx + 2, y0 - h, -2.38, 8 * sg)
+  // 2. 左右两侧枝繁叶茂的青藤花枝（大面积舒展叶片与桃花）
+  const drawBranch = (startX: number, dir: 1 | -1, span: number, archH: number) => {
+    const s = span * g
+    const h = archH * g
+    const x1 = startX + dir * s * 0.28
+    const y1 = y0 - h * 0.85
+    const x2 = startX + dir * s * 0.66
+    const y2 = y0 - h * 1.08
+    const x3 = startX + dir * s
+    const y3 = y0 - h * 0.56
+
+    ctx.beginPath()
+    ctx.moveTo(startX, y0)
+    ctx.bezierCurveTo(x1, y1, x2, y2, x3, y3)
+    ctx.strokeStyle = stemDark
+    ctx.lineWidth = 2.2
+    ctx.stroke()
+
+    const ptAt = (t: number): [number, number] => {
+      const mt = 1 - t
+      const px = mt * mt * mt * startX + 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t * x3
+      const py = mt * mt * mt * y0 + 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t * y3
+      return [px, py]
     }
+
+    const leafStops = [0.16, 0.28, 0.4, 0.52, 0.64, 0.76, 0.88, 0.98]
+    for (let idx = 0; idx < leafStops.length; idx++) {
+      const [px, py] = ptAt(leafStops[idx])
+      const baseAng = dir === 1 ? -0.58 : -Math.PI + 0.58
+      const len = (11 + (idx % 3) * 3.5) * g
+      drawLeaf(px, py, baseAng + (idx % 2 === 0 ? -0.45 : 0.48) * dir, len, idx)
+      if (idx % 2 === 1) drawLeaf(px, py, baseAng - 0.85 * dir, len * 0.85, idx + 1)
+    }
+
+    for (const [t, r, ci] of [[0.34, 5.8, 0], [0.58, 6.4, 4], [0.82, 5.0, 0]] as const) {
+      const [px, py] = ptAt(t)
+      drawBlossom(px, py - 2, r * g, flowerColors[ci], 5)
+    }
+  }
+
+  drawBranch(14, 1, Math.min(185, w * 0.34), 31)
+  if (w > 260) drawBranch(w - 14, -1, Math.min(175, w * 0.32), 29)
+
+  // 3. 草丛间竞相盛开的各色小野花与嫩枝
+  const flowerCount = Math.max(7, Math.min(18, Math.floor(w / 42)))
+  for (let i = 0; i < flowerCount; i++) {
+    const u = 0.08 + ((i + 0.2 + rand() * 0.6) / flowerCount) * 0.84
+    const fx = w * u
+    const fh = (12 + rand() * 14) * g
+    const lean = (rand() - 0.5) * 8
+    ctx.beginPath()
+    ctx.moveTo(fx, y0)
+    ctx.quadraticCurveTo(fx + lean * 0.4, y0 - fh * 0.55, fx + lean, y0 - fh)
+    ctx.strokeStyle = stemLight
+    ctx.lineWidth = 1.25
+    ctx.stroke()
+    drawLeaf(fx + lean * 0.45, y0 - fh * 0.46, lean >= 0 ? -0.6 : -2.5, 8.5 * g, i)
+    const r = (3.4 + rand() * 2.4) * g
+    drawBlossom(fx + lean, y0 - fh, r, flowerColors[i % flowerColors.length], i % 3 === 0 ? 6 : 5)
   }
   ctx.restore()
 }
 
 function drawSummerCrown(ctx: CanvasRenderingContext2D, w: number, dark: boolean): void {
-  const y0 = CROWN_H - 2
-  const padFill = dark ? 'rgba(92, 178, 144, 0.62)' : 'rgba(56, 142, 108, 0.62)'
-  const padRim = dark ? 'rgba(154, 232, 200, 0.72)' : 'rgba(84, 176, 140, 0.72)'
-  const budOuter = dark ? 'rgba(255, 186, 204, 0.90)' : 'rgba(226, 118, 148, 0.88)'
-  const budInner = dark ? 'rgba(255, 228, 236, 0.94)' : 'rgba(252, 194, 210, 0.92)'
-  const stem = dark ? 'rgba(116, 198, 162, 0.78)' : 'rgba(64, 146, 110, 0.78)'
+  const y0 = CROWN_H - 1
+  const padDark = dark ? 'rgba(52, 146, 112, 0.84)' : 'rgba(38, 126, 92, 0.82)'
+  const padMid = dark ? 'rgba(78, 184, 142, 0.86)' : 'rgba(58, 158, 118, 0.84)'
+  const padRim = dark ? 'rgba(156, 238, 206, 0.78)' : 'rgba(104, 196, 158, 0.76)'
+  const stemColor = dark ? 'rgba(106, 202, 160, 0.88)' : 'rgba(52, 144, 104, 0.86)'
+  const petalOuter = dark ? '#ff8fb1' : '#e4628d'
+  const petalMid = dark ? '#ffb8ce' : '#f28eb0'
+  const petalInner = dark ? '#ffe6ee' : '#ffd8e4'
+  const coreGold = dark ? '#ffe074' : '#e6a81c'
+
+  const drawLotusPad = (cx: number, cy: number, rx: number, ry: number, tilt: number, highlight = false) => {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(tilt)
+    const grad = ctx.createRadialGradient(-rx * 0.2, -ry * 0.3, 1, 0, 0, rx)
+    grad.addColorStop(0, highlight ? padMid : padDark)
+    grad.addColorStop(1, padDark)
+    ctx.fillStyle = grad
+    ctx.strokeStyle = padRim
+    ctx.lineWidth = 1.05
+    ctx.beginPath()
+    ctx.ellipse(0, 0, rx, ry, 0, 0.16, Math.PI * 2 - 0.16)
+    ctx.lineTo(0, 0)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+
+    // 叶脉与小露珠
+    ctx.strokeStyle = dark ? 'rgba(182, 248, 222, 0.34)' : 'rgba(220, 255, 238, 0.36)'
+    ctx.lineWidth = 0.75
+    for (const a of [-2.4, -1.7, -1.0, -0.4, 0.5, 1.3, 2.2]) {
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(Math.cos(a) * rx * 0.78, Math.sin(a) * ry * 0.78)
+      ctx.stroke()
+    }
+    ctx.fillStyle = 'rgba(235, 255, 250, 0.85)'
+    ctx.beginPath()
+    ctx.arc(-rx * 0.28, -ry * 0.22, 1.4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  const drawLotusFlower = (x: number, y: number, scale: number) => {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    const drawPetal = (ang: number, len: number, wid: number, fill: string) => {
+      ctx.save()
+      ctx.rotate(ang)
+      ctx.fillStyle = fill
+      ctx.beginPath()
+      ctx.moveTo(0, 2)
+      ctx.quadraticCurveTo(wid, -len * 0.45, 0, -len)
+      ctx.quadraticCurveTo(-wid, -len * 0.45, 0, 2)
+      ctx.fill()
+      ctx.restore()
+    }
+    drawPetal(-0.92, 13, 4.4, petalOuter)
+    drawPetal(0.92, 13, 4.4, petalOuter)
+    drawPetal(-0.54, 15.5, 5.0, petalMid)
+    drawPetal(0.54, 15.5, 5.0, petalMid)
+    drawPetal(-0.22, 16.5, 4.8, petalInner)
+    drawPetal(0.22, 16.5, 4.8, petalInner)
+    drawPetal(0, 17.5, 4.4, petalInner)
+
+    ctx.fillStyle = coreGold
+    ctx.beginPath()
+    ctx.ellipse(0, -3.5, 3.6, 2.2, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  const drawLotusBud = (baseX: number, topX: number, topY: number, tilt: number) => {
+    ctx.beginPath()
+    ctx.moveTo(baseX, y0)
+    ctx.quadraticCurveTo((baseX + topX) * 0.5, (y0 + topY) * 0.52, topX, topY)
+    ctx.strokeStyle = stemColor
+    ctx.lineWidth = 1.6
+    ctx.stroke()
+
+    ctx.save()
+    ctx.translate(topX, topY)
+    ctx.rotate(tilt)
+    ctx.fillStyle = petalOuter
+    ctx.beginPath()
+    ctx.moveTo(0, -10.5)
+    ctx.quadraticCurveTo(6.4, -2.5, 3.8, 5)
+    ctx.quadraticCurveTo(0, 7, -3.8, 5)
+    ctx.quadraticCurveTo(-6.4, -2.5, 0, -10.5)
+    ctx.fill()
+    ctx.fillStyle = petalInner
+    ctx.beginPath()
+    ctx.moveTo(0, -8.8)
+    ctx.quadraticCurveTo(2.8, -2, 1.7, 4)
+    ctx.quadraticCurveTo(0, 5.2, -1.7, 4)
+    ctx.quadraticCurveTo(-2.8, -2, 0, -8.8)
+    ctx.fill()
+    ctx.restore()
+  }
 
   ctx.save()
   ctx.lineCap = 'round'
-  // 右上角一小簇青荷叶与含苞粉荷
-  const rx = w - 42
-  ctx.fillStyle = padFill
-  ctx.strokeStyle = padRim
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.ellipse(rx - 14, y0 - 4, 20, 6.2, -0.1, Math.PI, Math.PI * 2)
-  ctx.closePath()
-  ctx.fill()
-  ctx.stroke()
 
-  ctx.beginPath()
-  ctx.ellipse(rx + 12, y0 - 2.5, 14, 4.4, 0.08, Math.PI, Math.PI * 2)
-  ctx.closePath()
-  ctx.fill()
-
-  ctx.beginPath()
-  ctx.moveTo(rx - 2, y0 - 1)
-  ctx.quadraticCurveTo(rx + 2, y0 - 11, rx + 5, y0 - 18)
-  ctx.strokeStyle = stem
-  ctx.lineWidth = 1.4
-  ctx.stroke()
-
-  ctx.save()
-  ctx.translate(rx + 5, y0 - 18)
-  ctx.rotate(0.18)
-  ctx.fillStyle = budOuter
-  ctx.beginPath()
-  ctx.moveTo(0, -7)
-  ctx.quadraticCurveTo(5.2, -2, 3.2, 4.2)
-  ctx.quadraticCurveTo(0, 6, -3.2, 4.2)
-  ctx.quadraticCurveTo(-5.2, -2, 0, -7)
-  ctx.fill()
-  ctx.fillStyle = budInner
-  ctx.beginPath()
-  ctx.moveTo(0, -5.8)
-  ctx.quadraticCurveTo(2.4, -1.5, 1.4, 3.5)
-  ctx.quadraticCurveTo(0, 4.5, -1.4, 3.5)
-  ctx.quadraticCurveTo(-2.4, -1.5, 0, -5.8)
-  ctx.fill()
-  ctx.restore()
-
-  // 框沿轻漾的几圈夏日水涟漪
-  ctx.strokeStyle = dark ? 'rgba(148, 234, 208, 0.36)' : 'rgba(62, 168, 138, 0.36)'
-  ctx.lineWidth = 1.1
-  const spots = w > 300 ? [[0.22, 18], [0.48, 24], [0.70, 15]] : [[0.28, 16]]
-  for (const [u, rad] of spots) {
+  // 1. 框沿夏日水波纹与微光
+  ctx.strokeStyle = dark ? 'rgba(130, 236, 206, 0.34)' : 'rgba(48, 162, 134, 0.34)'
+  ctx.lineWidth = 1.15
+  const rippleSpots = w > 320 ? [[0.24, 24], [0.46, 30], [0.68, 22], [0.84, 18]] : [[0.34, 20], [0.66, 18]]
+  for (const [u, rad] of rippleSpots) {
     ctx.beginPath()
-    ctx.ellipse(w * u, y0, rad, 3.5, 0, Math.PI, Math.PI * 2)
+    ctx.ellipse(w * u, y0, rad, 4.2, 0, Math.PI, Math.PI * 2)
     ctx.stroke()
+  }
+
+  // 2. 左侧青荷簇 + 盛开粉荷
+  drawLotusPad(48, y0 - 7, 28, 9.5, -0.1, false)
+  drawLotusPad(26, y0 - 4, 20, 7.2, 0.08, true)
+  drawLotusPad(78, y0 - 4.5, 19, 6.8, -0.06, true)
+  ctx.beginPath()
+  ctx.moveTo(52, y0)
+  ctx.quadraticCurveTo(47, y0 - 16, 44, y0 - 25)
+  ctx.strokeStyle = stemColor
+  ctx.lineWidth = 1.8
+  ctx.stroke()
+  drawLotusFlower(44, y0 - 24, 0.92)
+
+  // 3. 右侧层叠荷叶 + 盛开主荷 + 含苞嫩荷
+  const rx = w - 54
+  drawLotusPad(rx - 18, y0 - 8, 30, 10, -0.08, false)
+  drawLotusPad(rx + 18, y0 - 6, 24, 8.2, 0.1, true)
+  drawLotusPad(rx - 44, y0 - 4.5, 18, 6.2, -0.12, true)
+  ctx.beginPath()
+  ctx.moveTo(rx - 12, y0)
+  ctx.quadraticCurveTo(rx - 18, y0 - 17, rx - 14, y0 - 27)
+  ctx.strokeStyle = stemColor
+  ctx.lineWidth = 1.9
+  ctx.stroke()
+  drawLotusFlower(rx - 14, y0 - 26, 1.05)
+  drawLotusBud(rx + 8, rx + 20, y0 - 24, 0.24)
+
+  // 4. 宽输入框中部补一簇小荷叶与花苞，整条框沿饱满连贯
+  if (w > 380) {
+    const mx = w * 0.52
+    drawLotusPad(mx - 12, y0 - 5.5, 22, 7.6, -0.06, true)
+    drawLotusPad(mx + 16, y0 - 4, 16, 5.6, 0.09, false)
+    drawLotusBud(mx + 2, mx - 5, y0 - 21, -0.18)
   }
   ctx.restore()
 }

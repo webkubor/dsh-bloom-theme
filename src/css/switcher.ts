@@ -342,7 +342,7 @@ body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloo
   padding: 7px 14px;
   color: var(--dsw-alias-label-secondary, #555);
 }
-:is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select) {
+.dsh-bloom-rotation__select {
   font: inherit;
   color: var(--dsw-alias-label-primary, #222);
   background: var(--dsw-alias-bg-layer-2, #fff);
@@ -353,7 +353,7 @@ body[data-ds-dark-theme]:not([data-bloom-frost="off"]) .dsh-bloom-menu[data-bloo
   width: 112px;
   box-sizing: border-box;
 }
-:is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select):focus-visible {
+.dsh-bloom-rotation__select:focus-visible {
   outline: 2px solid var(--bloom-accent, #34698c);
   outline-offset: 2px;
 }
@@ -852,8 +852,13 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-row[data-
 body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group[data-meteor-group],
 body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__body[data-meteor-group] { display: block; }
 
+/* 暗色专属项在浅色下隐藏；关闭玻璃时隐藏模糊强度；停用动效时隐藏省电策略 */
+body:not([data-ds-dark-theme]) .dsh-bloom-row[data-dark-only-row] { display: none; }
+body[data-bloom-glass="solid"] .dsh-bloom-row[data-blur-row] { display: none; }
+body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row] { display: none; }
+
 /* 自动换色下拉：跟卡片右对齐 */
-.dsh-bloom-row :is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select) {
+.dsh-bloom-row .dsh-bloom-rotation__select {
   appearance: none;
   min-height: 28px;
   padding: 4px 26px 4px 10px;
@@ -868,9 +873,68 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-group__bo
   font-size: 12px;
   cursor: pointer;
 }
-.dsh-bloom-row :is(.dsh-bloom-rotation__select, .dsh-bloom-palette__select):focus-visible {
+.dsh-bloom-row .dsh-bloom-rotation__select:focus-visible {
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -1px;
+}
+
+/* 设置页配色色卡网格：5 列平铺 15 套莫兰迪皮肤，告别原生下拉 */
+.dsh-bloom-row--palette {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.dsh-bloom-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .dsh-bloom-palette-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.dsh-bloom-swatch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--sw-rgb, 146, 168, 179), 0.24);
+  background: rgba(var(--sw-rgb, 146, 168, 179), 0.06);
+  color: var(--dsw-alias-label-primary, #e6eef0);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 130ms ease, border-color 130ms ease, background 130ms ease, box-shadow 130ms ease;
+}
+.dsh-bloom-swatch:hover {
+  transform: translateY(-1px);
+  border-color: rgba(var(--sw-rgb, 146, 168, 179), 0.58);
+  background: rgba(var(--sw-rgb, 146, 168, 179), 0.14);
+}
+.dsh-bloom-swatch[data-active="true"] {
+  border-color: var(--sw-accent, var(--bloom-accent));
+  background: rgba(var(--sw-rgb, 146, 168, 179), 0.20);
+  box-shadow: 0 0 0 1px var(--sw-accent, var(--bloom-accent)), 0 4px 12px -4px rgba(var(--sw-rgb, 146, 168, 179), 0.42);
+  font-weight: 600;
+}
+.dsh-bloom-swatch:focus-visible {
+  outline: 2px solid var(--sw-accent, var(--bloom-accent));
+  outline-offset: 2px;
+}
+.dsh-bloom-swatch__orb {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff 0%, var(--sw-accent) 44%, rgba(var(--sw-rgb, 146, 168, 179), 0.92) 100%);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.22), 0 0 8px rgba(var(--sw-rgb, 146, 168, 179), 0.45);
+}
+.dsh-bloom-swatch__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dsh-bloom-range-wrap {
   display: inline-flex;

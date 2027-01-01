@@ -196,21 +196,26 @@ test('settings can change every palette without a conversation header and follow
     window.fixture.mountSettings()
   })
   assert.equal(await page.locator('.dsh-bloom-trigger').count(), 0, 'host blank page has no utilities anchor')
-  const choice = page.getByRole('combobox', { name: '配色', exact: true })
-  assert.equal(await choice.count(), 1, 'settings provide an independently reachable palette control')
-  const variants = await choice.locator('option').evaluateAll(options => options.map(option => option.value))
+  const group = page.getByRole('radiogroup', { name: '配色', exact: true })
+  assert.equal(await group.count(), 1, 'settings provide an independently reachable palette control')
+  const swatches = group.locator('.dsh-bloom-swatch[data-variant]')
+  const variants = await swatches.evaluateAll(nodes => nodes.map(node => node.dataset.variant))
   assert.equal(variants.length, 15)
   for (const variant of variants) {
-    await choice.selectOption(variant)
+    await group.locator(`.dsh-bloom-swatch[data-variant="${variant}"]`).click()
     await page.waitForFunction(value => document.body.dataset.bloomVariant === value, variant)
   }
   await page.evaluate(() => window.fixture.applyVariant('aurora'))
-  await page.waitForFunction(() => document.querySelector('.dsh-bloom-palette__select').value === 'aurora')
+  await page.waitForFunction(() => document.querySelector('.dsh-bloom-swatch[data-variant="aurora"]')?.dataset.active === 'true')
   await page.evaluate(() => {
     window.mockLocale.active = 'en'
     window.dispatchEvent(new Event('dsh-bloom-lang-change'))
   })
-  assert.equal(await page.getByRole('combobox', { name: 'Palette', exact: true }).inputValue(), 'aurora', 'language rebuild keeps the selected palette')
+  assert.equal(
+    await page.getByRole('radiogroup', { name: 'Palette', exact: true }).locator('.dsh-bloom-swatch[data-active="true"]').getAttribute('data-variant'),
+    'aurora',
+    'language rebuild keeps the selected palette',
+  )
   await page.evaluate(() => window.unmountSettings())
 })
 

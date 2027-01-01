@@ -689,6 +689,9 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
 
 /* 快捷面板里的季节边框：与设置页是同一个选项。 */
 .dsh-bloom-season-choice__row { padding: 0 14px; }
+.dsh-bloom-ambience-choice { padding: 0 14px; }
+body[data-ds-dark-theme] .dsh-bloom-ambience-choice[data-scheme="light"] { display: none; }
+body:not([data-ds-dark-theme]) .dsh-bloom-ambience-choice[data-scheme="dark"] { display: none; }
 .dsh-bloom-season-choice__label { font-size: 11px; line-height: 1; color: var(--dsw-alias-label-secondary, #777); }
 .dsh-bloom-menu[lang="en"] .dsh-bloom-season-choice__label { font-size: 10px; letter-spacing: -.02em; }
 .dsh-bloom-appearance__btn[data-active="true"] .dsh-bloom-season-choice__label { color: var(--bloom-accent, #6b8f71); }

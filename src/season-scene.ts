@@ -78,14 +78,14 @@ function buildLocalFallHTML(season: Season, compact = false): string {
     }).join('')
   }
   if (season === 'spring') {
-    const tints = ['#ffd0e2', '#ffb6cf', '#a8e6bc', '#ffe6f0', '#fff0a8']
-    const n = compact ? 7 : 14
+    const tints = ['#ff8fb8', '#ffb3d1', '#ff6b9d', '#ffd6e8', '#ffeef5']
+    const n = compact ? 10 : 24
     return Array.from({ length: n }, (_, i) => {
-      const left = (4 + rand() * 92).toFixed(1)
-      const size = (4.8 + rand() * 3.6).toFixed(1)
-      const dur = (3.2 + rand() * 2.8).toFixed(1)
-      const delay = (-rand() * 6).toFixed(1)
-      const drift = (10 + rand() * 30).toFixed(0)
+      const left = (2 + rand() * 96).toFixed(1)
+      const size = (5.6 + rand() * 4.4).toFixed(1)
+      const dur = (2.8 + rand() * 2.6).toFixed(1)
+      const delay = (-rand() * 5.6).toFixed(1)
+      const drift = (14 + rand() * 36).toFixed(0)
       return `<i class="ss-petal" style="left:${left}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s;--dx:${drift}px;--c:${tints[i % tints.length]}"></i>`
     }).join('')
   }
@@ -262,13 +262,12 @@ function drawSpringCrown(ctx: CanvasRenderingContext2D, w: number, growth: numbe
   ctx.save()
   ctx.lineCap = 'round'
 
-  // 1. 铺满整条框沿的茂密青草坪（后排高草 + 前排嫩芽）
+  // 1. 框沿青草坪（左侧 0..38% 压低避开输入框上方工作区/模式工具条，右侧充分舒展）
   const bladeCount = Math.max(28, Math.min(110, Math.floor((w - 20) / 6.2)))
   for (let i = 0; i < bladeCount; i++) {
     const u = (i + 0.3 + rand() * 0.4) / bladeCount
     const bx = 10 + u * (w - 20)
-    const edgeBoost = 1 + 0.38 * Math.pow(Math.abs(u - 0.5) * 2, 1.5)
-    const h = (8 + rand() * 14) * edgeBoost * g
+    const h = (8 + rand() * 14) * (1 + 0.38 * Math.pow(Math.abs(u - 0.5) * 2, 1.5)) * (w > 340 && u < 0.38 ? 0.38 : 1) * g
     const sway = (rand() - 0.5) * 11
     ctx.beginPath()
     ctx.moveTo(bx, y0 + 1)
@@ -312,19 +311,19 @@ function drawSpringCrown(ctx: CanvasRenderingContext2D, w: number, growth: numbe
       if (idx % 2 === 1) drawLeaf(px, py, baseAng - 0.85 * dir, len * 0.85, idx + 1)
     }
 
-    for (const [t, r, ci] of [[0.34, 5.8, 0], [0.58, 6.4, 4], [0.82, 5.0, 0]] as const) {
+    for (const [t, r, ci] of [[0.24, 6.8, 0], [0.42, 8.2, 4], [0.58, 7.6, 0], [0.74, 8.6, 1], [0.90, 6.4, 4]] as const) {
       const [px, py] = ptAt(t)
-      drawBlossom(px, py - 2, r * g, flowerColors[ci], 5)
+      drawBlossom(px, py - 2.5, r * g, flowerColors[ci], 5)
+      drawBlossom(px + dir * 7, py - 6.5, r * 0.68 * g, flowerColors[(ci + 1) % flowerColors.length], 5)
     }
   }
 
-  drawBranch(14, 1, Math.min(185, w * 0.34), 31)
-  if (w > 260) drawBranch(w - 14, -1, Math.min(175, w * 0.32), 29)
-
-  // 3. 草丛间竞相盛开的各色小野花与嫩枝
-  const flowerCount = Math.max(7, Math.min(18, Math.floor(w / 42)))
+  if (w > 340) drawBranch(w - 14, -1, Math.min(340, w * 0.52), 38)
+  else { drawBranch(14, 1, Math.min(140, w * 0.45), 28); drawBranch(w - 14, -1, Math.min(140, w * 0.45), 28) }
+  const flowerCount = Math.max(7, Math.min(16, Math.floor(w / 46)))
   for (let i = 0; i < flowerCount; i++) {
-    const u = 0.08 + ((i + 0.2 + rand() * 0.6) / flowerCount) * 0.84
+    const startU = w > 340 ? 0.40 : 0.08
+    const u = startU + ((i + 0.2 + rand() * 0.6) / flowerCount) * (0.94 - startU)
     const fx = w * u
     const fh = (12 + rand() * 14) * g
     const lean = (rand() - 0.5) * 8

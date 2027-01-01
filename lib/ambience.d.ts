@@ -13,3 +13,5 @@ export declare function readAmbience(scheme: Scheme): AmbiencePreset;
 export declare function writeAmbience(scheme: Scheme, preset: string): boolean;
 export declare function initAmbience(): void;
 export declare function clearAmbience(): void;
+export declare function ambienceChoiceButtons(scheme: Scheme, btnCls: string, labelCls: string): string;
+export declare function syncAmbienceChoiceButtons(root?: ParentNode): void;

@@ -15,8 +15,8 @@ export function seededRand(seed: number): () => number {
 export function buildFestivalFallHTML(festival: FestivalId, compact = false): string {
   const rand = seededRand(festival.charCodeAt(0) * 7919 + festival.length * 131 + (compact ? 29 : 11))
   if (festival === 'chuxi' || festival === 'spring_festival' || festival === 'new_year') {
-    const tints = ['#ffd97d', '#ff7b6b', '#ffbe5c', '#ffe8a8']
-    const n = compact ? 7 : 14
+    const tints = ['#e63946', '#f4a261', '#d97706', '#ff6b6b', '#fbbf24']
+    const n = compact ? 8 : 16
     return Array.from({ length: n }, (_, i) => {
       const left = (5 + rand() * 90).toFixed(1)
       const size = (4.2 + rand() * 3.4).toFixed(1)
@@ -89,6 +89,75 @@ function drawLantern(ctx: CanvasRenderingContext2D, x: number, y: number, r: num
   ctx.restore()
 }
 
+function drawFirecrackerString(ctx: CanvasRenderingContext2D, x: number, topY: number, dark: boolean): void {
+  ctx.save()
+  ctx.translate(x, topY)
+  // 顶部金环与主引线
+  ctx.strokeStyle = dark ? '#ffd97d' : '#c88218'
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.arc(0, 0, 2.4, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(0, 2.4)
+  ctx.lineTo(0, 31)
+  ctx.stroke()
+
+  // 左右交替错落的朱红金边小炮竹（5 节）
+  for (let i = 0; i < 5; i++) {
+    const side = i % 2 === 0 ? -1 : 1
+    const py = 6.5 + i * 5.2
+    ctx.save()
+    ctx.translate(side * 1.6, py)
+    ctx.rotate(side * 0.52)
+    ctx.fillStyle = dark ? '#ef4444' : '#d62828'
+    ctx.beginPath()
+    ctx.roundRect(side === -1 ? -8.5 : 0, -2.1, 8.5, 4.2, 1.3)
+    ctx.fill()
+    // 金色炮竹腰带
+    ctx.fillStyle = dark ? '#fde047' : '#f59e0b'
+    ctx.fillRect(side === -1 ? -5.8 : 2.8, -2.1, 1.5, 4.2)
+    ctx.restore()
+  }
+
+  // 底部一点金色火花
+  const sparkY = 33
+  const glow = ctx.createRadialGradient(0, sparkY, 0.5, 0, sparkY, 6)
+  glow.addColorStop(0, '#fff7cc')
+  glow.addColorStop(0.5, 'rgba(255, 190, 64, 0.72)')
+  glow.addColorStop(1, 'rgba(255, 120, 48, 0)')
+  ctx.fillStyle = glow
+  ctx.beginPath()
+  ctx.arc(0, sparkY, 6, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+function drawStarburst(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, dark: boolean): void {
+  const gold = dark ? '#ffe07d' : '#c97a10'
+  const crimson = dark ? '#ff7b89' : '#d6334c'
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2
+    const len = i % 2 === 0 ? r : r * 0.66
+    ctx.strokeStyle = i % 2 === 0 ? gold : crimson
+    ctx.lineWidth = i % 2 === 0 ? 1.35 : 1.05
+    ctx.beginPath()
+    ctx.moveTo(cx + Math.cos(a) * 2.6, cy + Math.sin(a) * 2.6)
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len)
+    ctx.stroke()
+    if (i % 2 === 0) {
+      ctx.fillStyle = gold
+      ctx.beginPath()
+      ctx.arc(cx + Math.cos(a) * (len + 1.8), cy + Math.sin(a) * (len + 1.8), 1.15, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.fillStyle = dark ? '#fff7d6' : '#f59e0b'
+  ctx.beginPath()
+  ctx.arc(cx, cy, 2.4, 0, Math.PI * 2)
+  ctx.fill()
+}
+
 export function drawFestivalCrown(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -122,26 +191,26 @@ export function drawFestivalCrown(
   }
 
   if (festival === 'new_year') {
-    // 元旦：避开输入框左上角工作区/模式工具条，将星芒落在右侧留白区
-    const bursts = w > 340 ? [[0.58, 26, 11], [0.76, 18, 8.5], [0.91, 24, 10]] : [[0.2, 22, 9], [0.8, 22, 9]]
-    const gold = dark ? '#ffe07d' : '#d9931e'
-    const coral = dark ? '#ff94a8' : '#df5c7a'
-    for (const [u, h, r] of bursts) {
-      const cx = w * u
-      const cy = y0 - h
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2
-        ctx.strokeStyle = i % 2 === 0 ? gold : coral
-        ctx.lineWidth = 1.25
-        ctx.beginPath()
-        ctx.moveTo(cx + Math.cos(a) * 2.5, cy + Math.sin(a) * 2.5)
-        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
-        ctx.stroke()
-      }
-      ctx.fillStyle = '#fff5cf'
+    // 元旦：右侧留白区布置红灯笼 + 鞭炮串 + 喜庆金弧 + 双层烟花星芒（完全避开左侧输入框工具条）
+    if (w > 340) {
+      const lx1 = w - 28
+      const lx2 = w - 72
+      const fx = w - 114
+      ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.56)' : 'rgba(202, 118, 28, 0.52)'
+      ctx.lineWidth = 1.15
       ctx.beginPath()
-      ctx.arc(cx, cy, 2.2, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.moveTo(fx - 14, y0 - 38)
+      ctx.quadraticCurveTo((fx + lx1) * 0.5, y0 - 22, lx1 + 10, y0 - 38)
+      ctx.stroke()
+
+      drawLantern(ctx, lx1, y0 - 22, 8.8, dark)
+      drawLantern(ctx, lx2, y0 - 18, 6.6, dark)
+      drawFirecrackerString(ctx, fx, y0 - 36, dark)
+      drawStarburst(ctx, w * 0.56, y0 - 26, 12.5, dark)
+      drawStarburst(ctx, w * 0.72, y0 - 20, 9.2, dark)
+    } else {
+      drawLantern(ctx, w - 24, y0 - 20, 7.2, dark)
+      drawStarburst(ctx, w * 0.28, y0 - 22, 9.5, dark)
     }
     ctx.restore()
     return

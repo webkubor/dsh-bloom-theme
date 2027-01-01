@@ -7,6 +7,7 @@
  * See [LES-12] in docs/lessons.md.
  */
 import { STORAGE_KEY } from './meta.js'
+import { tr } from './lang.js'
 
 export type Scheme = 'dark' | 'light'
 export const AMBIENCE_PRESETS = {
@@ -72,4 +73,29 @@ export function initAmbience(): void {
 
 export function clearAmbience(): void {
   for (const scheme of SCHEMES) document.body?.removeAttribute(AMBIENCE_ATTRS[scheme])
+}
+
+const AMBIENCE_LABELS: Record<Scheme, readonly (readonly [string, string])[]> = {
+  dark: [['galaxy', '星空'], ['matrix', '代码'], ['fireworks', '烟花'], ['off', '关']],
+  light: [['stream', '流光'], ['wash', '水彩'], ['clear', '纯净'], ['off', '关']],
+}
+
+export function ambienceChoiceButtons(scheme: Scheme, btnCls: string, labelCls: string): string {
+  const cur = readAmbience(scheme)
+  return AMBIENCE_LABELS[scheme].map(([id, zh]) => {
+    const on = cur === id
+    const label = tr(zh)
+    return `<button type="button" class="${btnCls}" data-ambience-scheme="${scheme}" data-ambience="${id}" role="radio" aria-checked="${on}" data-active="${on}" title="${label}"><span class="${labelCls}">${label}</span></button>`
+  }).join('')
+}
+
+export function syncAmbienceChoiceButtons(root: ParentNode = document): void {
+  for (const scheme of SCHEMES) {
+    const cur = readAmbience(scheme)
+    for (const btn of Array.from(root.querySelectorAll<HTMLElement>(`[data-ambience-scheme="${scheme}"][data-ambience]`))) {
+      const on = btn.dataset.ambience === cur
+      btn.dataset.active = String(on)
+      btn.setAttribute('aria-checked', String(on))
+    }
+  }
 }

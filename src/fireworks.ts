@@ -367,7 +367,9 @@ export function initFireworks(): () => void {
       const progress = p.life / p.maxLife
       const ratio = 1 - progress
       const flicker = p.twinkle && ratio < 0.55 ? 0.45 + 0.55 * Math.sin(p.life * 1.25) : 1
-      const alpha = Math.max(0, Math.pow(ratio, 1.35) * 0.90 * flicker)
+      // 刚炸开时火星全挤在圆心，叠加后会糊成一个白圆盘；散开前先压暗
+      const spread = Math.min(1, p.life / 16) ** 2
+      const alpha = Math.max(0, Math.pow(ratio, 1.35) * 0.90 * flicker * spread)
       const col = sampleShift(p.c0, p.c1, p.c2, progress)
 
       // 丝滑渐隐弧形拖尾

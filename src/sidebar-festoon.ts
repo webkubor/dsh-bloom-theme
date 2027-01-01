@@ -1,8 +1,10 @@
-/** 节日挂饰：沿侧栏右缘垂下灯笼和鞭炮，点一下从下往上炸开。 */
+/** 节日挂饰：鞭炮沿侧栏右缘整条盘绕，点一下从下往上炸开；元宵换成灯笼。 */
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { isMotionAllowed } from './dom.js'
 import { isGlassOff } from './glass.js'
 import { LANG_CHANGE_EVENT, tr } from './lang.js'
+import { drawLantern } from './festival-scene.js'
+import { layoutCrackers, paintCrackers, SHOW_MS, type CrackerString } from './firecracker-art.js'
 import { COMPOSER_CARD, findComposerCard } from './season.js'
 import { resolveFestival, type FestivalId } from './solar-festival.js'
 import { watchAnchorMove } from './switcher-layout.js'
@@ -12,60 +14,68 @@ export const SIDEBAR_FESTOON_ID = 'dsh-bloom-sidebar-festoon'
 const SIDEBAR = '[class*="_sidebarCol"]'
 const HEADER = 'header[class*="_header"]'
 const TARGETS = `${SIDEBAR}, ${HEADER}, ${COMPOSER_CARD}`
-const WIDTH = 40
-/** 空位不够时允许压住侧栏边缘的像素；侧栏文字离边缘更远。 */
-const OVERLAP = 10
-const PAIRS = 11
-const PAIR_GAP = 15
-const FIRST_PAIR_Y = 84
-const POP_MS = 110
-const REGROW_MS = 900
+/** 可点的宽度；画布更宽，留给炸开的纸屑，不接鼠标。 */
+const WIDTH = 32
+const CANVAS_WIDTH = 180
+const BOTTOM_GAP = 16
+const DOCK_RANGE = 120
 const WITH_CRACKERS: readonly FestivalId[] = ['new_year', 'chuxi', 'spring_festival']
 
 let disposeFestoon: (() => void) | undefined
-
-const lanternSVG = (y: number) => `<g transform="translate(24 ${y})">
-    <circle r="23" class="sf-glow"/>
-    <ellipse rx="15" ry="12.5" class="sf-lantern"/>
-    <path d="M0-12.5v25M-7-11c-4 6-4 16 0 22M7-11c4 6 4 16 0 22" class="sf-rib"/>
-    <path d="M-6-13h12M-6 13h12" class="sf-cap"/>
-    <path d="M-3 14v8M0 14v11M3 14v8" class="sf-tassel"/>
-  </g>`
-
-function crackersSVG(): string {
-  const last = FIRST_PAIR_Y + (PAIRS - 1) * PAIR_GAP
-  const pairs = Array.from({ length: PAIRS }, (_, i) => {
-    const cracker = (side: 1 | -1) => `<g transform="rotate(${side * 28})"><rect x="${side === 1 ? 1 : -16}" y="-3.6" width="15" height="7.2" rx="2"/><path d="M${side * 5}-3.6v7.2M${side * 13}-3.6v7.2"/></g>`
-    return `<g transform="translate(24 ${FIRST_PAIR_Y + i * PAIR_GAP})"><g class="sf-pair" style="--i:${PAIRS - 1 - i}">${cracker(-1)}${cracker(1)}</g><path class="sf-flash" style="--i:${PAIRS - 1 - i}" d="M0-16 4-5 15-8 7 0l8 8-11-3L0 16-4 5-15 8-7 0l-8-8L-4-5Z"/></g>`
-  }).join('')
-  return `<path d="M24 50V${last + 14}" class="sf-rope"/>${pairs}<circle cx="24" cy="${last + 17}" r="3" class="sf-ember"/>`
-}
-
-function festoonSVG(festival: FestivalId): string {
-  const crackers = WITH_CRACKERS.includes(festival)
-  const height = crackers ? FIRST_PAIR_Y + PAIRS * PAIR_GAP + 16 : 124
-  return `<svg width="${WIDTH}" height="${height}" viewBox="4 0 ${WIDTH} ${height}" aria-hidden="true">
-    <path d="M24 0v18" class="sf-rope"/>${crackers ? '' : '<path d="M24 54v20" class="sf-rope"/>'}
-    ${lanternSVG(30)}${crackers ? crackersSVG() : lanternSVG(86)}
-  </svg>`
-}
 
 export function initSidebarFestoon(): () => void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
   disposeFestoon?.()
   let disposed = false
   let drawn: FestivalId | null = null
-  let timer: number | undefined
+  let frame = 0
   let sidebar: HTMLElement | null = null
   let card: HTMLElement | null = null
   let header: HTMLElement | null = null
   let stopMoves: (() => void)[] = []
   let dirty = true
+  let height = 0
+  let ratio = 0
+  let string: CrackerString | undefined
 
   const el = document.createElement('button')
   el.type = 'button'
   el.id = SIDEBAR_FESTOON_ID
   el.hidden = true
+  const canvas = document.createElement('canvas')
+  canvas.setAttribute('aria-hidden', 'true')
+  el.append(canvas)
+
+  const paint = (elapsed: number | null) => {
+    const ctx = canvas.getContext('2d')
+    if (!ctx || !drawn) return
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.clearRect(0, 0, CANVAS_WIDTH, height)
+    ctx.translate(CANVAS_WIDTH / 2, 0)
+    if (string) return paintCrackers(ctx, string, elapsed)
+    ctx.strokeStyle = '#c98f2e'
+    ctx.beginPath()
+    ctx.lineTo(0, 0)
+    ctx.lineTo(0, 92)
+    ctx.stroke()
+    for (const y of [34, 100]) drawLantern(ctx, 0, y, 15, document.body.hasAttribute('data-ds-dark-theme'))
+  }
+
+  const stopBlast = () => {
+    window.cancelAnimationFrame(frame)
+    delete el.dataset.lit
+  }
+
+  const redraw = (nextHeight: number) => {
+    stopBlast()
+    height = nextHeight
+    ratio = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = CANVAS_WIDTH * ratio
+    canvas.height = height * ratio
+    canvas.style.height = el.style.height = `${height}px`
+    string = drawn && WITH_CRACKERS.includes(drawn) ? layoutCrackers(height, ratio) : undefined
+    paint(null)
+  }
 
   const findHosts = () => {
     dirty = false
@@ -82,10 +92,17 @@ export function initSidebarFestoon(): () => void {
     const edge = sidebar?.getBoundingClientRect()
     const room = (card?.getBoundingClientRect().left ?? window.innerWidth) - (edge?.right ?? 0)
     const masked = Array.from(modals.elements).some((modal) => modal.matches(ARIA_MODAL))
-    el.hidden = !drawn || !edge?.width || masked || room < WIDTH - OVERLAP || Boolean(sidebar?.closest('[data-sidebar-drawer]'))
+    el.hidden = !drawn || !edge?.width || masked || room < WIDTH || Boolean(sidebar?.closest('[data-sidebar-drawer]'))
     if (el.hidden || !edge) return
-    el.style.left = `${edge.right - Math.max(0, WIDTH - room)}px`
-    el.style.top = `${Math.max(0, header?.getBoundingClientRect().bottom ?? 0)}px`
+    const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
+    el.style.left = `${edge.right}px`
+    el.style.top = `${top}px`
+    const seat = card?.getBoundingClientRect()
+    // 会话页输入框停在底部，它的渐隐底会盖住鞭炮，收在它上沿；首页一路到底
+    const docked = seat && seat.bottom > window.innerHeight - DOCK_RANGE
+    const floor = docked ? seat.top : Math.min(edge.bottom, window.innerHeight)
+    const fit = Math.max(0, Math.round(floor - top - BOTTOM_GAP))
+    if (fit !== height || ratio !== Math.min(2, window.devicePixelRatio || 1)) redraw(fit)
   }
 
   const sync = () => {
@@ -96,7 +113,7 @@ export function initSidebarFestoon(): () => void {
     const festival = !isGlassOff() && today && (WITH_CRACKERS.includes(today) || today === 'lantern') ? today : null
     if (festival !== drawn) {
       drawn = festival
-      el.innerHTML = festival ? festoonSVG(festival) : ''
+      height = 0
     }
     const clickable = festival !== null && WITH_CRACKERS.includes(festival) && isMotionAllowed()
     el.disabled = !clickable
@@ -108,7 +125,18 @@ export function initSidebarFestoon(): () => void {
   el.addEventListener('click', () => {
     if (el.dataset.lit) return
     el.dataset.lit = 'true'
-    timer = window.setTimeout(() => { delete el.dataset.lit }, PAIRS * POP_MS + REGROW_MS)
+    const start = performance.now()
+    const burn = (now: number) => {
+      const elapsed = Math.max(0, now - start)
+      if (elapsed >= SHOW_MS) {
+        stopBlast()
+        paint(null)
+        return
+      }
+      paint(elapsed)
+      frame = window.requestAnimationFrame(burn)
+    }
+    frame = window.requestAnimationFrame(burn)
   })
 
   const modals = watchModals(place)
@@ -133,7 +161,7 @@ export function initSidebarFestoon(): () => void {
   const dispose = () => {
     disposed = true
     window.clearInterval(daily)
-    window.clearTimeout(timer)
+    stopBlast()
     stopMoves.forEach((stop) => stop())
     modals.dispose()
     stopDomObserver()

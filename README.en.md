@@ -47,7 +47,7 @@ Never full-screen clutter — seasonal micro-scenes anchor exclusively along the
 ### 3. 24 Solar Terms &amp; Traditional Festival Easter Eggs
 Festivals appear on the day by default. Use **Festival effects** to keep one festival on all the time or turn them off; it is independent of **Seasonal Scene**:
 - **24 Solar Terms**: Automatically displays the day's solar term badge on the shichen compass (e.g., Start of Spring, Summer Solstice, Winter Solstice).
-- **Festival Rim Easter Eggs**: On New Year, New Year's Eve &amp; Spring Festival a lantern and a string of firecrackers hang from the sidebar edge: **click to set them off**, and they grow back. Lanterns also hang above the composer. Rising sky lanterns on Lantern Festival, bamboo zongzi leaves &amp; ripples on Dragon Boat Festival, starlit bridge on Qixi, golden full moon &amp; osmanthus on Mid-Autumn Festival, plus a green bough for Qingming and Double Ninth.
+- **Festival Rim Easter Eggs**: On New Year, New Year's Eve &amp; Spring Festival a long string of firecrackers winds down the sidebar edge: **click to set them off**, and they grow back. Lanterns hang above the composer. Season, festival and background stack: in winter the snow keeps falling and settles on the composer and the lanterns, with fireworks behind. Rising sky lanterns on Lantern Festival, bamboo zongzi leaves &amp; ripples on Dragon Boat Festival, starlit bridge on Qixi, golden full moon &amp; osmanthus on Mid-Autumn Festival, plus a green bough for Qingming and Double Ninth.
 
 ### 4. Glass Craft, Motion &amp; Clean Settings
 - **Three Glass Materials + Blur Slider**: Liquid (default) / Matte / Frosted / Off with an `8px–36px` blur slider; automatically degrades for reduced transparency, high contrast, and forced colours.

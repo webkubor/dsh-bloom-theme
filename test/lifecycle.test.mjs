@@ -960,7 +960,7 @@ test('the panel re-reads a background that was changed elsewhere', async t => {
   assert.equal(await page.getAttribute('.dsh-bloom-menu [data-ambience="matrix"]', 'aria-checked'), 'true')
 })
 
-test('festival effects have their own choice and ignore the season choice', async t => {
+test('festival effects stack on the season scene and neither replaces the other', async t => {
   const page = await setupPage(t)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.evaluate(() => {
@@ -975,8 +975,22 @@ test('festival effects have their own choice and ignore the season choice', asyn
   const select = page.locator('.dsh-bloom-menu [data-festival-choice]')
   await select.selectOption('spring_festival')
   await scene('spring_festival', false)
+  const falling = (sel) => page.locator(`#dsh-bloom-season-scene ${sel}`).count()
+  // 冬天过节：雪照下、雪照积，灯笼只是加上去
+  await page.click('.dsh-bloom-menu [data-frost="winter"]')
+  await page.waitForFunction(() => document.getElementById('dsh-bloom-season-scene').dataset.bloomSeason === 'winter')
+  await scene('spring_festival', false)
+  assert.ok(await falling('.ss-flake') > 0)
+  const crownAlpha = (x, fromBottom) => page.evaluate(([x, fromBottom]) => {
+    const cv = document.querySelector('#dsh-bloom-season-scene canvas')
+    const k = cv.width / cv.clientWidth
+    return cv.getContext('2d').getImageData(x * k, cv.height - fromBottom * k, 1, 1).data[3]
+  }, [x, fromBottom])
+  assert.ok(await crownAlpha(320, 2) > 0, 'snow bank missing')
+  assert.ok(await crownAlpha(602, 40) > 0, 'lantern missing')
   await page.click('.dsh-bloom-menu [data-frost="summer"]')
   await scene('spring_festival', false)
+  assert.equal(await falling('.ss-flake'), 0)
   await page.click('.dsh-bloom-menu [data-frost="off"]')
   await scene('spring_festival', false)
   assert.equal(await page.locator('#dsh-bloom-season-scene canvas').first().isVisible(), true)
@@ -1001,7 +1015,7 @@ test('firecrackers hang on the sidebar edge, burst on click, regrow, and yield w
   assert.equal((await festoon.boundingBox()).x, 200)
   await festoon.click()
   assert.equal(await festoon.getAttribute('data-lit'), 'true')
-  await page.waitForFunction(() => !document.getElementById('dsh-bloom-sidebar-festoon').dataset.lit, null, { timeout: 4000 })
+  await page.waitForFunction(() => !document.getElementById('dsh-bloom-sidebar-festoon').dataset.lit, null, { timeout: 7000 })
   await page.evaluate(() => { document.querySelector('.x_composer').style.left = '210px' })
   await festoon.waitFor({ state: 'hidden' })
   await page.evaluate(() => { document.querySelector('.x_composer').style.left = '250px' })

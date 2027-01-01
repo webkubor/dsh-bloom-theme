@@ -153,7 +153,7 @@ body[data-bloom-glass="solid"] .dsh-bloom-row[data-blur-row] { display: none; }
 body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row] { display: none; }
 
 /* 自动换色下拉：跟卡片右对齐 */
-:is(.dsh-bloom-rotation__select, .dsh-bloom-festival-select) {
+.dsh-bloom-rotation__select {
   appearance: none;
   min-height: 28px;
   padding: 4px 26px 4px 10px;
@@ -168,7 +168,7 @@ body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row] { display: none; }
   font-size: 12px;
   cursor: pointer;
 }
-:is(.dsh-bloom-rotation__select, .dsh-bloom-festival-select):focus-visible {
+.dsh-bloom-rotation__select:focus-visible {
   outline: 2px solid var(--bloom-accent, #6b8f71);
   outline-offset: -1px;
 }

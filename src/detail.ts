@@ -102,7 +102,7 @@ function groupTitle(label: string, extra = ''): string {
  *   · 组与组之间用留白分组，不再靠「小标题 + 换行」硬隔。
  */
 import { seasonChoiceButtons } from './season.js'
-import { clockChoiceButtons, clockNoteHTML, decorNoteHTML, festivalSelectHTML, handleDecorChange, handleDecorClick, syncDecorControls } from './decor-controls.js'
+import { clockChoiceButtons, clockNoteHTML, decorNoteHTML, festivalChoiceButtons, handleDecorClick, syncDecorControls } from './decor-controls.js'
 import { readRotationMinutes, setRotationMinutes, ROTATION_MINUTES } from './rotation.js'
 import {
   applyBlurStrength,
@@ -201,7 +201,7 @@ export function buildDetailRowsHTML(): string {
       <p class="dsh-bloom-hint" data-glass-hint hidden></p>
       ${row('glass', tr('模糊强度'), `<span class="dsh-bloom-range-wrap"><input class="dsh-bloom-range" data-blur-range type="range" min="8" max="36" step="1" value="${blurStrength}" aria-label="${tr('模糊强度')}" /><span class="dsh-bloom-range__val" data-blur-val>${blurStrength}px</span></span>`, ' data-blur-row')}
       ${row('glass', tr('四季微景'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('四季微景')}">${seasonChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`, ' data-glass-row')}
-      ${row('festival', tr('节日效果'), festivalSelectHTML(), ' data-glass-row')}
+      ${row('festival', tr('节日效果'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('节日效果')}">${festivalChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>`, ' data-glass-row')}
       ${row('clock', tr('时辰钟'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('时辰钟')}">${clockChoiceButtons('dsh-bloom-icon-choice', 'dsh-bloom-icon-choice__label')}</span>${clockNoteHTML()}`, ' data-clock-row')}
       ${row('motion', tr('边缘光晕特效'), `<span class="dsh-bloom-icon-seg" role="radiogroup" aria-label="${tr('边缘光晕特效')}">
         <button type="button" class="dsh-bloom-icon-choice" data-edge-glow="on" role="radio" aria-checked="${edgeGlowOn}" data-active="${edgeGlowOn}" title="${tr('开启')}" aria-label="${tr('开启')}"><span class="dsh-bloom-icon-choice__label">${tr('开启')}</span></button>
@@ -301,7 +301,6 @@ export function bindDetailEvents(el: HTMLElement): () => void {
     if (val) val.textContent = `${Math.round(px)}px`
   }
   const onChange = (e: Event) => {
-    if (handleDecorChange(e.target as HTMLElement)) return
     const control = (e.target as HTMLElement).closest<HTMLSelectElement>('.dsh-bloom-rotation__select')
     if (control) {
       setRotationMinutes(Number(control.value))

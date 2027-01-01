@@ -20,7 +20,7 @@ import { tr, variantName, variantPoem, variantGlyph, getLang, LANG_CHANGE_EVENT 
 import { copyDiagnostics, formatDiagnosticsMarkdown } from './diagnostics.js'
 import { buildFeedbackUrl } from './feedback.js'
 import { getSeasonSnapshot } from './season.js'
-import { decorPanelHTML, handleDecorChange, handleDecorClick, syncDecorControls } from './decor-controls.js'
+import { decorPanelHTML, handleDecorClick, syncDecorControls } from './decor-controls.js'
 
 /* 「本版更新」内容在构建时由 scripts/bundle.mjs 注入（CHANGELOG.md 里当前版本那一节）；
    tsc 单独编译时该常量不存在，走兜底分支。 */
@@ -601,8 +601,6 @@ export function buildSwitcherEl(initialVariant) {
     swatch.style.setProperty('--bloom-px', `${e.clientX - box.left}px`)
     swatch.style.setProperty('--bloom-py', `${e.clientY - box.top}px`)
   })
-
-  el.addEventListener('change', (e) => { handleDecorChange(e.target as HTMLElement) })
 
   el.addEventListener('click', (e) => {
     const target = e.target as HTMLElement

@@ -41,11 +41,11 @@ Never full-screen clutter — seasonal micro-scenes anchor exclusively along the
 - **Spring**: Full-width lush grass meadow, leafy flowering branches, scattered wildflowers, and drifting petals.
 - **Summer**: Layered jade lotus pads with veins and dewdrops, blooming pink lotuses &amp; buds, water ripples, and glowing fireflies.
 - **Autumn**: Falling crimson maple and golden ginkgo leaves resting along the rim.
-- **Winter**: Snowflakes near and far drift across the whole window, settle on the composer and shake off when you send a message. Over the starry sky, stars dim and meteors become rare.
+- **Winter**: Localized snowfall with soft snow accumulation that shakes off when you send a message.
 - **12-Shichen Compass Clock**: Sits in the bottom-right corner, follows your local time and names the current double-hour plus today's festival, solar term or season, whatever Seasonal Scene is set to. Show or hide it from the quick panel or settings; when the right side is too narrow it tucks away and the panel says why.
 
 ### 3. 24 Solar Terms &amp; Traditional Festival Easter Eggs
-Festivals appear on the day by default. Use **Festival effects** to keep one festival on all the time or turn them off; it is independent of **Seasonal Scene**:
+Festivals appear on the day. Turn them off with **Festival effects**; it is independent of **Seasonal Scene**:
 - **24 Solar Terms**: Automatically displays the day's solar term badge on the shichen compass (e.g., Start of Spring, Summer Solstice, Winter Solstice).
 - **Festival Rim Easter Eggs**: On New Year, New Year's Eve &amp; Spring Festival a string of firecrackers coils down the upper sidebar edge, dimmed until you hover: **click to set them off**, and they grow back. Lanterns hang above the composer. Season, festival and background stack: in winter the snow keeps falling and settles on the composer and the lanterns, with fireworks behind. Rising sky lanterns on Lantern Festival, bamboo zongzi leaves &amp; ripples on Dragon Boat Festival, starlit bridge on Qixi, golden full moon &amp; osmanthus on Mid-Autumn Festival, plus a green bough for Qingming and Double Ninth.
 

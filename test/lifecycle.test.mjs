@@ -343,7 +343,6 @@ test('menu escapes a clipped, lower-stacked host header and tracks Bloom\'s own 
 test('transcript scroll skips fixed decorations; ancestor scroll and remount still align frost', async t => {
   const page = await setupPage(t)
   await page.evaluate(() => {
-    localStorage.setItem('dsh-bloom-season', 'spring') // winter snow draws every frame on its own
     localStorage.setItem('dsh-bloom-variant-ambience-dark', 'matrix')
     const transcript = document.getElementById('transcript')
     transcript.style.height = '200px'
@@ -460,7 +459,7 @@ test('switcher waits for the overlay and re-anchors when either Slot remounts', 
 
 const activeInfo = page => page.evaluate(() => {
   const a = document.activeElement
-  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.dataset?.clock || a?.dataset?.festivalChoice !== undefined ? (a.closest('.dsh-bloom-detail') ? 'decor:' : 'quick-decor:') : a?.dataset?.frost ? (a.closest('.dsh-bloom-detail') ? 'frost:' : 'quick-frost:') : a?.dataset?.edgeGlow ? 'edgeGlow:' : a?.dataset?.updateCheck ? 'updateCheck:' : a?.dataset?.fontScale ? 'fontScale:' : a?.dataset?.lineHeight ? 'lineHeight:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
+  const scope = a?.dataset?.meteorDensity ? 'density:' : a?.dataset?.meteorSpeed ? 'speed:' : a?.dataset?.clock || a?.dataset?.festival ? (a.closest('.dsh-bloom-detail') ? 'decor:' : 'quick-decor:') : a?.dataset?.frost ? (a.closest('.dsh-bloom-detail') ? 'frost:' : 'quick-frost:') : a?.dataset?.edgeGlow ? 'edgeGlow:' : a?.dataset?.updateCheck ? 'updateCheck:' : a?.dataset?.fontScale ? 'fontScale:' : a?.dataset?.lineHeight ? 'lineHeight:' : a?.closest?.('[data-scheme]') ? `${a.closest('[data-scheme]').dataset.scheme}:` : ''
   const label = (a?.getAttribute?.('aria-label') || a?.textContent || '').trim().slice(0, 24)
   return { inMenu: !!a?.closest('.dsh-bloom-menu') || !!a?.closest('.dsh-bloom-detail'), isTrigger: !!a?.closest('.dsh-bloom-trigger'), tag: a?.tagName,
     glass: a?.dataset?.glass ?? null, select: a?.matches?.('.dsh-bloom-rotation__select') ?? false,
@@ -494,7 +493,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   // Count the panel's visible focusable controls while it is open (palette rows use arrow keys, tabindex -1).
   const expectedStops = await page.evaluate(() => [...document.querySelectorAll('.dsh-bloom-menu button:not([disabled]), .dsh-bloom-menu select, .dsh-bloom-menu a[href], .dsh-bloom-menu [tabindex="0"], .dsh-bloom-detail button:not([disabled]), .dsh-bloom-detail select, .dsh-bloom-detail a[href], .dsh-bloom-detail [tabindex="0"]')]
     .filter(n => n.tabIndex >= 0 && n.getClientRects().length > 0).map(n => {
-      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.dataset?.clock || n.dataset?.festivalChoice !== undefined ? (n.closest('.dsh-bloom-detail') ? 'decor:' : 'quick-decor:') : n.dataset?.frost ? (n.closest('.dsh-bloom-detail') ? 'frost:' : 'quick-frost:') : n.dataset?.edgeGlow ? 'edgeGlow:' : n.dataset?.updateCheck ? 'updateCheck:' : n.dataset?.fontScale ? 'fontScale:' : n.dataset?.lineHeight ? 'lineHeight:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
+      const scope = n.dataset?.meteorDensity ? 'density:' : n.dataset?.meteorSpeed ? 'speed:' : n.dataset?.clock || n.dataset?.festival ? (n.closest('.dsh-bloom-detail') ? 'decor:' : 'quick-decor:') : n.dataset?.frost ? (n.closest('.dsh-bloom-detail') ? 'frost:' : 'quick-frost:') : n.dataset?.edgeGlow ? 'edgeGlow:' : n.dataset?.updateCheck ? 'updateCheck:' : n.dataset?.fontScale ? 'fontScale:' : n.dataset?.lineHeight ? 'lineHeight:' : n.closest?.('[data-scheme]') ? `${n.closest('[data-scheme]').dataset.scheme}:` : ''
       return `${n.tagName}:${scope}${(n.getAttribute('aria-label') || n.textContent || '').trim().slice(0, 24)}|${n.className}|vis=${getComputedStyle(n).visibility}`
     }))
   const expected = expectedStops.length
@@ -991,6 +990,9 @@ test('festival effects stack on the season scene and neither replaces the other'
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', '<div class="x_composer" style="position:fixed;left:100px;top:600px"><div class="x_card" style="width:640px;height:90px"></div></div>')
+    // 旧版留下的“一直显示某个节日”要当成开着，不再钉住
+    localStorage.setItem('dsh-bloom-festival', 'qixi')
+    document.body.dataset.bloomFestivalOverride = 'spring_festival'
     window.applyModule(window.mockLocale, window.mockTheme)
   })
   const scene = (festival, hidden) => page.waitForFunction(([festival, hidden]) => {
@@ -998,8 +1000,8 @@ test('festival effects stack on the season scene and neither replaces the other'
     return el && el.hidden === hidden && (hidden || (el.dataset.bloomFestival ?? '') === festival)
   }, [festival, hidden], { timeout: 2000 })
   await page.click('.dsh-bloom-trigger')
-  const select = page.locator('.dsh-bloom-menu [data-festival-choice]')
-  await select.selectOption('spring_festival')
+  const on = page.locator('.dsh-bloom-menu [data-festival="on"]')
+  assert.equal(await on.getAttribute('aria-checked'), 'true', 'festivals are on by default')
   await scene('spring_festival', false)
   const falling = (sel) => page.locator(`#dsh-bloom-season-scene ${sel}`).count()
   // 冬天过节：雪照下、雪照积，灯笼只是加上去
@@ -1020,18 +1022,22 @@ test('festival effects stack on the season scene and neither replaces the other'
   await page.click('.dsh-bloom-menu [data-frost="off"]')
   await scene('spring_festival', false)
   assert.equal(await page.locator('#dsh-bloom-season-scene canvas').first().isVisible(), true)
-  assert.equal(await page.evaluate(() => localStorage.getItem('dsh-bloom-festival')), 'spring_festival')
-  await select.selectOption('off')
+  await page.click('.dsh-bloom-menu [data-festival="off"]')
   await scene('', true)
+  assert.equal(await on.getAttribute('aria-checked'), 'false')
+  assert.equal(await page.evaluate(() => localStorage.getItem('dsh-bloom-festival')), 'off')
   await page.click('.dsh-bloom-menu [data-frost="summer"]')
   await scene('', false)
+  await on.click()
+  await scene('spring_festival', false)
+  assert.equal(await page.evaluate(() => localStorage.getItem('dsh-bloom-festival')), null)
 })
 
 test('firecrackers hang on the sidebar edge, burst on click, regrow, and yield when there is no gutter', async t => {
   const page = await setupPage(t)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.evaluate(() => {
-    localStorage.setItem('dsh-bloom-festival', 'spring_festival')
+    document.body.dataset.bloomFestivalOverride = 'spring_festival'
     document.body.insertAdjacentHTML('beforeend', `<div class="x_sidebarCol" style="position:fixed;left:0;top:0;width:200px;height:900px"></div>
       <div class="x_composer" style="position:fixed;left:250px;top:700px"><div class="x_card" id="card" style="width:640px;height:90px"></div></div>`)
     window.applyModule(window.mockLocale, window.mockTheme)
@@ -1051,47 +1057,6 @@ test('firecrackers hang on the sidebar edge, burst on click, regrow, and yield w
   await page.waitForFunction(() => document.getElementById('dsh-bloom-sidebar-festoon').disabled)
   await page.evaluate(() => { document.body.dataset.bloomFestivalChoice = 'off' })
   await festoon.waitFor({ state: 'hidden' })
-})
-
-test('winter snow fills the screen, calms the night sky, and frees its canvas when it stops', async t => {
-  const page = await setupPage(t)
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.evaluate(() => {
-    localStorage.setItem('dsh-bloom-season', 'winter')
-    document.body.setAttribute('data-ds-dark-theme', '')
-    window.applyModule(window.mockLocale, window.mockTheme)
-    window.snow = document.getElementById('dsh-bloom-snowfall')
-    document.body.dataset.bloomAmbienceDark = 'galaxy'
-  })
-  const snowWidth = width => page.waitForFunction(want => window.snow.width === want, width, { timeout: 2000 })
-  const meteors = () => page.evaluate(() =>
-    [...document.querySelectorAll('.dsh-bloom-sparkles > .s-met')].filter(m => getComputedStyle(m).display !== 'none').length)
-  await snowWidth(1280)
-  const halvesWithSnow = () => page.evaluate(() => {
-    const { data, width, height } = window.snow.getContext('2d').getImageData(0, 0, window.snow.width, window.snow.height)
-    const painted = [false, false]
-    for (let i = 3; i < data.length; i += 4) if (data[i]) painted[Math.floor(i / 4 / width) < height / 2 ? 0 : 1] = true
-    return painted.every(Boolean)
-  })
-  await page.waitForTimeout(200)
-  assert.equal(await halvesWithSnow(), true, 'snow falls over the whole height, not only above the composer')
-  assert.equal(await page.evaluate(() => getComputedStyle(window.snow).pointerEvents), 'none')
-  const inOverlay = () => page.evaluate(() => Boolean(window.snow.closest('.dsh-bloom-overlay')))
-  assert.equal(await inOverlay(), true, 'outside the overlay the app would cover the snow')
-  await page.evaluate(() => window.unmountFixtureSlot('shell.overlay'))
-  await snowWidth(0)
-  await page.evaluate(() => window.remountFixtureSlot('shell.overlay'))
-  await snowWidth(1280)
-  assert.equal(await inOverlay(), true, 'snow returns with a late overlay')
-  assert.equal(await meteors(), 1, 'a snowy sky keeps one occasional meteor')
-  await page.evaluate(() => { document.body.dataset.bloomSeasonChoice = 'spring' })
-  await snowWidth(0)
-  assert.equal(await page.locator('#dsh-bloom-snowfall').count(), 0)
-  assert.equal(await meteors(), 40, 'the stored meteor density returns with the clear sky')
-  await page.evaluate(() => { document.body.dataset.bloomSeasonChoice = 'winter' })
-  await snowWidth(1280)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await snowWidth(0)
 })
 
 test('the clock and the label name the real date even when another season is pinned', async t => {

@@ -178,7 +178,7 @@ html[data-input-modality="pointer"] body :focus-visible:not(:read-write) {
 }
 @media (pointer: coarse) {
   .dsh-bloom-option, .dsh-bloom-appearance__btn, .dsh-bloom-dsh-btn,
-  .dsh-bloom-foot__link, .dsh-bloom-rotation__select, .dsh-bloom-festival-select, .dsh-bloom-swatch { min-height: 44px; }
+  .dsh-bloom-foot__link, .dsh-bloom-rotation__select, .dsh-bloom-swatch { min-height: 44px; }
 }
 body[data-bloom-variant] {
   accent-color: var(--bloom-accent);

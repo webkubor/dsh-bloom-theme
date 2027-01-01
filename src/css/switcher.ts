@@ -691,8 +691,6 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
 /* 快捷面板里的季节边框：与设置页是同一个选项。 */
 .dsh-bloom-season-choice__row { padding: 0 14px; }
 .dsh-bloom-ambience-choice, .dsh-bloom-clock-choice, .dsh-bloom-festival-choice__row { padding: 0 14px; }
-.dsh-bloom-festival-select { width: 156px; }
-.dsh-bloom-festival-choice__row .dsh-bloom-festival-select { width: 100%; }
 .dsh-bloom-note { margin: 5px 14px 0; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary, #777); }
 .dsh-bloom-note[hidden] { display: none; }
 .dsh-bloom-row .dsh-bloom-note { margin: 0; flex-basis: 100%; text-align: right; }

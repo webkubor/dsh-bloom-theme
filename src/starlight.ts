@@ -221,7 +221,7 @@ export function buildSparkles(doc: Document, seed = 7): HTMLElement {
     const el = event.target as HTMLElement
     const cycle = cycles.get(el)
     if (!cycle) return
-    el.style.animationDelay = paced(cycle.rest * (doc.body.hasAttribute('data-bloom-snowing') ? 3 : 1))
+    el.style.animationDelay = paced(cycle.rest)
     el.style.animationName = el.style.animationName ? '' : 'bloom-meteor-again'
   })
   // Hidden in flight: return to the initial spread, so showing the sky again is not a long empty wait.

@@ -238,7 +238,7 @@ export const DICT_EN: Record<string, string> = {
   "节日效果": "Festival effects",
   "点一下，放鞭炮": "Click to set off the firecrackers",
   "放鞭炮": "Set off firecrackers",
-  "自动（当天显示）": "Auto (on the day)",
+  "节日当天自动出现": "Appears on the day of each festival",
   "已关闭玻璃，背景、四季微景和节日效果一起停用": "Glass is off, so backgrounds, seasonal scenes and festival effects are off too",
   "动效已停用，烟花不会燃放": "Motion is off, so fireworks will not launch",
   "星空": "Starry",

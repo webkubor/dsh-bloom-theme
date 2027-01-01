@@ -101,11 +101,11 @@ function readLunarMonthDay(date: Date): { month: number; day: number; leap: bool
   }
 }
 
-/** 画哪个节日：用户指定的优先，auto 跟日历走。 */
+/** 画哪个节日：跟日历走，用户关掉就不画。 */
 export function resolveFestival(date: Date = new Date()): FestivalId | null {
   const choice = typeof document !== 'undefined' ? document.body?.dataset.bloomFestivalChoice : undefined
   if (choice === 'off') return null
-  return isFestivalId(choice) ? choice : resolveCalendarFestival(date)
+  return resolveCalendarFestival(date)
 }
 
 function resolveCalendarFestival(date: Date): FestivalId | null {

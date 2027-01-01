@@ -1,6 +1,6 @@
 /**
  * 传统节日框沿微景彩蛋绘制器（独立模块，不撑大 season-scene.ts）。
- * 命中传统节日（或在「节日效果」里指定）时绘制，和四季微景叠加。
+ * 命中传统节日时绘制，和四季微景叠加。
  */
 import type { FestivalId } from './solar-festival.js'
 

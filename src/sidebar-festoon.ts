@@ -1,6 +1,6 @@
 /** 节日挂饰：鞭炮盘在侧栏右缘的上面一截，点一下从下往上炸开；元宵换成灯笼。 */
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
-import { isMotionAllowed } from './dom.js'
+import { readMotion } from './dom.js'
 import { isGlassOff } from './glass.js'
 import { LANG_CHANGE_EVENT, tr } from './lang.js'
 import { drawLantern } from './festival-scene.js'
@@ -28,6 +28,8 @@ export function initSidebarFestoon(): () => void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
   disposeFestoon?.()
   let disposed = false
+  let winBlurred = false
+  let motionAllowed = true
   let drawn: FestivalId | null = null
   let frame = 0
   let sidebar: HTMLElement | null = null
@@ -38,6 +40,13 @@ export function initSidebarFestoon(): () => void {
   let height = 0
   let ratio = 0
   let string: CrackerString | undefined
+  const reduced = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  let reducedMatches = reduced?.matches ?? false
+
+  const refreshMotion = () => {
+    const attr = document.body?.getAttribute('data-bloom-motion')
+    motionAllowed = attr !== 'off' && attr !== 'reduced' && !reducedMatches && readMotion()
+  }
 
   const el = document.createElement('button')
   el.type = 'button'
@@ -62,9 +71,14 @@ export function initSidebarFestoon(): () => void {
     for (const y of [34, 100]) drawLantern(ctx, 0, y, 15, document.body.hasAttribute('data-ds-dark-theme'))
   }
 
-  const stopBlast = () => {
-    window.cancelAnimationFrame(frame)
+  const stopBlast = (restore = false) => {
+    const active = frame !== 0 || Boolean(el.dataset.lit)
+    if (frame) {
+      window.cancelAnimationFrame(frame)
+      frame = 0
+    }
     delete el.dataset.lit
+    if (restore && active && !disposed) paint(null)
   }
 
   const redraw = (nextHeight: number) => {
@@ -94,7 +108,10 @@ export function initSidebarFestoon(): () => void {
     const room = (card?.getBoundingClientRect().left ?? window.innerWidth) - (edge?.right ?? 0)
     const masked = Array.from(modals.elements).some((modal) => modal.matches(ARIA_MODAL))
     el.hidden = !drawn || !edge?.width || masked || room < WIDTH || Boolean(sidebar?.closest('[data-sidebar-drawer]'))
-    if (el.hidden || !edge) return
+    if (el.hidden || !edge) {
+      stopBlast(true)
+      return
+    }
     const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
     el.style.left = `${edge.right}px`
     el.style.top = `${top}px`
@@ -116,22 +133,28 @@ export function initSidebarFestoon(): () => void {
       drawn = festival
       height = 0
     }
-    const clickable = festival !== null && WITH_CRACKERS.includes(festival) && isMotionAllowed()
+    refreshMotion()
+    const clickable = festival !== null && WITH_CRACKERS.includes(festival) && motionAllowed
     el.disabled = !clickable
     el.title = clickable ? tr('点一下，放鞭炮') : ''
     el.setAttribute('aria-label', tr('放鞭炮'))
     place()
+    if (!clickable) stopBlast(true)
   }
 
   el.addEventListener('click', () => {
-    if (el.dataset.lit) return
+    if (disposed || el.disabled || el.dataset.lit || document.hidden || winBlurred || !motionAllowed) return
     el.dataset.lit = 'true'
     const start = performance.now()
     const burn = (now: number) => {
+      frame = 0
+      if (disposed || document.hidden || winBlurred || !motionAllowed) {
+        stopBlast(true)
+        return
+      }
       const elapsed = Math.max(0, now - start)
       if (elapsed >= SHOW_MS) {
-        stopBlast()
-        paint(null)
+        stopBlast(true)
         return
       }
       paint(elapsed)
@@ -139,6 +162,22 @@ export function initSidebarFestoon(): () => void {
     }
     frame = window.requestAnimationFrame(burn)
   })
+
+  const onReducedChange = (e?: MediaQueryListEvent) => {
+    reducedMatches = e ? e.matches : (reduced?.matches ?? false)
+    sync()
+  }
+  const onBlur = () => {
+    winBlurred = true
+    stopBlast(true)
+  }
+  const onFocus = () => {
+    winBlurred = false
+  }
+  const onVisibility = () => {
+    if (document.hidden) stopBlast(true)
+    else sync()
+  }
 
   const modals = watchModals(place)
   const stopDomObserver = subscribeDomMutations((records) => {
@@ -154,7 +193,11 @@ export function initSidebarFestoon(): () => void {
     }
     if (dirty) sync()
   })
-  const daily = window.setInterval(sync, 60_000)
+  const daily = window.setInterval(() => { if (!document.hidden) sync() }, 60_000)
+  reduced?.addEventListener?.('change', onReducedChange)
+  window.addEventListener('blur', onBlur)
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('resize', sync, { passive: true })
   window.addEventListener(LANG_CHANGE_EVENT, sync)
   sync()
@@ -166,6 +209,10 @@ export function initSidebarFestoon(): () => void {
     stopMoves.forEach((stop) => stop())
     modals.dispose()
     stopDomObserver()
+    reduced?.removeEventListener?.('change', onReducedChange)
+    window.removeEventListener('blur', onBlur)
+    window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('resize', sync)
     window.removeEventListener(LANG_CHANGE_EVENT, sync)
     el.remove()

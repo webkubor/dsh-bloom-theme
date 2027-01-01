@@ -4,6 +4,7 @@
  * 切走或隐藏时立刻停帧并释放画布显存。
  */
 import { subscribeDomMutations } from './dom-observer.js'
+import { readMotion } from './dom.js'
 import { isGlassOff } from './glass.js'
 
 export const FIREWORKS_ID = 'dsh-bloom-fireworks'
@@ -87,12 +88,10 @@ function isFireworksActive(): boolean {
   return !isGlassOff() && body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'fireworks'
 }
 
-function isMotionAllowed(): boolean {
-  const body = document.body
-  if (body?.getAttribute('data-bloom-motion') === 'off' || body?.getAttribute('data-bloom-motion') === 'reduced') {
-    return false
-  }
-  return !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+function readMotionAllowed(reducedMatches: boolean): boolean {
+  const attr = document.body?.getAttribute('data-bloom-motion')
+  if (attr === 'off' || attr === 'reduced' || reducedMatches) return false
+  return readMotion()
 }
 
 export function buildFireworksLayer(doc: Document): HTMLElement {
@@ -111,6 +110,9 @@ export function initFireworks(): () => void {
   disposeFireworks?.()
 
   let disposed = false
+  let winBlurred = false
+  let active = false
+  let motionAllowed = true
   let rafId = 0
   let lastTs = 0
   let nextLaunchAt = 0
@@ -120,6 +122,10 @@ export function initFireworks(): () => void {
   const shells: Shell[] = []
   const sparks: Spark[] = []
   const flashes: Flash[] = []
+  const reduced = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  let reducedMatches = reduced?.matches ?? false
+
+  const canRun = () => !disposed && !document.hidden && !winBlurred && active && motionAllowed
 
   const getCanvas = (): HTMLCanvasElement | null => {
     const existing = document.querySelector<HTMLCanvasElement>(`#${FIREWORKS_ID} canvas`)
@@ -271,7 +277,7 @@ export function initFireworks(): () => void {
 
   const frame = (ts: number) => {
     rafId = 0
-    if (disposed || document.hidden || !isFireworksActive() || !isMotionAllowed()) {
+    if (!canRun()) {
       releaseCanvas()
       return
     }
@@ -403,8 +409,9 @@ export function initFireworks(): () => void {
   }
 
   const sync = () => {
-    if (disposed) return
-    if (document.hidden || !isFireworksActive() || !isMotionAllowed()) {
+    active = isFireworksActive()
+    motionAllowed = readMotionAllowed(reducedMatches)
+    if (!canRun()) {
       stop()
       releaseCanvas()
       return
@@ -416,13 +423,30 @@ export function initFireworks(): () => void {
     }
   }
 
+  const onReducedChange = (e?: MediaQueryListEvent) => {
+    reducedMatches = e ? e.matches : (reduced?.matches ?? false)
+    sync()
+  }
+
+  const onBlur = () => {
+    winBlurred = true
+    stop()
+    releaseCanvas()
+  }
+
+  const onFocus = () => {
+    winBlurred = false
+    sync()
+  }
+
   const onResize = () => {
+    if (!canRun()) return
     const cv = document.querySelector<HTMLCanvasElement>(`#${FIREWORKS_ID} canvas`)
-    if (cv && isFireworksActive()) resizeCanvas(cv)
+    if (cv) resizeCanvas(cv)
   }
 
   const onPointerDown = (e: PointerEvent) => {
-    if (disposed || e.button !== 0 || !isFireworksActive() || !isMotionAllowed()) return
+    if (e.button !== 0 || !canRun()) return
     const target = e.target as HTMLElement | null
     if (target?.closest('button, a, input, textarea, select, [contenteditable], .dsh-bloom-menu, .dsh-bloom-detail, [role="dialog"]')) return
     spawnShell(e.clientX, Math.min(e.clientY, height * 0.65))
@@ -440,6 +464,9 @@ export function initFireworks(): () => void {
     }
   })
 
+  reduced?.addEventListener?.('change', onReducedChange)
+  window.addEventListener('blur', onBlur)
+  window.addEventListener('focus', onFocus)
   window.addEventListener('resize', onResize, { passive: true })
   window.addEventListener('pointerdown', onPointerDown, { passive: true })
   document.addEventListener('visibilitychange', sync)
@@ -449,6 +476,9 @@ export function initFireworks(): () => void {
     disposed = true
     stop()
     stopObserver()
+    reduced?.removeEventListener?.('change', onReducedChange)
+    window.removeEventListener('blur', onBlur)
+    window.removeEventListener('focus', onFocus)
     window.removeEventListener('resize', onResize)
     window.removeEventListener('pointerdown', onPointerDown)
     document.removeEventListener('visibilitychange', sync)

@@ -1002,8 +1002,9 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-hint {
 .dsh-bloom-detail {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: 420px;
+  gap: 6px;
+  width: 100%;
+  max-width: 600px;
 }
 .dsh-bloom-detail .dsh-bloom-more-body { grid-template-rows: 1fr; }
 .dsh-bloom-detail .dsh-bloom-more { display: none; }

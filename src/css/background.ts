@@ -258,6 +258,9 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles 
 
 .dsh-bloom-starfield { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dsh-bloom-starfield[hidden] { display: none; }
+/* 下雪天是阴的：星星调淡，流星只留一颗，用户存的密度不动 */
+body[data-bloom-snowing][data-bloom-ambience-dark="galaxy"] .dsh-bloom-starfield { opacity: 0.4; }
+body[data-ds-dark-theme][data-bloom-snowing][data-bloom-ambience-dark="galaxy"] .dsh-bloom-sparkles > b.s-met:nth-of-type(n+2) { display: none; }
 
 .dsh-bloom-ripples {
   display: none;

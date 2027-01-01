@@ -1,4 +1,4 @@
-/** 节日挂饰：鞭炮沿侧栏右缘整条盘绕，点一下从下往上炸开；元宵换成灯笼。 */
+/** 节日挂饰：鞭炮盘在侧栏右缘的上面一截，点一下从下往上炸开；元宵换成灯笼。 */
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { isMotionAllowed } from './dom.js'
 import { isGlassOff } from './glass.js'
@@ -18,6 +18,7 @@ const TARGETS = `${SIDEBAR}, ${HEADER}, ${COMPOSER_CARD}`
 const WIDTH = 32
 const CANVAS_WIDTH = 180
 const BOTTOM_GAP = 16
+const MAX_HEIGHT = 320
 const DOCK_RANGE = 120
 const WITH_CRACKERS: readonly FestivalId[] = ['new_year', 'chuxi', 'spring_festival']
 
@@ -98,10 +99,10 @@ export function initSidebarFestoon(): () => void {
     el.style.left = `${edge.right}px`
     el.style.top = `${top}px`
     const seat = card?.getBoundingClientRect()
-    // 会话页输入框停在底部，它的渐隐底会盖住鞭炮，收在它上沿；首页一路到底
+    // 会话页输入框停在底部，它的渐隐底会盖住鞭炮，窗口矮时收在它上沿
     const docked = seat && seat.bottom > window.innerHeight - DOCK_RANGE
     const floor = docked ? seat.top : Math.min(edge.bottom, window.innerHeight)
-    const fit = Math.max(0, Math.round(floor - top - BOTTOM_GAP))
+    const fit = Math.min(MAX_HEIGHT, Math.max(0, Math.round(floor - top - BOTTOM_GAP)))
     if (fit !== height || ratio !== Math.min(2, window.devicePixelRatio || 1)) redraw(fit)
   }
 

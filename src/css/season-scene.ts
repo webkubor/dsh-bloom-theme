@@ -255,11 +255,12 @@ body:not([data-ds-dark-theme]) .ss-firefly--jade {
   .ss-flake, .ss-petal, .ss-leaf, .ss-firefly { animation: none; display: none; }
 }
 
+#dsh-bloom-snowfall { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
 .dsh-bloom-shichen-clock {
   position: fixed;
   right: 22px;
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: 22px;
   z-index: 5;
   pointer-events: none;
   color: #f3d08a;

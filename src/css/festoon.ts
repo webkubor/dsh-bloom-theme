@@ -10,7 +10,11 @@ export function festoonCSS(): string {
   background: none;
   cursor: pointer;
   pointer-events: auto;
+  opacity: 0.85;
+  transition: opacity 220ms ease;
 }
+body[data-ds-dark-theme] #dsh-bloom-sidebar-festoon { opacity: 0.55; }
+body #dsh-bloom-sidebar-festoon:is(:hover, :focus-visible, [data-lit]) { opacity: 1; }
 #dsh-bloom-sidebar-festoon[hidden] { display: none; }
 #dsh-bloom-sidebar-festoon:disabled { cursor: default; pointer-events: none; }
 #dsh-bloom-sidebar-festoon:focus-visible { outline: 2px solid var(--bloom-accent, #6b8f71); border-radius: 8px; }

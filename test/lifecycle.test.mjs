@@ -343,6 +343,7 @@ test('menu escapes a clipped, lower-stacked host header and tracks Bloom\'s own 
 test('transcript scroll skips fixed decorations; ancestor scroll and remount still align frost', async t => {
   const page = await setupPage(t)
   await page.evaluate(() => {
+    localStorage.setItem('dsh-bloom-season', 'spring') // winter snow draws every frame on its own
     localStorage.setItem('dsh-bloom-variant-ambience-dark', 'matrix')
     const transcript = document.getElementById('transcript')
     transcript.style.height = '200px'
@@ -930,6 +931,8 @@ test('the clock has its own switch: it survives season off, persists, and stays 
   const clockHidden = hidden => page.waitForFunction(
     want => document.getElementById('dsh-bloom-shichen-clock')?.hidden === want, hidden, { timeout: 2000 })
   await clockHidden(false)
+  const corner = await page.locator('#dsh-bloom-shichen-clock').boundingBox()
+  assert.deepEqual([corner.x + corner.width, corner.y + corner.height], [1258, 878], 'the clock sits in the bottom-right corner')
   await page.click('.dsh-bloom-trigger')
   await page.click('.dsh-bloom-menu [data-frost="off"]')
   await clockHidden(false)
@@ -1035,7 +1038,8 @@ test('firecrackers hang on the sidebar edge, burst on click, regrow, and yield w
   })
   const festoon = page.locator('#dsh-bloom-sidebar-festoon')
   await festoon.waitFor({ state: 'visible' })
-  assert.equal((await festoon.boundingBox()).x, 200)
+  const box = await festoon.boundingBox()
+  assert.deepEqual([box.x, box.height], [200, 320], 'the string covers only the upper sidebar edge')
   await festoon.click()
   assert.equal(await festoon.getAttribute('data-lit'), 'true')
   await page.waitForFunction(() => !document.getElementById('dsh-bloom-sidebar-festoon').dataset.lit, null, { timeout: 7000 })
@@ -1047,6 +1051,40 @@ test('firecrackers hang on the sidebar edge, burst on click, regrow, and yield w
   await page.waitForFunction(() => document.getElementById('dsh-bloom-sidebar-festoon').disabled)
   await page.evaluate(() => { document.body.dataset.bloomFestivalChoice = 'off' })
   await festoon.waitFor({ state: 'hidden' })
+})
+
+test('winter snow fills the screen, calms the night sky, and frees its canvas when it stops', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.evaluate(() => {
+    localStorage.setItem('dsh-bloom-season', 'winter')
+    document.body.setAttribute('data-ds-dark-theme', '')
+    window.applyModule(window.mockLocale, window.mockTheme)
+    window.snow = document.getElementById('dsh-bloom-snowfall')
+    document.body.dataset.bloomAmbienceDark = 'galaxy'
+  })
+  const snowWidth = width => page.waitForFunction(want => window.snow.width === want, width, { timeout: 2000 })
+  const meteors = () => page.evaluate(() =>
+    [...document.querySelectorAll('.dsh-bloom-sparkles > .s-met')].filter(m => getComputedStyle(m).display !== 'none').length)
+  await snowWidth(1280)
+  const halvesWithSnow = () => page.evaluate(() => {
+    const { data, width, height } = window.snow.getContext('2d').getImageData(0, 0, window.snow.width, window.snow.height)
+    const painted = [false, false]
+    for (let i = 3; i < data.length; i += 4) if (data[i]) painted[Math.floor(i / 4 / width) < height / 2 ? 0 : 1] = true
+    return painted.every(Boolean)
+  })
+  await page.waitForTimeout(200)
+  assert.equal(await halvesWithSnow(), true, 'snow falls over the whole height, not only above the composer')
+  assert.equal(await page.evaluate(() => getComputedStyle(window.snow).pointerEvents), 'none')
+  assert.equal(await meteors(), 1, 'a snowy sky keeps one occasional meteor')
+  await page.evaluate(() => { document.body.dataset.bloomSeasonChoice = 'spring' })
+  await snowWidth(0)
+  assert.equal(await page.locator('#dsh-bloom-snowfall').count(), 0)
+  assert.equal(await meteors(), 40, 'the stored meteor density returns with the clear sky')
+  await page.evaluate(() => { document.body.dataset.bloomSeasonChoice = 'winter' })
+  await snowWidth(1280)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await snowWidth(0)
 })
 
 test('the clock and the label name the real date even when another season is pinned', async t => {

@@ -1,5 +1,5 @@
 /**
- * 十二时辰中国风罗盘时钟 —— 挂在页面右侧，按现实时间转动指针并点亮当前时辰。
+ * 十二时辰中国风罗盘时钟 —— 挂在页面右下角，按现实时间转动指针并点亮当前时辰。
  * 零常驻 rAF：仅在挂载、每分钟整点、焦点恢复或主题/季节切换时刷新一次。
  */
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'

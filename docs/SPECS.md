@@ -34,7 +34,7 @@
 
 - **产物包体预算**：`lib/client.js` ≤ `620 kB`（gzip ≤ `180 kB`）。
 - **样式优先级预算**：全仓 `!important` 总数 ≤ `50` 处；禁止硬编码 DSH hash 类名。
-- **观察器总线**：全仓 `MutationObserver` 实例数只减不增（当前封顶 `5` 处），新增 DOM 监听一律接入 `src/dom-observer.ts`。
+- **观察器总线**：全仓 `MutationObserver` 实例数只减不增（当前封顶 `3` 处），新增 DOM 监听一律接入 `src/dom-observer.ts`。
 - **画布与动画纪律**：所有 Canvas 动效（星场、代码矩阵、满城烟火、打字粒子、四季微景）在切走模式、页面不可见、停用动效或命中 `prefers-reduced-motion` 时必须立即停帧，且释放离屏画布尺寸（`width = height = 0`）。
 - **模块拆分纪律**：新增或普通 `src/**/*.ts` 单文件 ≤ `800` 行；历史大文件纳入棘轮只减不增，新功能独立成模块，旧功能迁移后同步删除源码与样式。
 

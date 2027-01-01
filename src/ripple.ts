@@ -9,6 +9,7 @@
  */
 
 import { isLiveTurnActive, isMotionAllowed } from './dom.js'
+import { subscribeDomMutations } from './dom-observer.js'
 
 export const RIPPLES_ID = 'dsh-bloom-ripples'
 const RIPPLE_THROTTLE_MS = 60
@@ -784,7 +785,18 @@ export function initAmbientRipple(): () => void {
     }
   }
 
-  const mo = new MutationObserver(() => {
+  const stopBodyObserver = subscribeDomMutations((records) => {
+    let relevant = false
+    for (const r of records) {
+      if (r.type === 'attributes' && r.target === document.body) {
+        const a = r.attributeName
+        if (a === 'data-bloom-variant' || a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-ambience-light' || a === 'data-bloom-motion') {
+          relevant = true
+          break
+        }
+      }
+    }
+    if (!relevant) return
     if (!isMatrixAmbienceActive()) {
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId)
@@ -797,14 +809,6 @@ export function initAmbientRipple(): () => void {
     if (!rafId) scheduleSingleDraw()
     else refreshTheme()
   })
-  if (document.body) {
-    mo.observe(document.body, {
-      attributes: true,
-      attributeFilter: ['data-bloom-variant', 'data-ds-dark-theme', 'data-bloom-ambience-dark', 'data-bloom-ambience-light', 'data-bloom-motion'],
-      subtree: false,
-      childList: false,
-    })
-  }
 
   document.addEventListener('visibilitychange', onVisibility)
   document.addEventListener('pointerdown', onPointerDown, { passive: true })
@@ -819,7 +823,7 @@ export function initAmbientRipple(): () => void {
     window.removeEventListener('resize', onResize)
     window.removeEventListener('blur', onWinBlur)
     window.removeEventListener('focus', onWinFocus)
-    mo.disconnect()
+    stopBodyObserver()
     if (rafId !== 0) {
       window.cancelAnimationFrame(rafId)
       rafId = 0

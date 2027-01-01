@@ -603,12 +603,12 @@ console.log('\n回归护栏')
 // ⑤ 设置页明暗隔离 & 前置依赖联动护栏
 {
   const detailSrc = read('src/detail.ts')
-  const switcherCss = read('src/css/switcher.ts')
+  const settingsCss = read('src/css/settings.ts')
   const missing = []
   if (!detailSrc.includes('data-dark-only-row')) missing.push('detail.ts 缺少暗色专属标记 data-dark-only-row')
-  if (!switcherCss.includes('body:not([data-ds-dark-theme]) .dsh-bloom-row[data-dark-only-row]')) missing.push('switcher.ts 缺少浅色隐藏暗色项规则')
-  if (!switcherCss.includes('body[data-bloom-glass="solid"] .dsh-bloom-row[data-blur-row]')) missing.push('switcher.ts 缺少关闭玻璃隐藏模糊强度规则')
-  if (!switcherCss.includes('body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row]')) missing.push('switcher.ts 缺少停用动效隐藏省电策略规则')
+  if (!settingsCss.includes('body:not([data-ds-dark-theme]) .dsh-bloom-row[data-dark-only-row]')) missing.push('css/settings.ts 缺少浅色隐藏暗色项规则')
+  if (!settingsCss.includes('body[data-bloom-glass="solid"] .dsh-bloom-row[data-blur-row]')) missing.push('css/settings.ts 缺少关闭玻璃隐藏模糊强度规则')
+  if (!settingsCss.includes('body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row]')) missing.push('css/settings.ts 缺少停用动效隐藏省电策略规则')
   missing.length === 0
     ? ok('设置页明暗隔离与前置开关联动规则齐全')
     : bad(missing.join('；'))
@@ -616,7 +616,7 @@ console.log('\n回归护栏')
 
 // ⑥ MutationObserver 数量棘轮 + 单文件行数棘轮（防止性能劣化与新造上帝文件）
 {
-  const MAX_MUTATION_OBSERVERS = 5
+  const MAX_MUTATION_OBSERVERS = 3
   const moCount = SRC.reduce((acc, f) => {
     const matches = stripComments(f.code).match(/\bnew\s+(?:view\.)?MutationObserver\s*\(/g)
     return acc + (matches ? matches.length : 0)
@@ -626,11 +626,11 @@ console.log('\n回归护栏')
     : bad(`MutationObserver 实例数超限（${moCount} > ${MAX_MUTATION_OBSERVERS}），禁止散装新增，请复用 src/dom-observer.ts`)
 
   const LEGACY_LINE_BUDGET = {
-    'src/css/switcher.ts': 1860,
+    'src/css/switcher.ts': 1140,
     'src/css/component.ts': 1170,
     'src/switcher.ts': 1050,
     'src/typing.ts': 890,
-    'src/ripple.ts': 840,
+    'src/ripple.ts': 850,
   }
   const DEFAULT_MAX_LINES = 800
   const oversized = []

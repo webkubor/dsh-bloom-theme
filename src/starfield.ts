@@ -30,6 +30,8 @@ export interface Star {
   twinklePhase: number
 }
 
+import { subscribeDomMutations } from './dom-observer.js'
+
 const FRAME_MS = 1000 / 30
 const PRESET_CLUSTERS: Record<string, readonly StarCluster[]> = {
   galaxy: ['s-tr', 's-bl', 's-amb', 's-galaxy-edge'],
@@ -249,7 +251,7 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
   const dispose = () => {
     stop()
     resize.disconnect()
-    attributes.disconnect()
+    stopAttributes()
     reduced.removeEventListener('change', sync)
     view.removeEventListener('blur', onBlur)
     view.removeEventListener('focus', onFocus)
@@ -262,10 +264,16 @@ export function mountStarfield(layer: HTMLElement, stars: readonly Star[]): void
   // Also fires when the layer is attached, hidden, shown or removed.
   const resize = new view.ResizeObserver(sync)
   resize.observe(layer)
-  const attributes = new view.MutationObserver(sync)
-  attributes.observe(doc.body, {
-    attributes: true,
-    attributeFilter: ['data-bloom-variant', 'data-ds-dark-theme', 'data-bloom-ambience-dark', 'data-bloom-motion'],
+  const stopAttributes = subscribeDomMutations((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes' && r.target === doc.body) {
+        const a = r.attributeName
+        if (a === 'data-bloom-variant' || a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-motion') {
+          sync()
+          return
+        }
+      }
+    }
   })
   reduced.addEventListener('change', sync)
   view.addEventListener('blur', onBlur)

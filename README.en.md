@@ -2,7 +2,7 @@
 
 <p align="center"><a href="README.md">简体中文</a> / <strong>English</strong></p>
 
-<p align="center">Give DeepSeek Harness a Chinese-inspired glass theme made to last: 15 Morandi palettes, three glass materials and living backgrounds.</p>
+<p align="center">A Chinese-inspired glass theme for DeepSeek Harness: 15 Morandi palettes, dual light/dark living backgrounds (Starry Sky / Code Matrix / Night Fireworks / Light Ambience), seasonal composer scenes, a 12-shichen compass clock, and 24 solar-term &amp; festival easter eggs.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-bloom-theme"><img src="https://img.shields.io/npm/v/dsh-bloom-theme?style=flat&color=A873C4&logo=npm" alt="npm" /></a>
@@ -12,28 +12,47 @@
 </p>
 
 <p align="center">
-  <strong><a href="#install">Install</a></strong> · <a href="#make-it-yours">Quick start</a> · <a href="LICENSE">MIT License</a>
+  <strong><a href="#install">Install</a></strong> · <a href="#highlights">Highlights</a> · <a href="#explore-the-colours">15 Palettes</a> · <a href="#make-it-yours">Quick start</a> · <a href="docs/SPECS.md">SPECS</a>
 </p>
 
 ![Bloom 0.37.0 seasonal typing sparks and send burst demo: localized dirty-rect canvas with real send signal](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.37.0/bloom-demo-v0.37.0.gif)
 
 ## Why Bloom?
 
-| 15 palettes · light and dark modes | ≥ 4.5:1 | Zero runtime dependencies |
+Bloom focuses strictly on visual craft without getting in your way — **easy on the eyes, zero clutter, zero telemetry, zero runtime dependencies**:
+
+| 15 palettes · light &amp; dark | ≥ 4.5:1 contrast | 0 deps · 0 telemetry |
 | :-- | :-- | :-- |
-| Chinese-inspired Morandi colours, each with light and dark variants | All 30 light and dark accent/background pairs pass the 4.5:1 contrast check | No runtime dependencies; switch from the top bar |
+| Poetic Morandi colours with separate light and dark tracks | All 30 light and dark accent/background pairs pass WCAG AA 4.5:1 | Zero runtime dependencies and no analytics or tracking |
 
-- **Colour that stays easy on the eyes.** OKLCH tuning separates readable text and button colours from softer ambience; panels, composer and background change together.
-- **Make the glass yours.** Choose liquid, frosted or matte glass. Light and dark backgrounds remember their own settings; Starry Sky brings theme-coloured stars and meteors to the night.
-- **Motion that respects your work.** Subtle typing and thinking effects follow your theme and support reduced-motion preferences.
+## Highlights
 
-## Interactive Effects & Details
+### 1. Dual Light &amp; Dark Living Backgrounds
+Light and dark modes remember their own ambience independently:
+- **Three Dark Night-Sky Modes**:
+  - **Starry Sky**: Palette-tinted starfield with customizable meteor **colour (solid / colourful)**, **density (none / sparse / standard / dense)**, and **speed (slow / standard / fast)**.
+  - **Code Matrix**: 2D ASCII monospace glyph backdrop sampled from your active palette; clicking empty space sends a 2D wave-equation dispersive ripple (zero idle `rAF` loop, ignores foreground controls).
+  - **Night Fireworks**: Chrysanthemum, weeping willow, and double-ring fireworks blooming along the outer night sky (click empty space to launch one on demand); pauses and releases canvas memory when hidden or switched away.
+- **Three Light Ambience Modes**:
+  - **Stream** (default) / **Wash** / **Clear**, plus **Off** in both schemes.
 
-- **Dark background modes (Starry sky / Code matrix / Off)**: *Starry sky* renders palette-tinted stars and meteors; *Code matrix* paints a 2D ASCII monospace glyph backdrop sampled from your active palette and emits a 2D wave-equation dispersive ripple on ambient background clicks (zero idle `rAF` loop, ignoring foreground controls).
-- **Typing sparks & top-edge horizon glow**: Typing in the composer emits starlight particles and illuminates a thin top-edge horizon glow, cleaning up automatically after animation or blur.
-- **Hero Home Studio panel**: On blank hero screens, displays local session counts, turns, total tokens, cache hit rate, top model, and a 140-day activity heatmap with *Overview / Models / Quota* tabs and project/date filters; auto-hides in active chats.
-- **Seasonal & time-of-day glass rim**: The switcher dropdown and composer card reflect the current season and time of day along their glass borders; dew beads in spring, a short band of refracted sunlight in summer, amber light from one side in autumn, frost crystals in winter. It follows the current season by default; pin a season or turn it off in the top-right appearance panel (automatically disabled under Solid glass, high contrast, or reduced transparency). Hover the panel's season label for the traditional Chinese double-hour (shichen).
-- **Light theme ideas wanted**: Bottom of **Settings → Bloom** includes a quick link to submit light-theme palette suggestions or screenshots.
+### 2. Seasonal Composer Scenes &amp; 12-Shichen Compass Clock
+Never full-screen clutter — seasonal micro-scenes anchor exclusively along the **top rim of the composer and open menu**:
+- **Spring**: Full-width lush grass meadow, leafy flowering branches, scattered wildflowers, and drifting petals.
+- **Summer**: Layered jade lotus pads with veins and dewdrops, blooming pink lotuses &amp; buds, water ripples, and glowing fireflies.
+- **Autumn**: Falling crimson maple and golden ginkgo leaves resting along the rim.
+- **Winter**: Localized snowfall with soft snow accumulation that shakes off when you send a message.
+- **12-Shichen Compass Clock**: Quietly floats on the right on wide viewports, displaying the traditional Chinese double-hour pointer and seasonal palette (auto-hides when modals open).
+
+### 3. 24 Solar Terms &amp; Traditional Festival Easter Eggs
+Zero extra settings clutter — when **Seasonal Scene** is set to **Auto**, Bloom uses the browser's native Chinese Lunar calendar (`Intl`) and astronomical solar-term math to trigger date-linked easter eggs:
+- **24 Solar Terms**: Automatically displays the day's solar term badge on the shichen compass (e.g., Start of Spring, Summer Solstice, Winter Solstice).
+- **Festival Rim Easter Eggs**: Red-and-gold lanterns on New Year's Eve &amp; Spring Festival, rising sky lanterns on Lantern Festival, bamboo zongzi leaves &amp; ripples on Dragon Boat Festival, starlit bridge on Qixi, golden full moon &amp; osmanthus on Mid-Autumn Festival, plus Qingming and New Year sparks.
+
+### 4. Glass Craft, Motion &amp; Clean Settings
+- **Three Glass Materials + Blur Slider**: Liquid (default) / Matte / Frosted / Off with an `8px–36px` blur slider; automatically degrades for reduced transparency, high contrast, and forced colours.
+- **Seasonal Typing Sparks &amp; Parabolic Theme Sweep**: Typing illuminates a thin top-edge horizon and emits season-tinted particles; switching light/dark plays a parabolic liquid-glass sweep (respects `prefers-reduced-motion`).
+- **Pure Skin Scope**: Never duplicates DSH host typography settings (font size / line height). Settings use a 5-column 15-swatch Morandi grid and grouped cards with dynamic visibility (dark-only controls hide in light mode; blur hides when glass is off; battery saver hides when motion is off).
 
 ## Explore the colours
 
@@ -41,7 +60,7 @@
 | :-- | :-- |
 | ![Light palette comparison](https://img.webkubor.online/projects/dsh-bloom-theme/v0.23.0/palettes-light.png) | ![Dark palette comparison](https://img.webkubor.online/projects/dsh-bloom-theme/v0.23.0/palettes-dark.png) |
 
-<sub>Palette previews use v0.23 colour values and are not interface screenshots; see the demo above for the current interface.</sub>
+<sub>15 palettes: Mist, Cinnabar, Petal, Ripple, Sage, Stone, Lapis, Amber, Afterglow, Lavender, Mint, Tangerine, Silver Rose, Dawn, Osmanthus.</sub>
 
 ## Install
 
@@ -58,10 +77,9 @@ If DSH Web is already running, restart it as prompted after installation. Each p
 
 ## Make it yours
 
-- Open **Settings → Bloom** to adjust the palette, glass materials, light and dark backgrounds, and motion. **About Bloom** shows the loaded version.
-- Once inside a conversation, use the theme button in the top bar to change the palette and light/dark mode. A blank conversation has no top-bar button, so use **Settings → Bloom → Palette** there.
-
-For local development and candidate-package validation, follow [Contributing](CONTRIBUTING.md) and [Bloom Web validation](skills/bloom-web-ui/SKILL.md). Use an isolated test profile to check candidate behaviour.
+- Open **Settings → Bloom** to pick from the 15-swatch palette grid, glass materials, light/dark backgrounds, seasonal scenes, and motion controls.
+- Once inside a conversation, use the top-bar theme button for quick palette, light/dark mode, and seasonal scene switching.
+- See [docs/SPECS.md](docs/SPECS.md) for architecture boundaries, config matrix, and quality gates; see [Contributing](CONTRIBUTING.md) and [Bloom Web validation](skills/bloom-web-ui/SKILL.md) for local development.
 
 ## More from the author
 
@@ -102,10 +120,8 @@ Bloom stays free. See more tools at [webkubor.online](https://webkubor.online):
 
 Like Bloom? [Leave a ⭐ Star](https://github.com/webkubor/dsh-bloom-theme) so more people find it, and share your palette.
 
-<sub>Demo recorded in a pre-release DSH Web build with a redacted example session; the panel still shows v0.26.0 while the new features are demonstrated. Screenshot and recording depend on host support; if the desktop picker cannot open, use your system capture tools.</sub>
-
-[Issues](https://github.com/webkubor/dsh-bloom-theme/issues) · [Troubleshooting](docs/troubleshooting.en.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · Palette origins: [typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme) · Dark interaction & frost rim inspiration: [obsidian-prism](https://github.com/RMvdesi/obsidian-prism)
+[Issues](https://github.com/webkubor/dsh-bloom-theme/issues) · [Troubleshooting](docs/troubleshooting.en.md) · [Changelog](CHANGELOG.md) · [SPECS](docs/SPECS.md) · [MIT License](LICENSE) · Palette origins: [typora-Bloom-theme](https://github.com/webkubor/typora-Bloom-theme) · Dark interaction &amp; frost rim inspiration: [obsidian-prism](https://github.com/RMvdesi/obsidian-prism)
 
 DSH community directories: [Awesome DSH Plugin](https://awesome-dsh-plugin.com) · [DSH Hub](https://dshhub.dev/plugins/dsh-bloom-theme)
 
-Anonymous button counts go directly to Core with the project name, a random event ID, the event name, and the interface language. No version, conversation content or user identity is sent. Disable counts in the theme panel; browser DNT and GPC preferences are also respected.
+[![Powered by Alma](https://alma.now/badge.svg)](https://alma.now)

@@ -8,7 +8,9 @@
  */
 import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { readFrostEnabled } from './dom.js'
-import { resolveSeason, type Season } from './season.js'
+import { readSeasonChoice, resolveSeason, type Season } from './season.js'
+import { resolveFestival, type FestivalId } from './solar-festival.js'
+import { buildFestivalFallHTML, drawFestivalCrown, seededRand } from './festival-scene.js'
 
 export const SEASON_SCENE_ID = 'dsh-bloom-season-scene'
 
@@ -51,20 +53,12 @@ function changesSceneTargets(record: MutationRecord): boolean {
   if (record.type === 'attributes') {
     const a = record.attributeName
     return a === 'data-bloom-frost' || a === 'data-bloom-season-choice' || a === 'data-bloom-season-override' ||
-      a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
+      a === 'data-bloom-festival-override' || a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
   }
   for (const node of record.addedNodes) {
     if (node instanceof Element && (node.matches(WATCH_TARGETS) || node.querySelector(WATCH_TARGETS))) return true
   }
   return false
-}
-
-function seededRand(seed: number): () => number {
-  let s = seed >>> 0
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0
-    return s / 4294967296
-  }
 }
 
 function buildLocalFallHTML(season: Season, compact = false): string {
@@ -554,6 +548,7 @@ export function initSeasonScene(): () => void {
   let ro: ResizeObserver | null = null
   let targetsDirty = true
   let activeSeason: Season | null = null
+  let activeFestival: FestivalId | null = null
   let accumTimer: number | undefined
 
   const snowProfile = new Float32Array(SNOW_BINS)
@@ -623,7 +618,8 @@ export function initSeasonScene(): () => void {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, CROWN_H)
       const dark = document.body?.hasAttribute('data-ds-dark-theme') ?? true
-      if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark, slot.compact ? 0.62 : 1)
+      if (activeFestival) drawFestivalCrown(ctx, w, CROWN_H, activeFestival, dark)
+      else if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark, slot.compact ? 0.62 : 1)
       else if (activeSeason === 'spring') drawSpringCrown(ctx, w, springGrowth, dark)
       else if (activeSeason === 'autumn') drawAutumnCrown(ctx, w, restLeaves, slot.compact ? 4 : MAX_REST_LEAVES)
       else drawSummerCrown(ctx, w, dark)
@@ -637,13 +633,16 @@ export function initSeasonScene(): () => void {
     renderSlot(menuSlot, menu?.isConnected ? menu.getBoundingClientRect() : null)
   }
 
-  const seedSeason = (season: Season) => {
+  const seedSeason = (season: Season, festival: FestivalId | null) => {
     activeSeason = season
+    activeFestival = festival
     stopTimer()
     const warmup = document.body?.hasAttribute('data-bloom-season-warmup') ?? false
     const reduced = isReducedMotion()
-    if (composerSlot) composerSlot.fall.innerHTML = reduced ? '' : buildLocalFallHTML(season, false)
-    if (menuSlot) menuSlot.fall.innerHTML = reduced ? '' : buildLocalFallHTML(season, true)
+    const fallHtml = (c: boolean) => reduced ? '' : (festival ? buildFestivalFallHTML(festival, c) : buildLocalFallHTML(season, c))
+    if (composerSlot) composerSlot.fall.innerHTML = fallHtml(false)
+    if (menuSlot) menuSlot.fall.innerHTML = fallHtml(true)
+    if (festival) return
 
     if (season === 'winter') {
       const base = warmup || reduced ? 12.2 : 3.2
@@ -740,8 +739,11 @@ export function initSeasonScene(): () => void {
     }
 
     const season = resolveSeason()
-    if (season !== activeSeason) seedSeason(season)
+    const festival = (readSeasonChoice() === 'auto' || document.body?.dataset.bloomFestivalOverride) ? resolveFestival() : null
+    if (season !== activeSeason || festival !== activeFestival) seedSeason(season, festival)
     wrap.dataset.bloomSeason = season
+    if (festival) wrap.dataset.bloomFestival = festival
+    else delete wrap.dataset.bloomFestival
     if (wrap.hidden) wrap.hidden = false
     repaintBoth()
   }

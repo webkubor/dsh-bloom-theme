@@ -5,7 +5,8 @@
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { readFrostEnabled } from './dom.js'
 import { getLang, tr } from './lang.js'
-import { resolveSeason, resolveShichen } from './season.js'
+import { readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
+import { resolveCalendarMoment } from './solar-festival.js'
 
 export const SHICHEN_CLOCK_ID = 'dsh-bloom-shichen-clock'
 
@@ -75,7 +76,10 @@ function renderClockSVG(date: Date): string {
   const [tailX, tailY] = polar(cx, cy, 12, deg + 180)
   const [innerX, innerY] = polar(cx, cy, 10, deg)
   const trail = arcPath(cx, cy, ringR, deg - 36, deg)
-  const sub = isEn ? `${tr(SEASON_TAG[season] ?? '')} · ${shichen.name}` : `${SEASON_TAG[season] ?? ''} · ${shichen.name}`
+  const allowBadge = readSeasonChoice() === 'auto' || Boolean(document.body?.dataset.bloomFestivalOverride)
+  const moment = allowBadge ? resolveCalendarMoment(date) : null
+  const prefix = moment?.badge ? tr(moment.badge.label) : (isEn ? tr(SEASON_TAG[season] ?? '') : (SEASON_TAG[season] ?? ''))
+  const sub = `${prefix} · ${shichen.name}`
 
   return `<svg class="dsh-bloom-shichen-clock__svg" viewBox="0 0 200 200" width="184" height="184" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
@@ -167,9 +171,11 @@ export function initShichenClock(): () => void {
 
     const now = new Date()
     const season = resolveSeason(now)
+    const choice = readSeasonChoice()
+    const badgeId = (choice === 'auto' || document.body?.dataset.bloomFestivalOverride) ? (resolveCalendarMoment(now).badge?.id ?? '') : ''
     const lang = getLang()
     const dark = document.body?.hasAttribute('data-ds-dark-theme') ? 'd' : 'l'
-    const key = `${now.getHours()}:${now.getMinutes()}:${season}:${lang}:${dark}`
+    const key = `${now.getHours()}:${now.getMinutes()}:${season}:${badgeId}:${lang}:${dark}`
     if (key !== lastKey) {
       lastKey = key
       layer.dataset.bloomSeason = season
@@ -185,6 +191,7 @@ export function initShichenClock(): () => void {
         rec.attributeName === 'data-bloom-frost' ||
         rec.attributeName === 'data-bloom-season-choice' ||
         rec.attributeName === 'data-bloom-season-override' ||
+        rec.attributeName === 'data-bloom-festival-override' ||
         rec.attributeName === 'data-ds-dark-theme'
       )) {
         sync()

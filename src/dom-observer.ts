@@ -109,6 +109,7 @@ function ensureObserver(): void {
       'data-bloom-frost',
       'data-bloom-season-choice',
       'data-bloom-season-override',
+      'data-bloom-festival-override',
       'data-bloom-daypart-override',
     ],
   })

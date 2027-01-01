@@ -63,9 +63,9 @@ export function isFestivalId(value: string | undefined): value is FestivalId {
   return value !== undefined && VALID_FESTIVALS.has(value)
 }
 
-function solarTermDay(year: number, c: number): number {
+function solarTermDay(year: number, month: number, c: number): number {
   const y = year % 100
-  return Math.floor(y * 0.2422 + c) - Math.floor((y - 1) / 4)
+  return Math.floor(y * 0.2422 + c) - Math.floor((month < 3 ? y - 1 : y) / 4)
 }
 
 export function resolveSolarTerm(date: Date = new Date()): string | null {
@@ -74,7 +74,7 @@ export function resolveSolarTerm(date: Date = new Date()): string | null {
   const month = date.getMonth() + 1
   const day = date.getDate()
   for (const [m, name, c] of SOLAR_TERMS) {
-    if (m === month && solarTermDay(year, c) === day) return name
+    if (m === month && solarTermDay(year, m, c) === day) return name
   }
   return null
 }

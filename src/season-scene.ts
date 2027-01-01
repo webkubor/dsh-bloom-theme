@@ -44,7 +44,7 @@ function findOpenMenu(): HTMLElement | null {
 }
 
 function isReducedMotion(): boolean {
-  if (document.body?.getAttribute('data-bloom-motion') === 'reduced') return true
+  if (document.body?.hasAttribute('data-bloom-motion')) return true
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
@@ -516,6 +516,7 @@ export function initSeasonScene(): () => void {
   let seeded = false
   let activeSeason: Season | null = null
   let activeFestival: FestivalId | null = null
+  let activeReduced = false
   let accumTimer: number | undefined
 
   const snowProfile = new Float32Array(SNOW_BINS)
@@ -604,12 +605,13 @@ export function initSeasonScene(): () => void {
   }
 
   const seedSeason = (season: Season | null, festival: FestivalId | null) => {
-    const sameSeason = seeded && season === activeSeason
+    const reduced = isReducedMotion()
+    const sameSeason = seeded && season === activeSeason && reduced === activeReduced
     seeded = true
     activeSeason = season
     activeFestival = festival
+    activeReduced = reduced
     const warmup = document.body?.hasAttribute('data-bloom-season-warmup') ?? false
-    const reduced = isReducedMotion()
     // 飘落只留一种：有四季就飘四季的，四季关掉才飘节日的
     const fallHtml = (c: boolean) => {
       if (reduced) return ''
@@ -712,7 +714,7 @@ export function initSeasonScene(): () => void {
     }
 
     const season = readFrostEnabled() ? resolveSeason() : null
-    if (!seeded || season !== activeSeason || festival !== activeFestival) seedSeason(season, festival)
+    if (!seeded || season !== activeSeason || festival !== activeFestival || isReducedMotion() !== activeReduced) seedSeason(season, festival)
     if (season) wrap.dataset.bloomSeason = season
     else delete wrap.dataset.bloomSeason
     if (festival) wrap.dataset.bloomFestival = festival
@@ -747,6 +749,9 @@ export function initSeasonScene(): () => void {
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
   document.addEventListener('transitionend', repaintBoth, { passive: true, capture: true })
   document.addEventListener('visibilitychange', sync)
+  const reducedQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  reducedQuery?.addEventListener('change', sync)
+  const daily = window.setInterval(() => { if (!document.hidden) sync() }, 60_000)
 
   sync()
 
@@ -762,6 +767,8 @@ export function initSeasonScene(): () => void {
     window.removeEventListener('scroll', onScroll, true)
     document.removeEventListener('transitionend', repaintBoth, true)
     document.removeEventListener('visibilitychange', sync)
+    reducedQuery?.removeEventListener('change', sync)
+    window.clearInterval(daily)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${SEASON_SCENE_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
       else { cur.hidden = true; cur.replaceChildren() }

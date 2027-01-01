@@ -656,6 +656,20 @@ test('the clock yields as soon as a wide composer mounts and returns when it lea
   await clockHidden(false)
 })
 
+test('the clock yields while the composer is dragged wider and returns when it narrows', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="x_composer"><div class="x_card" id="card" style="width:400px;height:80px"></div></div>')
+    window.applyModule(window.mockLocale, window.mockTheme)
+  })
+  const resizeCard = (width, hidden) => page.evaluate(width => { document.getElementById('card').style.width = width }, width)
+    .then(() => page.waitForFunction(want => document.getElementById('dsh-bloom-shichen-clock')?.hidden === want, hidden, { timeout: 2000 }))
+  await resizeCard('420px', false)
+  await resizeCard('1200px', true)
+  await resizeCard('420px', false)
+})
+
 const resizeAndReadClock = page => page.evaluate(async () => {
   window.dispatchEvent(new Event('resize'))
   await new Promise(requestAnimationFrame)

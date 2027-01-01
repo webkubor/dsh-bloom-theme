@@ -163,11 +163,15 @@ export function initShichenClock(): () => void {
     return created
   }
 
+  // 拖宽输入框不触发窗口 resize，也没有过渡动画，只能看它自己的尺寸。
+  const cardResize = new ResizeObserver(() => sync())
   const isCrowded = () => {
     if (window.innerWidth < 1140) return true
     if (cardDirty || (card && !(card.isConnected && card.matches(COMPOSER_CARD)))) {
       card = findComposerCard()
       cardDirty = false
+      cardResize.disconnect()
+      if (card) cardResize.observe(card)
     }
     const cardRight = card?.getBoundingClientRect().right ?? 0
     return cardRight > 0 && window.innerWidth - cardRight < 184
@@ -243,6 +247,7 @@ export function initShichenClock(): () => void {
     if (timer !== undefined) window.clearInterval(timer)
     modals.dispose()
     stopDomObserver()
+    cardResize.disconnect()
     window.removeEventListener('resize', rescan)
     window.removeEventListener('focus', rescan)
     window.removeEventListener(LANG_CHANGE_EVENT, sync)

@@ -141,7 +141,6 @@ import {
   type MeteorSpeed,
 } from './starlight.js'
 import { tr } from './lang.js'
-import { setTelemetryEnabled, track, type PanelEvent } from './track.js'
 import { PLUGIN_VERSION, PLUGIN_VERSION_LABEL } from './meta.js'
 
 export const AMBIENCE_LABELS: Record<string, string> = {
@@ -310,13 +309,9 @@ export function bindDetailEvents(el: HTMLElement): () => void {
       setRotationMinutes(Number(control.value))
       return
     }
-    const box = (e.target as HTMLElement).closest<HTMLInputElement>('.dsh-bloom-telemetry__box')
-    if (box) setTelemetryEnabled(box.checked)
   }
   const onClick = (e: Event) => {
     const target = e.target as HTMLElement
-    const tracked = target.closest<HTMLElement>('[data-track]')
-    if (tracked?.dataset.track) track(tracked.dataset.track as PanelEvent)
     const meteorBtn = target.closest<HTMLButtonElement>('[data-meteor-color]')
     if (meteorBtn) {
       const mode = meteorBtn.dataset.meteorColor

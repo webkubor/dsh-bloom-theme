@@ -427,29 +427,6 @@ html[data-bloom-sweep]::view-transition-old(dsh-bloom-sweep-band) {
 }
 
 /* ── 遥测开关（外形见 .dsh-bloom-tool） ─────────────────────── */
-.dsh-bloom-telemetry { position: relative; }
-.dsh-bloom-telemetry__box {
-  position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
-}
-.dsh-bloom-telemetry__box-ui {
-  width: 22px; height: 12px; border-radius: 6px; flex: 0 0 auto;
-  background: var(--dsw-alias-label-primary, #222);
-  opacity: .16; position: relative;
-  transition: opacity .18s ease, background .18s ease;
-}
-.dsh-bloom-telemetry__box-ui::after {
-  content: ''; position: absolute; top: 2px; left: 2px;
-  width: 8px; height: 8px; border-radius: 50%;
-  background: #fff;
-  transition: transform .18s var(--bloom-ease, ease);
-}
-.dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui {
-  background: var(--bloom-accent, #6b8f71); opacity: .85;
-}
-.dsh-bloom-telemetry__box:checked + .dsh-bloom-telemetry__box-ui::after { transform: translateX(10px); }
-.dsh-bloom-telemetry__box:focus-visible + .dsh-bloom-telemetry__box-ui {
-  outline: 2px solid var(--bloom-accent, #6b8f71); outline-offset: 2px;
-}
 `
   return css
 }

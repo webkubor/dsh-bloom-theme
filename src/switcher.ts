@@ -19,8 +19,6 @@ import type { GlassMode } from './glass.js'
 import { tr, variantName, variantPoem, variantGlyph, getLang, LANG_CHANGE_EVENT } from './lang.js'
 import { copyDiagnostics, formatDiagnosticsMarkdown } from './diagnostics.js'
 import { buildFeedbackUrl } from './feedback.js'
-import { createShareCapture } from './share-capture.js'
-import { track, telemetryEnabled, setTelemetryEnabled, type PanelEvent } from './track.js'
 import { applySeasonChoice, getSeasonSnapshot, seasonChoiceButtons, syncSeasonChoiceButtons, type SeasonChoice } from './season.js'
 
 /* 「本版更新」内容在构建时由 scripts/bundle.mjs 注入（CHANGELOG.md 里当前版本那一节）；
@@ -164,46 +162,8 @@ const ICON_STAR = icon('<path d="m7 1.3 1.7 3.5 3.8.6-2.8 2.7.7 3.9L7 10.2l-3.4 
 const ICON_CHAT = icon('<path d="M12.1 8.1a1.8 1.8 0 0 1-1.8 1.8H5.6L2.9 12.1V3.7a1.8 1.8 0 0 1 1.8-1.8h5.6a1.8 1.8 0 0 1 1.8 1.8z"/>')
 const ICON_DIAGNOSE = icon('<rect x="2.8" y="2.5" width="8.4" height="9.5" rx="1.6"/><path d="M5 2.5V1.5a.8.8 0 0 1 .8-.8h1.6a.8.8 0 0 1 .8.8v1M5 6h4M5 8.5h2.5"/>')
 const ICON_VOTE = icon('<path d="M7 1.6a5.4 5.4 0 1 0 0 10.8c1 0 1.3-.7 1-1.4-.4-1 .2-1.8 1.2-1.8h1.4c1 0 1.8-.8 1.8-1.9C12.4 4 10 1.6 7 1.6Z"/><path d="M4.3 6.6h.01M6 4.3h.01M8.7 4.4h.01"/>')
-const ICON_SHARE = icon('<circle cx="10.5" cy="3.3" r="1.6"/><circle cx="3.5" cy="7" r="1.6"/><circle cx="10.5" cy="10.7" r="1.6"/><path d="M4.9 6.2l4.2-2.2M4.9 7.8l4.2 2.2"/>')
 
-/* [LES-33] */
-const buildShareText = () => [
-  tr('我在用 Bloom：诗意配色与玻璃质感，欢迎试试，也欢迎到仓库点个 Star。'),
-  '',
-  tr('请帮我安装并启用 DeepSeek Harness 的 Bloom 主题（dsh-bloom-theme）。'),
-  tr('请先使用官方 plugin_manager 的 list_bundles 查询，再用 install_bundle 安装 dsh-bloom-theme，并按返回的 application / nextStep 完成和验证。'),
-  tr('如果使用自建 CLI profile，请先确认 profile 名称，再运行：'),
-  'dsh plugin --profile <profile> add dsh-bloom-theme',
-  tr('仓库：https://github.com/webkubor/dsh-bloom-theme'),
-].join('\n')
-
-/** 复制分享文案；就地把按钮文字换成「已复制」给反馈（视线在按钮上，改别处等于没反馈）。 */
-async function shareInstall(btn: HTMLElement, schedule: (fn: () => void, delay: number) => void) {
-  // 只改文字那个 span —— 直接写 btn.textContent 会把 svg 图标一起擦掉。
-  const SHARE_TEXT = buildShareText()
-  const slot = btn.querySelector('span') ?? btn
-  const label = slot.textContent
-  let ok = false
-  try {
-    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(SHARE_TEXT); ok = true }
-  } catch {}
-  if (!ok) {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const ta = document.createElement('textarea')
-    ta.value = SHARE_TEXT; ta.style.position = 'fixed'; ta.style.opacity = '0'
-    document.body.appendChild(ta); ta.select()
-    try { ok = document.execCommand('copy') } catch {}
-    ta.remove()
-    if (previous?.isConnected) previous.focus({ preventScroll: true })
-  }
-  slot.textContent = ok ? tr('已复制') : tr('复制失败')
-  schedule(() => { if (slot.isConnected) slot.textContent = label }, 1600)
-  return ok
-}
-
-let switcherSerial = 0
 export function buildSwitcherHTML(currentVariant) {
-  const sharePanelId = `dsh-bloom-share-${++switcherSerial}`
   // Hidden-from-menu legacy colors remain valid in storage; show the active legacy
   // choice until its owner deliberately selects a featured replacement.
   const shown = FEATURED_VARIANTS.includes(currentVariant)
@@ -314,12 +274,7 @@ export function buildSwitcherHTML(currentVariant) {
       </div>
       <div class="dsh-bloom-tools">
         <button type="button" class="dsh-bloom-tool dsh-bloom-diagnose" title="${tr('复制排错诊断信息（在 GitHub 提交 Issue 时粘贴）')}">${ICON_DIAGNOSE}<span>${tr('复制诊断')}</span></button>
-        <a class="dsh-bloom-tool" data-track="vote" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${ICON_VOTE}<span>${tr('配色投票')}</span></a>
-        <label class="dsh-bloom-tool dsh-bloom-telemetry" title="${tr('只上报按钮事件和界面语言，不含对话内容')}">
-          <input type="checkbox" class="dsh-bloom-telemetry__box" data-telemetry aria-label="${tr('发送匿名使用统计')}"${telemetryEnabled() ? ' checked' : ''}>
-          <span class="dsh-bloom-telemetry__box-ui" aria-hidden="true"></span>
-          <span class="dsh-bloom-telemetry__text">${tr('匿名统计')}</span>
-        </label>
+        <a class="dsh-bloom-tool" href="https://github.com/webkubor/dsh-bloom-theme/discussions/26" target="_blank" rel="noopener noreferrer">${ICON_VOTE}<span>${tr('配色投票')}</span></a>
       </div>
       </div>
     </div>
@@ -331,32 +286,17 @@ export function buildSwitcherHTML(currentVariant) {
         </svg>
       </button>
       <span class="dsh-bloom-foot__links">
-        <a class="dsh-bloom-foot__link dsh-bloom-feedback" data-track="feedback" href="https://github.com/webkubor/dsh-bloom-theme/issues/new" target="_blank" rel="noopener noreferrer" title="${tr('填写反馈，自动附上基础诊断')}">${ICON_CHAT}<span>${tr('反馈')}</span></a>
+        <a class="dsh-bloom-foot__link dsh-bloom-feedback" href="https://github.com/webkubor/dsh-bloom-theme/issues/new" target="_blank" rel="noopener noreferrer" title="${tr('填写反馈，自动附上基础诊断')}">${ICON_CHAT}<span>${tr('反馈')}</span></a>
         <a class="dsh-bloom-foot__link dsh-bloom-star" href="https://github.com/webkubor/dsh-bloom-theme" target="_blank" rel="noopener noreferrer" title="${tr('喜欢 Bloom？欢迎去 GitHub 点个 Star')}">${ICON_STAR}<span>${tr('点个星')}</span></a>
-        <span class="dsh-bloom-share-wrap">
-          <button type="button" class="dsh-bloom-foot__link dsh-bloom-share" aria-expanded="false" aria-controls="${sharePanelId}">${ICON_SHARE}<span>${tr('分享')}</span></button>
-          <span id="${sharePanelId}" class="dsh-bloom-share-panel" role="group" aria-label="${tr('分享 Bloom')}" hidden>
-            <span class="dsh-bloom-share-intro">${tr('喜欢 Bloom？欢迎分享，也欢迎到仓库点个 Star。')}</span>
-            <button type="button" class="dsh-bloom-share-action dsh-bloom-share-install"><span class="dsh-bloom-share-action__title">${tr('复制安装提示词')}</span><span class="dsh-bloom-share-action__hint">${tr('发给 Agent，帮你安装')}</span></button>
-            <button type="button" class="dsh-bloom-share-action" data-share-capture="screenshot"><span class="dsh-bloom-share-action__title">${tr('截图分享')}</span><span class="dsh-bloom-share-action__hint">${tr('选择要展示的屏幕、窗口或标签页')}</span></button>
-            <button type="button" class="dsh-bloom-share-action" data-share-capture="record"><span class="dsh-bloom-share-action__title">${tr('录制 5 秒')}</span><span class="dsh-bloom-share-action__hint">${tr('记录动态界面，不录制声音')}</span></button>
-            <textarea class="dsh-bloom-share-manual" aria-label="${tr('安装提示词')}" readonly hidden></textarea>
-            <span class="dsh-bloom-share-status" role="status" aria-live="polite"></span>
-            <button type="button" class="dsh-bloom-share-cancel" hidden>${tr('取消')}</button>
-            <span class="dsh-bloom-share-result" hidden><button type="button" class="dsh-bloom-share-system" hidden>${tr('分享文件')}</button><a class="dsh-bloom-share-save" download>${tr('保存文件')}</a></span>
-          </span>
-        </span>
       </span>
     </div>
   </div>
 </div>`
 }
 
-const closeShareSessions = new WeakMap<HTMLElement, () => void>()
 export function closeMenu(root: HTMLElement) {
   const menu = root.querySelector<HTMLElement>('.dsh-bloom-menu')
   if (!menu || menu.hidden) return
-  closeShareSessions.get(root)?.()
   menu.hidden = true
   menu.classList.remove('is-entering')
   root.querySelector('.dsh-bloom-trigger')?.setAttribute('aria-expanded', 'false')
@@ -582,40 +522,7 @@ export function buildSwitcherEl(initialVariant) {
   const wrapper = document.createElement('div')
   wrapper.innerHTML = buildSwitcherHTML(initialVariant)
   const el = wrapper.firstElementChild as HTMLElement
-  const capture = createShareCapture()
-  const timers = new Set<ReturnType<typeof setTimeout>>()
   let disposed = false
-  let shareFile: File | undefined
-  let shareUrl: string | undefined
-  let shareRequest = 0
-  const schedule = (fn: () => void, delay: number) => {
-    if (disposed) return
-    const timer = setTimeout(() => { timers.delete(timer); fn() }, delay)
-    timers.add(timer)
-  }
-  const releaseShareFile = () => {
-    if (shareUrl) URL.revokeObjectURL(shareUrl)
-    shareUrl = undefined
-    shareFile = undefined
-  }
-  const closeShare = () => {
-    shareRequest++
-    capture.cancel()
-    releaseShareFile()
-    const panel = el.querySelector<HTMLElement>('.dsh-bloom-share-panel')
-    if (panel) panel.hidden = true
-    el.querySelector<HTMLElement>('.dsh-bloom-share')?.setAttribute('aria-expanded', 'false')
-    const status = el.querySelector<HTMLElement>('.dsh-bloom-share-status')
-    if (status) status.textContent = ''
-    const result = el.querySelector<HTMLElement>('.dsh-bloom-share-result')
-    if (result) result.hidden = true
-    const manual = el.querySelector<HTMLTextAreaElement>('.dsh-bloom-share-manual')
-    if (manual) { manual.value = ''; manual.hidden = true }
-    const cancel = el.querySelector<HTMLButtonElement>('.dsh-bloom-share-cancel')
-    if (cancel) cancel.hidden = true
-    el.querySelectorAll<HTMLButtonElement>('[data-share-capture]').forEach(button => { button.disabled = false })
-  }
-  closeShareSessions.set(el, closeShare)
   // 视口变化后重算菜单夹取：面板开着时 resize 必须跟着重排，
   // 否则限高还停留在旧视口算出的值，底边会越界。
   // 监听挂在 window 上并按帧节流；关闭菜单后立即停掉，不再空转。
@@ -632,63 +539,11 @@ export function buildSwitcherEl(initialVariant) {
   }
   window.addEventListener('resize', onViewportChange)
   window.addEventListener('scroll', onViewportChange, true)
-  const shareStatus = (message: string) => {
-    const status = el.querySelector<HTMLElement>('.dsh-bloom-share-status')
-    if (status) status.textContent = message
-  }
-  const showShareFile = (file: File) => {
-    releaseShareFile()
-    shareFile = file
-    const result = el.querySelector<HTMLElement>('.dsh-bloom-share-result')
-    const save = el.querySelector<HTMLAnchorElement>('.dsh-bloom-share-save')
-    const system = el.querySelector<HTMLButtonElement>('.dsh-bloom-share-system')
-    if (!result || !save || !system) return
-    try { shareUrl = URL.createObjectURL(file) } catch {}
-    save.hidden = !shareUrl
-    if (shareUrl) { save.href = shareUrl; save.download = file.name }
-    let canShare = false
-    try { canShare = typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }) } catch {}
-    system.hidden = !canShare
-    result.hidden = !canShare && !shareUrl
-    shareStatus(result.hidden ? tr('无法准备文件，请检查浏览器权限') : canShare ? tr('文件已准备好，可分享或保存') : tr('文件已准备好，保存后即可分享'))
-  }
-  const startCapture = (kind: 'screenshot' | 'record') => {
-    releaseShareFile()
-    const result = el.querySelector<HTMLElement>('.dsh-bloom-share-result')
-    if (result) result.hidden = true
-    const request = ++shareRequest
-    el.querySelectorAll<HTMLButtonElement>('[data-share-capture]').forEach(button => { button.disabled = true })
-    const cancel = el.querySelector<HTMLButtonElement>('.dsh-bloom-share-cancel')
-    if (cancel) { cancel.hidden = false; cancel.focus({ preventScroll: true }) }
-    shareStatus(kind === 'record' ? tr('请选择屏幕、窗口或标签页，将录制 5 秒且不录音') : tr('请选择要截图的屏幕、窗口或标签页'))
-    const pending = kind === 'record' ? capture.record() : capture.screenshot()
-    void pending.then(outcome => {
-      if (disposed || request !== shareRequest || !el.isConnected) return
-      el.querySelectorAll<HTMLButtonElement>('[data-share-capture]').forEach(button => { button.disabled = false })
-      const cancel = el.querySelector<HTMLButtonElement>('.dsh-bloom-share-cancel')
-      if (cancel) cancel.hidden = true
-      if (outcome.kind === 'success') { showShareFile(outcome.file); return }
-      const captureFailed = tr('无法打开屏幕选择器或完成捕获，可能是宿主不支持、系统权限受限或已取消；可使用系统截图或录屏工具')
-      const messages: Record<string, string> = {
-        cancelled: tr('已取消'), denied: captureFailed,
-        unsupported: tr('当前环境不支持直接截图或录屏'), busy: tr('请先结束当前操作'),
-        ended: tr('屏幕共享已结束'), failed: captureFailed,
-      }
-      shareStatus(messages[outcome.kind] ?? messages.failed)
-    }).catch(() => {
-      if (disposed || request !== shareRequest || !el.isConnected) return
-      el.querySelectorAll<HTMLButtonElement>('[data-share-capture]').forEach(button => { button.disabled = false })
-      const cancel = el.querySelector<HTMLButtonElement>('.dsh-bloom-share-cancel')
-      if (cancel) cancel.hidden = true
-      shareStatus(tr('无法打开屏幕选择器或完成捕获，可能是宿主不支持、系统权限受限或已取消；可使用系统截图或录屏工具'))
-    })
-  }
 
   // 语言现在是 DSH 的偏好（locale.preference）。在 DSH 设置里换语言时，
   // 面板要跟着重画 —— 否则会出现「DSH 是中文、面板还是英文」的割裂。
   // 监听挂在 window 上：面板可能被替换掉，但事件源始终在。
   const onLanguageChange = () => {
-    closeShare()
     if (el.isConnected) rerenderMenu(el, readVariant())
   }
   window.addEventListener(LANG_CHANGE_EVENT, onLanguageChange)
@@ -716,13 +571,6 @@ export function buildSwitcherEl(initialVariant) {
       || menu.querySelector<HTMLElement>('.dsh-bloom-option')
     active?.focus()
   }
-
-  el.addEventListener('change', (e) => {
-    const box = (e.target as HTMLElement).closest<HTMLInputElement>('.dsh-bloom-telemetry__box')
-    if (box) {
-      setTelemetryEnabled(box.checked)
-    }
-  })
 
   // 配色网格下方的共用字幕：hover / 键盘 focus 某个色块时显示它的名字与诗。
   // 2026-11-21（owner「横版色块浮动上去是不是应该有这个颜色的描述」）：
@@ -758,9 +606,6 @@ export function buildSwitcherEl(initialVariant) {
 
   el.addEventListener('click', (e) => {
     const target = e.target as HTMLElement
-    // 埋点：链接用 data-track 声明；按钮在各自分支里打。统计请求不阻塞跳转。
-    const tracked = target.closest<HTMLElement>('[data-track]')
-    if (tracked?.dataset.track) track(tracked.dataset.track as PanelEvent)
     if (target.closest('.dsh-bloom-close')) {
       closeMenu(el)
       el.querySelector<HTMLElement>('.dsh-bloom-trigger')?.focus()
@@ -769,7 +614,6 @@ export function buildSwitcherEl(initialVariant) {
     const diagnose = target.closest<HTMLElement>('.dsh-bloom-diagnose')
     if (diagnose) {
       e.stopPropagation()
-      track('diagnose')
       void copyDiagnostics(diagnose)
       return
     }
@@ -778,56 +622,11 @@ export function buildSwitcherEl(initialVariant) {
       try { feedback.href = buildFeedbackUrl(formatDiagnosticsMarkdown(), getLang()) } catch {}
       return
     }
-    const install = target.closest<HTMLElement>('.dsh-bloom-share-install')
-    if (install) {
-      e.stopPropagation()
-      void shareInstall(install, schedule).then(ok => {
-        if (ok || disposed || !install.isConnected) return
-        const manual = el.querySelector<HTMLTextAreaElement>('.dsh-bloom-share-manual')
-        if (manual) { manual.value = buildShareText(); manual.hidden = false; manual.focus(); manual.select() }
-        shareStatus(tr('复制失败，请手动复制'))
-      })
-      return
-    }
-    const cancelCapture = target.closest<HTMLButtonElement>('.dsh-bloom-share-cancel')
-    if (cancelCapture) { e.stopPropagation(); closeShare(); el.querySelector<HTMLElement>('.dsh-bloom-share')?.focus(); return }
-    const captureAction = target.closest<HTMLButtonElement>('[data-share-capture]')
-    if (captureAction) {
-      e.stopPropagation()
-      if (captureAction.dataset.shareCapture === 'screenshot' || captureAction.dataset.shareCapture === 'record') startCapture(captureAction.dataset.shareCapture)
-      return
-    }
-    const systemShare = target.closest<HTMLButtonElement>('.dsh-bloom-share-system')
-    if (systemShare && shareFile && typeof navigator.share === 'function') {
-      e.stopPropagation()
-      try {
-        void navigator.share({ files: [shareFile], title: 'Bloom' }).catch(error => {
-          if (!disposed) shareStatus(error instanceof Error && error.name === 'AbortError' ? tr('已取消') : tr('无法分享，请先保存文件'))
-        })
-      } catch { shareStatus(tr('无法分享，请先保存文件')) }
-      return
-    }
-    const share = target.closest<HTMLElement>('.dsh-bloom-share')
-    if (share) {
-      e.stopPropagation()
-      const panel = el.querySelector<HTMLElement>('.dsh-bloom-share-panel')
-      if (!panel) return
-      if (!panel.hidden) closeShare()
-      else {
-        // 宿主可能在菜单打开期间移动锚点；分享面板依赖菜单边界，打开时先重新夹取。
-        placeMenu(el)
-        track('share')
-        panel.hidden = false
-        share.setAttribute('aria-expanded', 'true')
-      }
-      return
-    }
     const more = target.closest<HTMLElement>('.dsh-bloom-more')
     if (more) {
       // 版本与更新默认收起：日常用不到，摊开会把面板撑长（设计图里它就是一行入口）
       // 展开走 grid-template-rows 过渡（同框滑动），不再 hidden 硬切
       const nowOpen = more.getAttribute('aria-expanded') === 'true'
-      if (!nowOpen) track('version-open')
       setMoreOpen(el, !nowOpen)
       return
     }
@@ -874,21 +673,6 @@ export function buildSwitcherEl(initialVariant) {
       const other = el.querySelector<HTMLButtonElement>(`[data-meteor-color="${meteorChoice.dataset.meteorColor === 'solid' ? 'colorful' : 'solid'}"]`)
       if (other) { e.preventDefault(); other.click(); other.focus() }
       return
-    }
-    const sharePanel = el.querySelector<HTMLElement>('.dsh-bloom-share-panel')
-    const shareTrigger = el.querySelector<HTMLElement>('.dsh-bloom-share')
-    if (sharePanel && !sharePanel.hidden) {
-      if (e.key === 'Escape') { e.preventDefault(); closeShare(); shareTrigger?.focus(); return }
-      const withinShare = e.target instanceof Element && (sharePanel.contains(e.target) || e.target === shareTrigger)
-      if (withinShare && !(e.target instanceof HTMLTextAreaElement) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-        const actions = [...sharePanel.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], textarea:not([hidden])')].filter(node => node.getClientRects().length > 0)
-        if (actions.length) {
-          e.preventDefault()
-          const index = actions.indexOf(document.activeElement as HTMLElement)
-          actions[e.key === 'ArrowDown' ? (index + 1) % actions.length : (index <= 0 ? actions.length - 1 : index - 1)]?.focus()
-        }
-        return
-      }
     }
 
     // Tab 边界：焦点走出面板边界时收起并把焦点还给触发器。
@@ -981,11 +765,6 @@ export function buildSwitcherEl(initialVariant) {
 
   switcherCleanups.set(el, () => {
     disposed = true
-    closeShare()
-    capture.dispose()
-    closeShareSessions.delete(el)
-    for (const timer of timers) clearTimeout(timer)
-    timers.clear()
     window.removeEventListener(LANG_CHANGE_EVENT, onLanguageChange)
     document.removeEventListener('click', onOutsideClick)
     offAppearance()

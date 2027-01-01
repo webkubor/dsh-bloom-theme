@@ -589,6 +589,8 @@ console.log('\n回归护栏')
   const problems = []
   if (hasHomeStudioMount) problems.push('src/client.ts 重新挂载了 initHomeStudio（统计职责已迁至 dsh-llm-hub，#185）')
   if (existsSync(resolve(root, 'src/home-studio.ts'))) problems.push('死代码 src/home-studio.ts 不应回流')
+  if (existsSync(resolve(root, 'src/share-capture.ts'))) problems.push('非皮肤录屏截屏模块 src/share-capture.ts 不应回流')
+  if (existsSync(resolve(root, 'src/track.ts'))) problems.push('非皮肤遥测模块 src/track.ts 不应回流')
   if (strayStorages.length > 0) problems.push(`新增了白名单外的宿主私有 storages/ 直接读取：${strayStorages.join(', ')}（#184）`)
   const hostTypoHits = SRC
     .filter((f) => f.path !== 'src/teardown.ts' && f.path !== 'src/client.ts')
@@ -626,9 +628,9 @@ console.log('\n回归护栏')
     : bad(`MutationObserver 实例数超限（${moCount} > ${MAX_MUTATION_OBSERVERS}），禁止散装新增，请复用 src/dom-observer.ts`)
 
   const LEGACY_LINE_BUDGET = {
-    'src/css/switcher.ts': 1140,
+    'src/css/switcher.ts': 1040,
     'src/css/component.ts': 1170,
-    'src/switcher.ts': 1050,
+    'src/switcher.ts': 835,
     'src/typing.ts': 890,
     'src/ripple.ts': 850,
   }

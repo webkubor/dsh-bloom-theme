@@ -109,3 +109,20 @@ test('桌面（无 data-sidebar-drawer）保留 Bloom 的玻璃外观', async t 
   assert.equal(m.background, 'rgba(0, 0, 0, 0)', '桌面侧栏仍由 Bloom 的玻璃层负责底色')
   assert.equal(m.beforeContent, '""', '桌面侧栏的玻璃 ::before 必须还在')
 })
+
+test('桌面侧栏中的 fixed 弹窗可以盖住聊天输入框并接收点击', async t => {
+  const page = await setup(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const hit = await page.evaluate(() => {
+    document.querySelector('.host_frame').removeAttribute('data-sidebar-drawer')
+    document.querySelector('.host_drawerMask').remove()
+    const composer = document.createElement('div')
+    composer.style.cssText = 'position:relative; z-index:9; height:100%'
+    document.querySelector('.host_centerCol').replaceChildren(composer)
+    const dialog = document.createElement('button')
+    dialog.style.cssText = 'position:fixed; inset:0; margin:auto; width:200px; height:80px; z-index:1000'
+    document.querySelector('#sidebar').append(dialog)
+    return document.elementFromPoint(innerWidth / 2, innerHeight / 2) === dialog
+  })
+  assert.ok(hit, '侧栏不能创建把弹窗压在输入框下方的层叠上下文')
+})

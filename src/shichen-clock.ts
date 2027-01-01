@@ -3,12 +3,13 @@
  * 零常驻 rAF：仅在挂载、每分钟整点、焦点恢复或主题/季节切换时刷新一次。
  */
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
-import { readFrostEnabled } from './dom.js'
+import { readClockEnabled, syncDecorControls } from './decor-controls.js'
 import { getLang, LANG_CHANGE_EVENT, tr } from './lang.js'
-import { COMPOSER_CARD, findComposerCard, readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
+import { COMPOSER_CARD, findComposerCard, calendarSeason, resolveShichen } from './season.js'
+import { SHICHEN_CLOCK_ID } from './meta.js'
 import { resolveCalendarMoment } from './solar-festival.js'
 
-export const SHICHEN_CLOCK_ID = 'dsh-bloom-shichen-clock'
+export { SHICHEN_CLOCK_ID }
 
 const DIZHI: readonly (readonly [string, string])[] = [
   ['子鼠', 'Zi'], ['丑牛', 'Chou'], ['寅虎', 'Yin'], ['卯兔', 'Mao'],
@@ -48,7 +49,7 @@ function arcPath(cx: number, cy: number, r: number, startDeg: number, endDeg: nu
 function renderClockSVG(date: Date): string {
   const { index, deg } = clockAngles(date)
   const shichen = resolveShichen(date)
-  const season = resolveSeason(date)
+  const season = calendarSeason(date)
   const isEn = getLang() === 'en'
   const cx = 100
   const cy = 100
@@ -76,9 +77,8 @@ function renderClockSVG(date: Date): string {
   const [tailX, tailY] = polar(cx, cy, 12, deg + 180)
   const [innerX, innerY] = polar(cx, cy, 10, deg)
   const trail = arcPath(cx, cy, ringR, deg - 36, deg)
-  const allowBadge = readSeasonChoice() === 'auto' || Boolean(document.body?.dataset.bloomFestivalOverride)
-  const moment = allowBadge ? resolveCalendarMoment(date) : null
-  const prefix = moment?.badge ? tr(moment.badge.label) : (isEn ? tr(SEASON_TAG[season] ?? '') : (SEASON_TAG[season] ?? ''))
+  const { badge } = resolveCalendarMoment(date)
+  const prefix = badge ? tr(badge.label) : (isEn ? tr(SEASON_TAG[season] ?? '') : (SEASON_TAG[season] ?? ''))
   const sub = `${prefix} · ${shichen.name}`
 
   return `<svg class="dsh-bloom-shichen-clock__svg" viewBox="0 0 200 200" width="156" height="156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -185,16 +185,21 @@ export function initShichenClock(): () => void {
     }
     if (!layer) return
 
+    const enabled = readClockEnabled()
+    const crowded = enabled && isCrowded()
+    if (layer.dataset.crowded !== String(crowded)) {
+      layer.dataset.crowded = String(crowded)
+      syncDecorControls(document)
+    }
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
-    if (!readFrostEnabled() || modalOpen || isCrowded()) {
+    if (!enabled || modalOpen || crowded) {
       if (!layer.hidden) layer.hidden = true
       return
     }
 
     const now = new Date()
-    const season = resolveSeason(now)
-    const choice = readSeasonChoice()
-    const badgeId = (choice === 'auto' || document.body?.dataset.bloomFestivalOverride) ? (resolveCalendarMoment(now).badge?.id ?? '') : ''
+    const season = calendarSeason(now)
+    const badgeId = resolveCalendarMoment(now).badge?.id ?? ''
     const lang = getLang()
     const dark = document.body?.hasAttribute('data-ds-dark-theme') ? 'd' : 'l'
     const key = `${now.getHours()}:${now.getMinutes()}:${season}:${badgeId}:${lang}:${dark}`
@@ -221,6 +226,7 @@ export function initShichenClock(): () => void {
     for (const rec of records) {
       if (rec.type === 'attributes' && (
         rec.attributeName === 'data-bloom-frost' ||
+        rec.attributeName === 'data-bloom-clock' ||
         rec.attributeName === 'data-bloom-season-choice' ||
         rec.attributeName === 'data-bloom-season-override' ||
         rec.attributeName === 'data-bloom-festival-override' ||

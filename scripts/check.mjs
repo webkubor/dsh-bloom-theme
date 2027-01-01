@@ -556,6 +556,8 @@ console.log('\n回归护栏')
   const requiredControls = [
     ['data-blur-range', '模糊强度滑块（#158）'],
     ["row('glass', tr('四季微景')", '四季微景选择，含关闭档（#174/#172）'],
+    ["row('festival', tr('节日效果')", '节日效果选择，含关闭档'],
+    ["row('clock', tr('时辰钟')", '时辰钟显示开关'],
     ['data-edge-glow="off"', '边缘光晕特效关闭档（#180/#172）'],
     ['data-text-tone="soft"', '暗色柔和字色档（#183）'],
     ['data-motion-power="plugged"', '仅插电启用动效档（#179）'],

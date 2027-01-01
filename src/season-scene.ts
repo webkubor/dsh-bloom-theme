@@ -9,22 +9,24 @@
 import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { watchAnchorMove } from './switcher-layout.js'
 import { readFrostEnabled } from './dom.js'
-import { readSeasonChoice, resolveSeason, type Season } from './season.js'
+import { isGlassOff } from './glass.js'
+import { COMPOSER_CARD, findComposerCard, resolveSeason, type Season } from './season.js'
+import { drawGinkgoLeaf, drawMapleLeaf } from './season-leaves.js'
 import { resolveFestival, type FestivalId } from './solar-festival.js'
 import { buildFestivalFallHTML, drawFestivalCrown, seededRand } from './festival-scene.js'
 
 export const SEASON_SCENE_ID = 'dsh-bloom-season-scene'
 
-const CARD_SEL = 'div[class*="_composer"] div[class*="_card"]'
-const SEAT_CARD_SEL = '[data-composer-seat] div[class*="_card"]'
 const MENU_SEL = '.dsh-bloom-menu[data-open="true"]'
-const WATCH_TARGETS = [CARD_SEL, SEAT_CARD_SEL, MENU_SEL, '#' + SEASON_SCENE_ID].join(', ')
+const WATCH_TARGETS = [COMPOSER_CARD, MENU_SEL, '#' + SEASON_SCENE_ID].join(', ')
 
 const SNOW_BINS = 72
 const SNOW_MAX_H = 15.5
 const LOCAL_H = 88
 const CROWN_H = 48
+const FESTIVAL_CROWN_H = 80
 const MAX_REST_LEAVES = 12
+const LEAF_COLORS = ['#d65a3e', '#c94a36', '#e4a446', '#d88a3c', '#ebb956']
 
 interface RestLeaf {
   u: number
@@ -36,10 +38,6 @@ interface RestLeaf {
 }
 
 let disposeScene: (() => void) | undefined
-
-function findComposerCard(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(CARD_SEL) ?? document.querySelector<HTMLElement>(SEAT_CARD_SEL)
-}
 
 function findOpenMenu(): HTMLElement | null {
   return document.querySelector<HTMLElement>(MENU_SEL)
@@ -53,8 +51,8 @@ function isReducedMotion(): boolean {
 function changesSceneTargets(record: MutationRecord): boolean {
   if (record.type === 'attributes') {
     const a = record.attributeName
-    return a === 'data-bloom-frost' || a === 'data-bloom-season-choice' || a === 'data-bloom-season-override' ||
-      a === 'data-bloom-festival-override' || a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
+    return a === 'data-bloom-frost' || a === 'data-bloom-glass' || a === 'data-bloom-season-choice' || a === 'data-bloom-season-override' ||
+      a === 'data-bloom-festival-override' || a === 'data-bloom-festival-choice' || a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
   }
   for (const node of record.addedNodes) {
     if (node instanceof Element && (node.matches(WATCH_TARGETS) || node.querySelector(WATCH_TARGETS))) return true
@@ -90,7 +88,6 @@ function buildLocalFallHTML(season: Season, compact = false): string {
     }).join('')
   }
   if (season === 'autumn') {
-    const palette = ['#d65a3e', '#c94a36', '#e4a446', '#d88a3c', '#ebb956']
     const n = compact ? 5 : 10
     return Array.from({ length: n }, (_, i) => {
       const left = (6 + rand() * 88).toFixed(1)
@@ -98,7 +95,7 @@ function buildLocalFallHTML(season: Season, compact = false): string {
       const dur = (3.2 + rand() * 2.6).toFixed(1)
       const delay = (-rand() * 5.8).toFixed(1)
       const drift = (14 + rand() * 32).toFixed(0)
-      const color = palette[i % palette.length]
+      const color = LEAF_COLORS[i % LEAF_COLORS.length]
       const shape = i % 2 === 0
         ? '<path d="M12 2L14.6 7.8L20.5 7.2L16.2 11.4L19.4 16L13.5 15.2L12 21L10.5 15.2L4.6 16L7.8 11.4L3.5 7.2L9.4 7.8Z"/>'
         : '<path d="M12 20C11.4 14.5 6 12 4 7.5C6.8 3.6 10.6 4.4 11.5 6.8L12 9.4L12.5 6.8C13.4 4.4 17.2 3.6 20 7.5C18 12 12.6 14.5 12 20Z"/>'
@@ -115,37 +112,6 @@ function buildLocalFallHTML(season: Season, compact = false): string {
     const cls = i % 3 === 0 ? 'ss-firefly ss-firefly--jade' : 'ss-firefly'
     return `<i class="${cls}" style="left:${left}%;top:${top}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s"></i>`
   }).join('')
-}
-
-function drawMapleLeaf(ctx: CanvasRenderingContext2D, size: number): void {
-  ctx.beginPath()
-  ctx.moveTo(0, size * 0.9)
-  ctx.lineTo(-size * 0.14, size * 0.35)
-  ctx.lineTo(-size * 0.78, size * 0.38)
-  ctx.lineTo(-size * 0.44, 0)
-  ctx.lineTo(-size * 0.92, -size * 0.35)
-  ctx.lineTo(-size * 0.32, -size * 0.36)
-  ctx.lineTo(0, -size)
-  ctx.lineTo(size * 0.32, -size * 0.36)
-  ctx.lineTo(size * 0.92, -size * 0.35)
-  ctx.lineTo(size * 0.44, 0)
-  ctx.lineTo(size * 0.78, size * 0.38)
-  ctx.lineTo(size * 0.14, size * 0.35)
-  ctx.closePath()
-  ctx.fill()
-}
-
-function drawGinkgoLeaf(ctx: CanvasRenderingContext2D, size: number): void {
-  ctx.beginPath()
-  ctx.moveTo(0, size * 0.85)
-  ctx.quadraticCurveTo(-size * 0.15, size * 0.2, -size * 0.82, -size * 0.28)
-  ctx.quadraticCurveTo(-size * 0.42, -size * 0.92, -size * 0.06, -size * 0.62)
-  ctx.lineTo(0, -size * 0.28)
-  ctx.lineTo(size * 0.06, -size * 0.62)
-  ctx.quadraticCurveTo(size * 0.42, -size * 0.92, size * 0.82, -size * 0.28)
-  ctx.quadraticCurveTo(size * 0.15, size * 0.2, 0, size * 0.85)
-  ctx.closePath()
-  ctx.fill()
 }
 
 function drawSnowCrown(ctx: CanvasRenderingContext2D, w: number, profile: Float32Array, dark: boolean, scale = 1): void {
@@ -547,6 +513,7 @@ export function initSeasonScene(): () => void {
   let observedCard: HTMLElement | null = null
   let stopMove: (() => void) | undefined
   let targetsDirty = true
+  let seeded = false
   let activeSeason: Season | null = null
   let activeFestival: FestivalId | null = null
   let accumTimer: number | undefined
@@ -594,14 +561,15 @@ export function initSeasonScene(): () => void {
   }
 
   const renderSlot = (slot: AnchorSlot | null, rect: DOMRect | null) => {
-    if (!slot || !activeSeason) return
+    if (!slot || !seeded) return
     if (!rect || rect.width < 120 || rect.height <= 0) {
       if (!slot.box.hidden) slot.box.hidden = true
       return
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const w = Math.round(rect.width)
-    const key = `${Math.round(rect.left)}:${Math.round(rect.top)}:${w}`
+    const h = activeFestival ? FESTIVAL_CROWN_H : CROWN_H
+    const key = `${Math.round(rect.left)}:${Math.round(rect.top)}:${w}:${h}`
     if (key !== slot.lastKey) {
       slot.lastKey = key
       slot.box.style.left = `${rect.left.toFixed(1)}px`
@@ -609,20 +577,22 @@ export function initSeasonScene(): () => void {
       slot.box.style.width = `${w}px`
       slot.box.style.height = `${LOCAL_H}px`
       slot.crown.style.width = `${w}px`
-      slot.crown.style.height = `${CROWN_H}px`
+      slot.crown.style.height = `${h}px`
       slot.crown.width = Math.round(w * dpr)
-      slot.crown.height = Math.round(CROWN_H * dpr)
+      slot.crown.height = Math.round(h * dpr)
     }
     const ctx = slot.crown.getContext('2d')
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, CROWN_H)
+      ctx.clearRect(0, 0, w, h)
       const dark = document.body?.hasAttribute('data-ds-dark-theme') ?? true
-      if (activeFestival) drawFestivalCrown(ctx, w, CROWN_H, activeFestival, dark)
-      else if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark, slot.compact ? 0.62 : 1)
+      // 节日挂在后面，四季画在前面：两层叠加，谁也不顶掉谁
+      if (activeFestival) drawFestivalCrown(ctx, w, h, activeFestival, dark, activeSeason === 'winter')
+      ctx.translate(0, h - CROWN_H)
+      if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark, slot.compact ? 0.62 : 1)
       else if (activeSeason === 'spring') drawSpringCrown(ctx, w, springGrowth, dark)
       else if (activeSeason === 'autumn') drawAutumnCrown(ctx, w, restLeaves, slot.compact ? 4 : MAX_REST_LEAVES)
-      else drawSummerCrown(ctx, w, dark)
+      else if (activeSeason === 'summer') drawSummerCrown(ctx, w, dark)
     }
     if (slot.box.hidden) slot.box.hidden = false
   }
@@ -633,16 +603,23 @@ export function initSeasonScene(): () => void {
     renderSlot(menuSlot, menu?.isConnected ? menu.getBoundingClientRect() : null)
   }
 
-  const seedSeason = (season: Season, festival: FestivalId | null) => {
+  const seedSeason = (season: Season | null, festival: FestivalId | null) => {
+    const sameSeason = seeded && season === activeSeason
+    seeded = true
     activeSeason = season
     activeFestival = festival
-    stopTimer()
     const warmup = document.body?.hasAttribute('data-bloom-season-warmup') ?? false
     const reduced = isReducedMotion()
-    const fallHtml = (c: boolean) => reduced ? '' : (festival ? buildFestivalFallHTML(festival, c) : buildLocalFallHTML(season, c))
+    // 飘落只留一种：有四季就飘四季的，四季关掉才飘节日的
+    const fallHtml = (c: boolean) => {
+      if (reduced) return ''
+      if (season) return buildLocalFallHTML(season, c)
+      return festival ? buildFestivalFallHTML(festival, c) : ''
+    }
     if (composerSlot) composerSlot.fall.innerHTML = fallHtml(false)
     if (menuSlot) menuSlot.fall.innerHTML = fallHtml(true)
-    if (festival) return
+    if (sameSeason) return
+    stopTimer()
 
     if (season === 'winter') {
       const base = warmup || reduced ? 12.2 : 3.2
@@ -676,7 +653,6 @@ export function initSeasonScene(): () => void {
         }, 2000)
       }
     } else if (season === 'autumn') {
-      const palette = ['#d65a3e', '#c94a36', '#e4a446', '#d88a3c', '#ebb956']
       const rand = seededRand(20270101)
       const count = warmup || reduced ? 10 : 3
       restLeaves = Array.from({ length: count }, (_, i) => ({
@@ -685,7 +661,7 @@ export function initSeasonScene(): () => void {
         size: 6.4 + (i % 3) * 1.4,
         rot: (rand() - 0.5) * 1.3,
         kind: i % 2 === 0 ? 'maple' : 'ginkgo',
-        color: palette[i % palette.length],
+        color: LEAF_COLORS[i % LEAF_COLORS.length],
       }))
       if (!reduced && !warmup) {
         accumTimer = window.setInterval(() => {
@@ -698,7 +674,7 @@ export function initSeasonScene(): () => void {
             size: 6.4 + (idx % 3) * 1.4,
             rot: (Math.random() - 0.5) * 1.3,
             kind: idx % 2 === 0 ? 'maple' : 'ginkgo',
-            color: palette[idx % palette.length],
+            color: LEAF_COLORS[idx % LEAF_COLORS.length],
           })
           repaintBoth()
         }, 2600)
@@ -718,7 +694,8 @@ export function initSeasonScene(): () => void {
     if (!wrap) return
 
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
-    if (!readFrostEnabled() || modalOpen || document.hidden) {
+    const festival = resolveFestival()
+    if ((!readFrostEnabled() && !festival) || isGlassOff() || modalOpen || document.hidden) {
       if (!wrap.hidden) wrap.hidden = true
       return
     }
@@ -734,10 +711,10 @@ export function initSeasonScene(): () => void {
       }
     }
 
-    const season = resolveSeason()
-    const festival = (readSeasonChoice() === 'auto' || document.body?.dataset.bloomFestivalOverride) ? resolveFestival() : null
-    if (season !== activeSeason || festival !== activeFestival) seedSeason(season, festival)
-    wrap.dataset.bloomSeason = season
+    const season = readFrostEnabled() ? resolveSeason() : null
+    if (!seeded || season !== activeSeason || festival !== activeFestival) seedSeason(season, festival)
+    if (season) wrap.dataset.bloomSeason = season
+    else delete wrap.dataset.bloomSeason
     if (festival) wrap.dataset.bloomFestival = festival
     else delete wrap.dataset.bloomFestival
     if (wrap.hidden) wrap.hidden = false

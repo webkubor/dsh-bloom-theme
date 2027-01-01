@@ -188,6 +188,44 @@ test('抽屉打开时，侧栏里的弹层都点得到', async t => {
   assert.deepEqual(sidebar.filter(([, hit]) => !hit), [])
 })
 
+// 第三方浮动顶栏（#193）：滚动区用负 margin 从顶栏底下穿过，顶栏靠 z-index: 8 压在上面。
+const FLOATING_HEADER = `
+[data-dsh-glass-float] [data-phase=active] .x_header { position:relative; z-index:8; }
+[data-dsh-glass-float] .x_body { margin-top:-95px; }`
+
+const headerButtonHits = (page, extra = '') => page.evaluate(({ css, extra }) => {
+  document.documentElement.setAttribute('data-dsh-glass-float', '')
+  const host = document.createElement('style')
+  host.textContent = css
+  document.head.prepend(host)
+  const button = document.createElement('button')
+  button.style.cssText = 'width:60px;height:30px;margin:20px'
+  document.querySelector('.x_header').append(button)
+  const out = {}
+  for (const glass of ['liquid', 'frosted', 'matte', 'solid']) for (const dark of [false, true]) {
+    window.measure(glass, dark)
+    const probe = document.createElement('style')
+    probe.textContent = extra
+    document.head.append(probe)
+    const r = button.getBoundingClientRect()
+    out[`${glass} ${dark ? '深色' : '浅色'}`] = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === button
+    probe.remove()
+  }
+  return out
+}, { css: FLOATING_HEADER, extra })
+
+test('浮动顶栏压在穿过它的滚动区上，按钮点得中', async t => {
+  const page = await setup(t, LAYOUTS.wide)
+  const missed = Object.entries(await headerButtonHits(page)).filter(([, hit]) => !hit)
+  assert.deepEqual(missed, [], '顶栏按钮被正文盖住')
+})
+
+test('浮动顶栏被写死层级时，按钮点不中', async t => {
+  const page = await setup(t, LAYOUTS.wide)
+  const hits = await headerButtonHits(page, 'html body header.x_header { z-index:0 !important; }')
+  assert.deepEqual(Object.values(hits).filter(Boolean), [])
+})
+
 test('给宿主元素写死层级会被查出来', async t => {
   const page = await setup(t, LAYOUTS.wide)
   const { host, bloom } = await page.evaluate(() => ({

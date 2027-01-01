@@ -1,0 +1,175 @@
+/** 节日挂饰：鞭炮沿侧栏右缘整条盘绕，点一下从下往上炸开；元宵换成灯笼。 */
+import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
+import { isMotionAllowed } from './dom.js'
+import { isGlassOff } from './glass.js'
+import { LANG_CHANGE_EVENT, tr } from './lang.js'
+import { drawLantern } from './festival-scene.js'
+import { layoutCrackers, paintCrackers, SHOW_MS, type CrackerString } from './firecracker-art.js'
+import { COMPOSER_CARD, findComposerCard } from './season.js'
+import { resolveFestival, type FestivalId } from './solar-festival.js'
+import { watchAnchorMove } from './switcher-layout.js'
+
+export const SIDEBAR_FESTOON_ID = 'dsh-bloom-sidebar-festoon'
+
+const SIDEBAR = '[class*="_sidebarCol"]'
+const HEADER = 'header[class*="_header"]'
+const TARGETS = `${SIDEBAR}, ${HEADER}, ${COMPOSER_CARD}`
+/** 可点的宽度；画布更宽，留给炸开的纸屑，不接鼠标。 */
+const WIDTH = 32
+const CANVAS_WIDTH = 180
+const BOTTOM_GAP = 16
+const DOCK_RANGE = 120
+const WITH_CRACKERS: readonly FestivalId[] = ['new_year', 'chuxi', 'spring_festival']
+
+let disposeFestoon: (() => void) | undefined
+
+export function initSidebarFestoon(): () => void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
+  disposeFestoon?.()
+  let disposed = false
+  let drawn: FestivalId | null = null
+  let frame = 0
+  let sidebar: HTMLElement | null = null
+  let card: HTMLElement | null = null
+  let header: HTMLElement | null = null
+  let stopMoves: (() => void)[] = []
+  let dirty = true
+  let height = 0
+  let ratio = 0
+  let string: CrackerString | undefined
+
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.id = SIDEBAR_FESTOON_ID
+  el.hidden = true
+  const canvas = document.createElement('canvas')
+  canvas.setAttribute('aria-hidden', 'true')
+  el.append(canvas)
+
+  const paint = (elapsed: number | null) => {
+    const ctx = canvas.getContext('2d')
+    if (!ctx || !drawn) return
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.clearRect(0, 0, CANVAS_WIDTH, height)
+    ctx.translate(CANVAS_WIDTH / 2, 0)
+    if (string) return paintCrackers(ctx, string, elapsed)
+    ctx.strokeStyle = '#c98f2e'
+    ctx.beginPath()
+    ctx.lineTo(0, 0)
+    ctx.lineTo(0, 92)
+    ctx.stroke()
+    for (const y of [34, 100]) drawLantern(ctx, 0, y, 15, document.body.hasAttribute('data-ds-dark-theme'))
+  }
+
+  const stopBlast = () => {
+    window.cancelAnimationFrame(frame)
+    delete el.dataset.lit
+  }
+
+  const redraw = (nextHeight: number) => {
+    stopBlast()
+    height = nextHeight
+    ratio = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = CANVAS_WIDTH * ratio
+    canvas.height = height * ratio
+    canvas.style.height = el.style.height = `${height}px`
+    string = drawn && WITH_CRACKERS.includes(drawn) ? layoutCrackers(height, ratio) : undefined
+    paint(null)
+  }
+
+  const findHosts = () => {
+    dirty = false
+    stopMoves.forEach((stop) => stop())
+    sidebar = document.querySelector<HTMLElement>(SIDEBAR)
+    header = document.querySelector<HTMLElement>(HEADER)
+    card = findComposerCard()
+    stopMoves = [sidebar, header, card].filter((node): node is HTMLElement => node !== null).map((node) => watchAnchorMove(node, place))
+  }
+
+  /** 侧栏和输入框之间放得下才挂。 */
+  const place = () => {
+    if (disposed) return
+    const edge = sidebar?.getBoundingClientRect()
+    const room = (card?.getBoundingClientRect().left ?? window.innerWidth) - (edge?.right ?? 0)
+    const masked = Array.from(modals.elements).some((modal) => modal.matches(ARIA_MODAL))
+    el.hidden = !drawn || !edge?.width || masked || room < WIDTH || Boolean(sidebar?.closest('[data-sidebar-drawer]'))
+    if (el.hidden || !edge) return
+    const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0)
+    el.style.left = `${edge.right}px`
+    el.style.top = `${top}px`
+    const seat = card?.getBoundingClientRect()
+    // 会话页输入框停在底部，它的渐隐底会盖住鞭炮，收在它上沿；首页一路到底
+    const docked = seat && seat.bottom > window.innerHeight - DOCK_RANGE
+    const floor = docked ? seat.top : Math.min(edge.bottom, window.innerHeight)
+    const fit = Math.max(0, Math.round(floor - top - BOTTOM_GAP))
+    if (fit !== height || ratio !== Math.min(2, window.devicePixelRatio || 1)) redraw(fit)
+  }
+
+  const sync = () => {
+    if (disposed) return
+    if (!el.isConnected) (document.querySelector('.dsh-bloom-overlay') ?? document.body).append(el)
+    if (dirty || sidebar?.isConnected === false || card?.isConnected === false || header?.isConnected === false) findHosts()
+    const today = resolveFestival()
+    const festival = !isGlassOff() && today && (WITH_CRACKERS.includes(today) || today === 'lantern') ? today : null
+    if (festival !== drawn) {
+      drawn = festival
+      height = 0
+    }
+    const clickable = festival !== null && WITH_CRACKERS.includes(festival) && isMotionAllowed()
+    el.disabled = !clickable
+    el.title = clickable ? tr('点一下，放鞭炮') : ''
+    el.setAttribute('aria-label', tr('放鞭炮'))
+    place()
+  }
+
+  el.addEventListener('click', () => {
+    if (el.dataset.lit) return
+    el.dataset.lit = 'true'
+    const start = performance.now()
+    const burn = (now: number) => {
+      const elapsed = Math.max(0, now - start)
+      if (elapsed >= SHOW_MS) {
+        stopBlast()
+        paint(null)
+        return
+      }
+      paint(elapsed)
+      frame = window.requestAnimationFrame(burn)
+    }
+    frame = window.requestAnimationFrame(burn)
+  })
+
+  const modals = watchModals(place)
+  const stopDomObserver = subscribeDomMutations((records) => {
+    for (const { type, addedNodes, target, attributeName } of records) {
+      if (type === 'childList') {
+        for (const node of addedNodes) {
+          if (node instanceof Element && (node.matches(TARGETS) || node.querySelector(TARGETS))) dirty = true
+        }
+      } else if (target === document.body && attributeName?.startsWith('data-bloom-')) {
+        sync()
+        return
+      }
+    }
+    if (dirty) sync()
+  })
+  const daily = window.setInterval(sync, 60_000)
+  window.addEventListener('resize', sync, { passive: true })
+  window.addEventListener(LANG_CHANGE_EVENT, sync)
+  sync()
+
+  const dispose = () => {
+    disposed = true
+    window.clearInterval(daily)
+    stopBlast()
+    stopMoves.forEach((stop) => stop())
+    modals.dispose()
+    stopDomObserver()
+    window.removeEventListener('resize', sync)
+    window.removeEventListener(LANG_CHANGE_EVENT, sync)
+    el.remove()
+    if (disposeFestoon === dispose) disposeFestoon = undefined
+  }
+  disposeFestoon = dispose
+  return dispose
+}

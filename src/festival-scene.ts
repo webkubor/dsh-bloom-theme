@@ -1,6 +1,6 @@
 /**
  * 传统节日框沿微景彩蛋绘制器（独立模块，不撑大 season-scene.ts）。
- * 仅在命中传统节日且「四季微景」为自动（或显式 data-bloom-festival-override）时绘制。
+ * 命中传统节日（或在「节日效果」里指定）时绘制，和四季微景叠加。
  */
 import type { FestivalId } from './solar-festival.js'
 
@@ -50,112 +50,122 @@ export function buildFestivalFallHTML(festival: FestivalId, compact = false): st
   }).join('')
 }
 
-function drawLantern(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, dark: boolean): void {
+/** 灯笼：红绸圆鼓身、竹骨随弧度收拢、灯芯从里面透光，上下金口加流苏。 */
+export function drawLantern(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, dark: boolean): void {
+  const rx = r * 1.12
+  const ry = r * 0.9
   ctx.save()
   ctx.translate(x, y)
-  const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.2)
-  glow.addColorStop(0, dark ? 'rgba(255, 192, 92, 0.42)' : 'rgba(240, 118, 72, 0.28)')
-  glow.addColorStop(1, 'rgba(255, 160, 80, 0)')
-  ctx.fillStyle = glow
+  ctx.lineCap = 'butt'
+
+  const halo = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 2)
+  halo.addColorStop(0, dark ? 'rgba(255, 120, 60, 0.26)' : 'rgba(240, 110, 60, 0.16)')
+  halo.addColorStop(1, 'rgba(255, 110, 50, 0)')
+  ctx.fillStyle = halo
   ctx.beginPath()
-  ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2)
+  ctx.arc(0, 0, r * 2, 0, Math.PI * 2)
   ctx.fill()
 
-  const body = ctx.createLinearGradient(-r, -r, r, r)
-  body.addColorStop(0, '#ff6b57')
-  body.addColorStop(0.55, '#d9382e')
-  body.addColorStop(1, '#a8221c')
-  ctx.fillStyle = body
+  const silk = ctx.createRadialGradient(0, r * 0.22, r * 0.08, 0, 0, rx)
+  silk.addColorStop(0, '#ffc76a')
+  silk.addColorStop(0.28, '#f8693a')
+  silk.addColorStop(0.62, '#d2261f')
+  silk.addColorStop(1, '#7c0d10')
+  ctx.fillStyle = silk
   ctx.beginPath()
-  ctx.ellipse(0, 0, r * 1.05, r * 0.85, 0, 0, Math.PI * 2)
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  ctx.strokeStyle = 'rgba(255, 218, 128, 0.72)'
-  ctx.lineWidth = 0.9
-  ctx.beginPath()
-  ctx.ellipse(0, 0, r * 0.52, r * 0.84, 0, 0, Math.PI * 2)
-  ctx.stroke()
-
-  // 金色灯帽与底穗
-  ctx.fillStyle = '#f6c85f'
-  ctx.fillRect(-r * 0.42, -r * 0.96, r * 0.84, 2.2)
-  ctx.fillRect(-r * 0.36, r * 0.78, r * 0.72, 2.0)
-  ctx.strokeStyle = '#ffd573'
-  ctx.lineWidth = 1.15
-  ctx.beginPath()
-  ctx.moveTo(0, r * 0.96)
-  ctx.lineTo(0, r * 1.48)
-  ctx.stroke()
-  ctx.restore()
-}
-
-function drawFirecrackerString(ctx: CanvasRenderingContext2D, x: number, topY: number, dark: boolean): void {
-  ctx.save()
-  ctx.translate(x, topY)
-  // 顶部金环与主引线
-  ctx.strokeStyle = dark ? '#ffd97d' : '#c88218'
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ctx.arc(0, 0, 2.4, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.moveTo(0, 2.4)
-  ctx.lineTo(0, 31)
-  ctx.stroke()
-
-  // 左右交替错落的朱红金边小炮竹（5 节）
-  for (let i = 0; i < 5; i++) {
-    const side = i % 2 === 0 ? -1 : 1
-    const py = 6.5 + i * 5.2
-    ctx.save()
-    ctx.translate(side * 1.6, py)
-    ctx.rotate(side * 0.52)
-    ctx.fillStyle = dark ? '#ef4444' : '#d62828'
+  // 竹骨按球面经线分布，越靠边越密
+  ctx.lineWidth = Math.max(0.5, r * 0.035)
+  ctx.strokeStyle = 'rgba(92, 8, 8, 0.5)'
+  for (const turn of [0.28, 0.56, 0.84, 1.12, 1.4]) {
     ctx.beginPath()
-    ctx.roundRect(side === -1 ? -8.5 : 0, -2.1, 8.5, 4.2, 1.3)
-    ctx.fill()
-    // 金色炮竹腰带
-    ctx.fillStyle = dark ? '#fde047' : '#f59e0b'
-    ctx.fillRect(side === -1 ? -5.8 : 2.8, -2.1, 1.5, 4.2)
-    ctx.restore()
-  }
-
-  // 底部一点金色火花
-  const sparkY = 33
-  const glow = ctx.createRadialGradient(0, sparkY, 0.5, 0, sparkY, 6)
-  glow.addColorStop(0, '#fff7cc')
-  glow.addColorStop(0.5, 'rgba(255, 190, 64, 0.72)')
-  glow.addColorStop(1, 'rgba(255, 120, 48, 0)')
-  ctx.fillStyle = glow
-  ctx.beginPath()
-  ctx.arc(0, sparkY, 6, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
-}
-
-function drawStarburst(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, dark: boolean): void {
-  const gold = dark ? '#ffe07d' : '#c97a10'
-  const crimson = dark ? '#ff7b89' : '#d6334c'
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2
-    const len = i % 2 === 0 ? r : r * 0.66
-    ctx.strokeStyle = i % 2 === 0 ? gold : crimson
-    ctx.lineWidth = i % 2 === 0 ? 1.35 : 1.05
-    ctx.beginPath()
-    ctx.moveTo(cx + Math.cos(a) * 2.6, cy + Math.sin(a) * 2.6)
-    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len)
+    ctx.ellipse(0, 0, rx * Math.sin(turn), ry, 0, 0, Math.PI * 2)
     ctx.stroke()
-    if (i % 2 === 0) {
-      ctx.fillStyle = gold
-      ctx.beginPath()
-      ctx.arc(cx + Math.cos(a) * (len + 1.8), cy + Math.sin(a) * (len + 1.8), 1.15, 0, Math.PI * 2)
-      ctx.fill()
-    }
   }
-  ctx.fillStyle = dark ? '#fff7d6' : '#f59e0b'
+  const sheen = ctx.createRadialGradient(-rx * 0.4, -ry * 0.5, 0, -rx * 0.4, -ry * 0.5, r * 0.55)
+  sheen.addColorStop(0, 'rgba(255, 232, 210, 0.36)')
+  sheen.addColorStop(1, 'rgba(255, 232, 210, 0)')
+  ctx.fillStyle = sheen
   ctx.beginPath()
-  ctx.arc(cx, cy, 2.4, 0, Math.PI * 2)
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
   ctx.fill()
+
+  const half = r * 0.44
+  const brass = ctx.createLinearGradient(-half, 0, half, 0)
+  brass.addColorStop(0, '#7d4d0c')
+  brass.addColorStop(0.35, '#ffe39a')
+  brass.addColorStop(0.6, '#dba038')
+  brass.addColorStop(1, '#6f420a')
+  ctx.fillStyle = brass
+  const lip = r * 0.2
+  for (const top of [-ry - lip * 0.5, ry - lip * 0.5]) {
+    ctx.beginPath()
+    ctx.roundRect(-half, top, half * 2, lip, lip * 0.35)
+    ctx.fill()
+  }
+
+  const knot = ry + lip * 0.5
+  ctx.lineWidth = Math.max(0.5, r * 0.045)
+  for (let i = -4; i <= 4; i++) {
+    ctx.strokeStyle = i % 2 === 0 ? '#c9241f' : '#8f1414'
+    ctx.beginPath()
+    ctx.moveTo(i * r * 0.03, knot)
+    ctx.quadraticCurveTo(i * r * 0.055, knot + r * 0.4, i * r * 0.06, knot + r * (0.86 - Math.abs(i) * 0.02))
+    ctx.stroke()
+  }
+  ctx.fillStyle = brass
+  ctx.fillRect(-r * 0.13, knot + r * 0.16, r * 0.26, r * 0.1)
+  ctx.restore()
+}
+
+/** 灯笼肩头的积雪，冬天才有。 */
+function drawSnowCap(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, dark: boolean): void {
+  const snow = ctx.createLinearGradient(0, y - r * 1.15, 0, y - r * 0.5)
+  snow.addColorStop(0, '#ffffff')
+  snow.addColorStop(1, dark ? '#c9dcf2' : '#b4cce6')
+  ctx.fillStyle = snow
+  ctx.beginPath()
+  ctx.moveTo(x - r * 0.84, y - r * 0.55)
+  ctx.quadraticCurveTo(x - r * 0.66, y - r * 1.04, x - r * 0.4, y - r * 1.06)
+  ctx.quadraticCurveTo(x, y - r * 1.3, x + r * 0.4, y - r * 1.06)
+  ctx.quadraticCurveTo(x + r * 0.66, y - r * 1.04, x + r * 0.84, y - r * 0.55)
+  ctx.quadraticCurveTo(x + r * 0.62, y - r * 0.6, x + r * 0.5, y - r * 0.72)
+  ctx.quadraticCurveTo(x + r * 0.28, y - r * 0.52, x + r * 0.06, y - r * 0.74)
+  ctx.quadraticCurveTo(x - r * 0.2, y - r * 0.56, x - r * 0.42, y - r * 0.72)
+  ctx.quadraticCurveTo(x - r * 0.62, y - r * 0.56, x - r * 0.84, y - r * 0.55)
+  ctx.fill()
+}
+
+/** 右上角一条金绳，挂灯笼；鞭炮在侧栏边沿（sidebar-festoon.ts）。 */
+function drawFestoon(ctx: CanvasRenderingContext2D, w: number, y0: number, dark: boolean, snowy: boolean): void {
+  const roomy = w > 340
+  const right = w - 8
+  const left = right - (roomy ? 110 : 62)
+  const top = y0 - 72
+  const sag = 12
+  const ropeY = (x: number) => {
+    const t = (x - left) / (right - left)
+    return top + 4 * sag * t * (1 - t)
+  }
+  const hang = (x: number, r: number) => {
+    const cy = ropeY(x) + r + 7
+    ctx.beginPath()
+    ctx.moveTo(x, ropeY(x))
+    ctx.lineTo(x, cy - r * 0.9)
+    ctx.stroke()
+    drawLantern(ctx, x, cy, r, dark)
+    if (snowy) drawSnowCap(ctx, x, cy, r, dark)
+  }
+  ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.72)' : 'rgba(190, 104, 20, 0.72)'
+  ctx.lineWidth = 1.4
+  ctx.beginPath()
+  ctx.moveTo(left, top)
+  ctx.quadraticCurveTo((left + right) / 2, top + 2 * sag, right, top)
+  ctx.stroke()
+  hang(right - 30, 17)
+  if (roomy) hang(right - 78, 14)
 }
 
 export function drawFestivalCrown(
@@ -164,54 +174,15 @@ export function drawFestivalCrown(
   crownH: number,
   festival: FestivalId,
   dark: boolean,
+  snowy = false,
 ): void {
   const y0 = crownH - 1
   ctx.save()
   ctx.lineCap = 'round'
 
-  if (festival === 'chuxi' || festival === 'spring_festival') {
-    // 两侧朱红金穗小灯笼 + 框沿暖金喜庆彩弧
-    const lx = Math.min(54, w * 0.14)
-    const rx = w - lx
-    ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.42)' : 'rgba(216, 124, 48, 0.40)'
-    ctx.lineWidth = 1.1
-    ctx.beginPath()
-    ctx.moveTo(lx, y0 - 28)
-    ctx.quadraticCurveTo(w * 0.5, y0 - 10, rx, y0 - 28)
-    ctx.stroke()
-
-    drawLantern(ctx, lx, y0 - 20, 8.5, dark)
-    drawLantern(ctx, rx, y0 - 20, 8.5, dark)
-    if (w > 340) {
-      drawLantern(ctx, lx + 34, y0 - 14, 5.8, dark)
-      drawLantern(ctx, rx - 34, y0 - 14, 5.8, dark)
-    }
-    ctx.restore()
-    return
-  }
-
-  if (festival === 'new_year') {
-    // 元旦：右侧留白区布置红灯笼 + 鞭炮串 + 喜庆金弧 + 双层烟花星芒（完全避开左侧输入框工具条）
-    if (w > 340) {
-      const lx1 = w - 28
-      const lx2 = w - 72
-      const fx = w - 114
-      ctx.strokeStyle = dark ? 'rgba(255, 214, 124, 0.56)' : 'rgba(202, 118, 28, 0.52)'
-      ctx.lineWidth = 1.15
-      ctx.beginPath()
-      ctx.moveTo(fx - 14, y0 - 38)
-      ctx.quadraticCurveTo((fx + lx1) * 0.5, y0 - 22, lx1 + 10, y0 - 38)
-      ctx.stroke()
-
-      drawLantern(ctx, lx1, y0 - 22, 8.8, dark)
-      drawLantern(ctx, lx2, y0 - 18, 6.6, dark)
-      drawFirecrackerString(ctx, fx, y0 - 36, dark)
-      drawStarburst(ctx, w * 0.56, y0 - 26, 12.5, dark)
-      drawStarburst(ctx, w * 0.72, y0 - 20, 9.2, dark)
-    } else {
-      drawLantern(ctx, w - 24, y0 - 20, 7.2, dark)
-      drawStarburst(ctx, w * 0.28, y0 - 22, 9.5, dark)
-    }
+  if (festival === 'chuxi' || festival === 'spring_festival' || festival === 'new_year') {
+    // 全部挂在右侧，左侧留给输入框上方的工具条
+    drawFestoon(ctx, w, y0, dark, snowy)
     ctx.restore()
     return
   }

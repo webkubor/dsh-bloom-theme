@@ -4,6 +4,7 @@
  * 切走或隐藏时立刻停帧并释放画布显存。
  */
 import { subscribeDomMutations } from './dom-observer.js'
+import { isGlassOff } from './glass.js'
 
 export const FIREWORKS_ID = 'dsh-bloom-fireworks'
 
@@ -83,7 +84,7 @@ let disposeFireworks: (() => void) | undefined
 function isFireworksActive(): boolean {
   const body = document.body
   if (!body) return false
-  return body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'fireworks'
+  return !isGlassOff() && body.hasAttribute('data-ds-dark-theme') && body.dataset.bloomAmbienceDark === 'fireworks'
 }
 
 function isMotionAllowed(): boolean {
@@ -366,7 +367,9 @@ export function initFireworks(): () => void {
       const progress = p.life / p.maxLife
       const ratio = 1 - progress
       const flicker = p.twinkle && ratio < 0.55 ? 0.45 + 0.55 * Math.sin(p.life * 1.25) : 1
-      const alpha = Math.max(0, Math.pow(ratio, 1.35) * 0.90 * flicker)
+      // 刚炸开时火星全挤在圆心，叠加后会糊成一个白圆盘；散开前先压暗
+      const spread = Math.min(1, p.life / 16) ** 2
+      const alpha = Math.max(0, Math.pow(ratio, 1.35) * 0.90 * flicker * spread)
       const col = sampleShift(p.c0, p.c1, p.c2, progress)
 
       // 丝滑渐隐弧形拖尾
@@ -429,7 +432,7 @@ export function initFireworks(): () => void {
     for (const r of records) {
       if (r.type === 'attributes') {
         const a = r.attributeName
-        if (a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-motion') {
+        if (a === 'data-ds-dark-theme' || a === 'data-bloom-ambience-dark' || a === 'data-bloom-motion' || a === 'data-bloom-glass') {
           sync()
           return
         }

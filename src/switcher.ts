@@ -19,8 +19,8 @@ import type { GlassMode } from './glass.js'
 import { tr, variantName, variantPoem, variantGlyph, getLang, LANG_CHANGE_EVENT } from './lang.js'
 import { copyDiagnostics, formatDiagnosticsMarkdown } from './diagnostics.js'
 import { buildFeedbackUrl } from './feedback.js'
-import { applySeasonChoice, getSeasonSnapshot, seasonChoiceButtons, syncSeasonChoiceButtons, type SeasonChoice } from './season.js'
-import { ambienceChoiceButtons, syncAmbienceChoiceButtons, writeAmbience, type Scheme } from './ambience.js'
+import { getSeasonSnapshot } from './season.js'
+import { decorPanelHTML, handleDecorChange, handleDecorClick, syncDecorControls } from './decor-controls.js'
 
 /* 「本版更新」内容在构建时由 scripts/bundle.mjs 注入（CHANGELOG.md 里当前版本那一节）；
    tsc 单独编译时该常量不存在，走兜底分支。 */
@@ -42,7 +42,7 @@ function changelogHTML(): string {
   return `<div class="dsh-bloom-log">
         <div class="dsh-bloom-log__head">
           <span class="dsh-bloom-log__title">${tr('本版更新')} · v${CHANGELOG.version}</span>
-          <a class="dsh-bloom-log__all" data-track="changelog" href="https://github.com/webkubor/dsh-bloom-theme/releases" target="_blank" rel="noopener">${tr('完整日志')} ›</a>
+          <a class="dsh-bloom-log__all" href="https://github.com/webkubor/dsh-bloom-theme/releases" target="_blank" rel="noopener">${tr('完整日志')} ›</a>
         </div>
         ${list}
       </div>`
@@ -246,13 +246,7 @@ export function buildSwitcherHTML(currentVariant) {
         </button>
       </div>
     </div>
-    <div class="dsh-bloom-section dsh-bloom-season-choice">${tr('四季微景')}</div>
-    <div class="dsh-bloom-season-choice dsh-bloom-season-choice__row" role="radiogroup" aria-label="${tr('四季微景')}">
-      <div class="dsh-bloom-appearance__seg">${seasonChoiceButtons('dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div>
-    </div>
-    <div class="dsh-bloom-section">${tr('背景')}</div>
-    <div class="dsh-bloom-ambience-choice" data-scheme="dark" role="radiogroup" aria-label="${tr('背景')}"><div class="dsh-bloom-appearance__seg">${ambienceChoiceButtons('dark', 'dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div></div>
-    <div class="dsh-bloom-ambience-choice" data-scheme="light" role="radiogroup" aria-label="${tr('背景')}"><div class="dsh-bloom-appearance__seg">${ambienceChoiceButtons('light', 'dsh-bloom-appearance__btn', 'dsh-bloom-season-choice__label')}</div></div>
+    ${decorPanelHTML()}
     <div class="dsh-bloom-settings-hint" role="note">${tr('更多质感与动效：设置 › Bloom 外观')}</div>
     <div class="dsh-bloom-more-body" hidden data-open="false" data-instant="true">
       <div class="dsh-bloom-more-inner">
@@ -360,7 +354,7 @@ function syncSeasonPill(el: HTMLElement) {
     pill.innerHTML = snap.pillHTML
   }
   // 同一个选项在设置页也能改，打开面板时重读。
-  syncSeasonChoiceButtons(el)
+  syncDecorControls(el)
 }
 
 /**
@@ -608,6 +602,8 @@ export function buildSwitcherEl(initialVariant) {
     swatch.style.setProperty('--bloom-py', `${e.clientY - box.top}px`)
   })
 
+  el.addEventListener('change', (e) => { handleDecorChange(e.target as HTMLElement) })
+
   el.addEventListener('click', (e) => {
     const target = e.target as HTMLElement
     if (target.closest('.dsh-bloom-close')) {
@@ -634,14 +630,10 @@ export function buildSwitcherEl(initialVariant) {
       setMoreOpen(el, !nowOpen)
       return
     }
-    const seasonBtn = target.closest<HTMLElement>('[data-frost]')
-    if (seasonBtn) {
-      applySeasonChoice(seasonBtn.dataset.frost as SeasonChoice)
+    if (handleDecorClick(target)) {
       syncSeasonPill(el)
       return
     }
-    const ambBtn = target.closest<HTMLElement>('[data-ambience-scheme][data-ambience]')
-    if (ambBtn) { writeAmbience(ambBtn.dataset.ambienceScheme as Scheme, ambBtn.dataset.ambience!); syncAmbienceChoiceButtons(el); return }
     const modeBtn = target.closest<HTMLElement>('.dsh-bloom-appearance__btn[data-mode]')
     if (modeBtn) {
       // 直接切 body 属性 + 持久化，零弹窗；带上按钮坐标触发径向波浪转场。

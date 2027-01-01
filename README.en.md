@@ -42,12 +42,12 @@ Never full-screen clutter — seasonal micro-scenes anchor exclusively along the
 - **Summer**: Layered jade lotus pads with veins and dewdrops, blooming pink lotuses &amp; buds, water ripples, and glowing fireflies.
 - **Autumn**: Falling crimson maple and golden ginkgo leaves resting along the rim.
 - **Winter**: Localized snowfall with soft snow accumulation that shakes off when you send a message.
-- **12-Shichen Compass Clock**: Quietly floats on the right on wide viewports, displaying the traditional Chinese double-hour pointer and seasonal palette (auto-hides when modals open).
+- **12-Shichen Compass Clock**: Follows your local time and names the current double-hour plus today's festival, solar term or season, whatever Seasonal Scene is set to. Show or hide it from the quick panel or settings; when the right side is too narrow it tucks away and the panel says why.
 
 ### 3. 24 Solar Terms &amp; Traditional Festival Easter Eggs
-Zero extra settings clutter — when **Seasonal Scene** is set to **Auto**, Bloom uses the browser's native Chinese Lunar calendar (`Intl`) and astronomical solar-term math to trigger date-linked easter eggs:
+Festivals appear on the day by default. Use **Festival effects** to keep one festival on all the time or turn them off; it is independent of **Seasonal Scene**:
 - **24 Solar Terms**: Automatically displays the day's solar term badge on the shichen compass (e.g., Start of Spring, Summer Solstice, Winter Solstice).
-- **Festival Rim Easter Eggs**: Red-and-gold lanterns on New Year's Eve &amp; Spring Festival, rising sky lanterns on Lantern Festival, bamboo zongzi leaves &amp; ripples on Dragon Boat Festival, starlit bridge on Qixi, golden full moon &amp; osmanthus on Mid-Autumn Festival, plus Qingming and New Year sparks.
+- **Festival Rim Easter Eggs**: On New Year, New Year's Eve &amp; Spring Festival a long string of firecrackers winds down the sidebar edge: **click to set them off**, and they grow back. Lanterns hang above the composer. Season, festival and background stack: in winter the snow keeps falling and settles on the composer and the lanterns, with fireworks behind. Rising sky lanterns on Lantern Festival, bamboo zongzi leaves &amp; ripples on Dragon Boat Festival, starlit bridge on Qixi, golden full moon &amp; osmanthus on Mid-Autumn Festival, plus a green bough for Qingming and Double Ninth.
 
 ### 4. Glass Craft, Motion &amp; Clean Settings
 - **Three Glass Materials + Blur Slider**: Liquid (default) / Matte / Frosted / Off with an `8px–36px` blur slider; automatically degrades for reduced transparency, high contrast, and forced colours.
@@ -78,7 +78,7 @@ If DSH Web is already running, restart it as prompted after installation. Each p
 ## Make it yours
 
 - Open **Settings → Bloom** to pick from the 15-swatch palette grid, glass materials, light/dark backgrounds, seasonal scenes, and motion controls.
-- Once inside a conversation, use the top-bar theme button for quick palette, light/dark mode, and seasonal scene switching.
+- Once inside a conversation, use the top-bar theme button for palette, light/dark mode, seasonal scene, festival effects, background and the clock.
 - See [docs/SPECS.md](docs/SPECS.md) for architecture boundaries, config matrix, and quality gates; see [Contributing](CONTRIBUTING.md) and [Bloom Web validation](skills/bloom-web-ui/SKILL.md) for local development.
 
 ## More from the author

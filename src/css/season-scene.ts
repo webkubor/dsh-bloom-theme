@@ -162,8 +162,6 @@ body[data-bloom-glass="solid"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::
 body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
 body[data-bloom-frost="off"] :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after,
 body[data-bloom-frost="off"] .dsh-bloom-composer-frost { display: none; }
-/* 关掉季节边框后标签只留时辰。 */
-body[data-bloom-frost="off"] .dsh-bloom-season-pill__season { display: none; }
 @media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::before,
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
@@ -320,8 +318,7 @@ body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-hub-inner { fill: #8
 body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label { fill: rgba(46, 36, 24, 0.74); }
 body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label.is-active { fill: #6e3f08; }
 body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-sub { fill: rgba(62, 44, 22, 0.86); }
-body[data-bloom-frost="off"] .dsh-bloom-shichen-clock,
-body[data-bloom-frost="off"] .dsh-bloom-season-scene { display: none; }
+body[data-bloom-clock="off"] .dsh-bloom-shichen-clock { display: none; }
 `
   return css
 }

@@ -1,3 +1,4 @@
+import { festoonCSS } from './festoon.js'
 import { settingsCSS } from './settings.js'
 import { seasonSceneCSS } from './season-scene.js'
 /**
@@ -689,14 +690,20 @@ body:not([data-ds-dark-theme]) .dsh-bloom-ambience[data-scheme="dark"] { display
 
 /* 快捷面板里的季节边框：与设置页是同一个选项。 */
 .dsh-bloom-season-choice__row { padding: 0 14px; }
-.dsh-bloom-ambience-choice { padding: 0 14px; }
+.dsh-bloom-ambience-choice, .dsh-bloom-clock-choice, .dsh-bloom-festival-choice__row { padding: 0 14px; }
+.dsh-bloom-festival-select { width: 156px; }
+.dsh-bloom-festival-choice__row .dsh-bloom-festival-select { width: 100%; }
+.dsh-bloom-note { margin: 5px 14px 0; font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary, #777); }
+.dsh-bloom-note[hidden] { display: none; }
+.dsh-bloom-row .dsh-bloom-note { margin: 0; flex-basis: 100%; text-align: right; }
+.dsh-bloom-group__body > .dsh-bloom-note { margin: 0; padding: 11px 14px; }
 body[data-ds-dark-theme] .dsh-bloom-ambience-choice[data-scheme="light"] { display: none; }
 body:not([data-ds-dark-theme]) .dsh-bloom-ambience-choice[data-scheme="dark"] { display: none; }
 .dsh-bloom-season-choice__label { font-size: 11px; line-height: 1; color: var(--dsw-alias-label-secondary, #777); }
 .dsh-bloom-menu[lang="en"] .dsh-bloom-season-choice__label { font-size: 10px; letter-spacing: -.02em; }
 .dsh-bloom-appearance__btn[data-active="true"] .dsh-bloom-season-choice__label { color: var(--bloom-accent, #6b8f71); }
-/* 「关闭玻璃」时没有季节边框，选项也不出现。 */
-body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
+/* 「关闭玻璃」时背景和四季微景都不画，选项换成一句说明。 */
+body[data-bloom-glass="solid"] :is(.dsh-bloom-season-choice, .dsh-bloom-festival-choice, .dsh-bloom-ambience-choice, .dsh-bloom-row[data-glass-row]) { display: none; }
 
 /* ── DSH 升级检查区块（紧贴 Bloom 版本行下方）── */
 /* 展开区分三组：本版更新 / DSH 版本 / 工具，组间 12px 留白加一条细线。
@@ -1021,4 +1028,4 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-hint {
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
 .dsh-bloom-settings-icon__svg { display: block; width: 100%; height: 100%; }
-` + settingsCSS() + seasonSceneCSS()
+` + settingsCSS() + seasonSceneCSS() + festoonCSS()

@@ -25,9 +25,9 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { AWAITING, awaitingRelease, classifyIssues, nonChineseUserCommits } from './preflight-rules.mjs'
+import { AWAITING, awaitingRelease, classifyIssues, nonChineseEntries, nonChineseUserCommits } from './preflight-rules.mjs'
 import { dirname, resolve } from 'node:path'
-import { bundled, extractChangelog, visibleSections } from './changelog-lib.mjs'
+import { bundled, extractChangelog, versionSection, visibleSections } from './changelog-lib.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (p) => readFileSync(resolve(root, p), 'utf8')
@@ -318,13 +318,15 @@ head('待发布提交与更新说明')
       : ok(`展示媒体配置正常（release-media.json = ${mediaVer ?? '未配置'}）`)
 
     const english = nonChineseUserCommits(log)
-    english.length === 0
-      ? ok(`${lastTag} 之后的用户可见提交标题均为中文`)
-      : bad(`发现 ${english.length} 条英文用户可见提交（请统一中文，避免 Release 中英混杂）：\n      ` + english.join('\n      '))
+    // 已合入的标题改不了，用户读到的是更新说明：main 上提醒，候选版查说明本身
+    if (english.length > 0) skip(`${english.length} 条提交标题是英文，Release PR 的更新说明里要改成中文：\n      ` + english.join('\n      '))
+    else ok(`${lastTag} 之后的用户可见提交标题均为中文`)
   }
 
   // 面板「本版更新」的内容：CHANGELOG 有这一版，就必须能认出条目，且已经打进产物
   const { items } = extractChangelog(read('CHANGELOG.md'), pkg.version, visibleSections(JSON.parse(read('release-please-config.json'))))
+  const foreign = nonChineseEntries(versionSection(read('CHANGELOG.md'), pkg.version) ?? '')
+  if (foreign.length > 0) bad(`${pkg.version} 的更新说明里有 ${foreign.length} 条英文：\n      ` + foreign.join('\n      '))
   if (items.length === 0) bad(`CHANGELOG 里认不出 ${pkg.version} 的更新条目，面板「本版更新」会是空的`)
   else if (!bundled(read('lib/client.js'), items)) bad(`lib/client.js 里没有 ${pkg.version} 的更新说明，先 npm run build`)
   else ok(`面板「本版更新」有 ${items.length} 条，已打进产物`)

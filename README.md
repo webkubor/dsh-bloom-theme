@@ -15,7 +15,7 @@
   <strong><a href="#安装">安装</a></strong> · <a href="#特色亮点一览">特色亮点</a> · <a href="#看看颜色">15 套配色</a> · <a href="#开始搭配">快速上手</a> · <a href="docs/SPECS.md">SPECS</a>
 </p>
 
-![Bloom 0.37.0 四季打字粒子与发送抖落演示：局部脏区清绘、真实发送抖落](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.37.0/bloom-demo-v0.37.0.gif)
+![Bloom 0.38.0 冬天过元旦演示：夜空烟花、飘雪积雪、灯笼、可点燃的鞭炮与右下角时辰钟](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.38.0/bloom-demo-v0.38.0.gif)
 
 ## 为什么选择 Bloom？
 

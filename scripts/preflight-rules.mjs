@@ -30,3 +30,7 @@ export const nonChineseUserCommits = (log) =>
     .filter((line) => /^[0-9a-f]+\s+(?:feat|fix|perf)(?:\([^)]*\))?!?:/i.test(line))
     .filter((line) => !/^[0-9a-f]+\s+(?:feat|fix|perf)\((?:release|ci|docs|test|chore)\)!?:/i.test(line))
     .filter((line) => !/[\u4e00-\u9fff]/.test(line))
+
+/** 这一版更新说明里没写成中文的条目（输入是 CHANGELOG 里该版本那一节）。 */
+export const nonChineseEntries = (section) =>
+  section.split('\n').filter((line) => /^\* /.test(line) && !/[\u4e00-\u9fff]/.test(line))

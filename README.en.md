@@ -15,7 +15,7 @@
   <strong><a href="#install">Install</a></strong> · <a href="#highlights">Highlights</a> · <a href="#explore-the-colours">15 Palettes</a> · <a href="#make-it-yours">Quick start</a> · <a href="docs/SPECS.md">SPECS</a>
 </p>
 
-![Bloom 0.37.0 seasonal typing sparks and send burst demo: localized dirty-rect canvas with real send signal](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.37.0/bloom-demo-v0.37.0.gif)
+![Bloom 0.38.0 winter New Year demo: night fireworks, settling snow, lanterns, clickable firecrackers and the corner shichen clock](https://raw.githubusercontent.com/webkubor/dsh-bloom-theme/main/assets/showcase/v0.38.0/bloom-demo-v0.38.0.gif)
 
 ## Why Bloom?
 

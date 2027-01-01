@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { awaitingRelease, classifyIssues, nonChineseUserCommits } from '../scripts/preflight-rules.mjs'
+import { awaitingRelease, classifyIssues, nonChineseEntries, nonChineseUserCommits } from '../scripts/preflight-rules.mjs'
 
 const issue = (number, labels = [], comments = []) =>
   ({ number, title: `t${number}`, labels: labels.map((name) => ({ name })), comments: comments.map((body) => ({ body })) })
@@ -24,4 +24,10 @@ test('只拦面向用户的英文提交标题', () => {
   const log = ['a1 fix(ui): repair header', 'a2 fix(ui): 修复顶栏', 'a3 chore: bump', 'a4 fix(ci): speed up', 'a5 feat!: drop old host'].join('\n')
   assert.deepEqual(nonChineseUserCommits(log).map((l) => l.slice(0, 2)), ['a1', 'a5'])
   assert.deepEqual(nonChineseUserCommits(''), [])
+})
+
+test('更新说明里的英文条目会被挑出来', () => {
+  const section = ['### 缺陷修复', '', '* 修复顶栏 ([a1](https://x))', '* **ui:** repair header ([a2](https://x))'].join('\n')
+  assert.deepEqual(nonChineseEntries(section), ['* **ui:** repair header ([a2](https://x))'])
+  assert.deepEqual(nonChineseEntries(''), [])
 })

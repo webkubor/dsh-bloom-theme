@@ -287,9 +287,9 @@ body[data-ds-dark-theme][data-bloom-ambience-dark="matrix"] .dsh-bloom-ripples {
   overflow: hidden;
   pointer-events: none;
   mix-blend-mode: screen;
-  opacity: 0.92;
-  -webkit-mask-image: radial-gradient(ellipse 52% 44% at 54% 56%, rgba(0, 0, 0, 0.10) 24%, rgba(0, 0, 0, 0.85) 70%, black 100%);
-  mask-image: radial-gradient(ellipse 52% 44% at 54% 56%, rgba(0, 0, 0, 0.10) 24%, rgba(0, 0, 0, 0.85) 70%, black 100%);
+  opacity: 0.72;
+  -webkit-mask-image: radial-gradient(ellipse 56% 48% at 54% 56%, rgba(0, 0, 0, 0.08) 26%, rgba(0, 0, 0, 0.78) 72%, black 100%);
+  mask-image: radial-gradient(ellipse 56% 48% at 54% 56%, rgba(0, 0, 0, 0.08) 26%, rgba(0, 0, 0, 0.78) 72%, black 100%);
 }
 
 body[data-ds-dark-theme][data-bloom-ambience-dark="fireworks"] .dsh-bloom-fireworks {

@@ -76,7 +76,7 @@ function sampleShift(c0: RGB, c1: RGB, c2: RGB, progress: number): string {
   return `rgb(${r | 0},${g | 0},${b | 0})`
 }
 
-const MAX_SPARKS = 1100
+const MAX_SPARKS = 680
 
 let disposeFireworks: (() => void) | undefined
 
@@ -156,33 +156,34 @@ export function initFireworks(): () => void {
   }
 
   const spawnShell = (targetX?: number, targetY?: number) => {
-    if (width <= 0 || height <= 0 || shells.length >= 10) return
+    if (width <= 0 || height <= 0 || shells.length >= 4) return
     const sidebar = document.querySelector<HTMLElement>('[class*="_sidebarCol"]')
-    const minX = sidebar ? Math.min(width * 0.35, sidebar.getBoundingClientRect().right + 42) : width * 0.06
-    const span = Math.max(240, width - minX - 42)
+    const minX = sidebar ? Math.min(width * 0.35, sidebar.getBoundingClientRect().right + 48) : width * 0.08
+    const span = Math.max(240, width - minX - 48)
     let tx = targetX
     if (tx === undefined) {
       const band = Math.random()
-      // 铺满主画布高空左/中上/右三区，避开侧栏与正中输入框
-      if (band < 0.38) tx = minX + span * (0.05 + Math.random() * 0.30)
-      else if (band < 0.76) tx = minX + span * (0.65 + Math.random() * 0.30)
-      else tx = minX + span * (0.28 + Math.random() * 0.44)
+      // 落在主画布高空左/右两侧为主，留出正中安静阅读区
+      if (band < 0.44) tx = minX + span * (0.06 + Math.random() * 0.28)
+      else if (band < 0.88) tx = minX + span * (0.66 + Math.random() * 0.28)
+      else tx = minX + span * (0.34 + Math.random() * 0.32)
     }
-    const ty = targetY ?? height * (0.09 + Math.random() * 0.32)
-    const startX = Math.max(minX, Math.min(width - 32, tx + (Math.random() - 0.5) * 110))
-    const startY = height * (0.90 + Math.random() * 0.07)
-    const flight = 26 + Math.random() * 14
+    const ty = targetY ?? height * (0.12 + Math.random() * 0.26)
+    const startX = Math.max(minX, Math.min(width - 36, tx + (Math.random() - 0.5) * 90))
+    const startY = height * (0.90 + Math.random() * 0.06)
+    // 慢速升空，舒缓从容
+    const flight = 48 + Math.random() * 18
     const pick = COLOR_SHIFTS[Math.floor(Math.random() * COLOR_SHIFTS.length)]
     const r = Math.random()
-    const style: Shell['style'] = r < 0.36 ? 'peony' : r < 0.62 ? 'double' : r < 0.84 ? 'willow' : 'ring'
-    // 大、中、小三档尺寸拉开层次
+    const style: Shell['style'] = r < 0.42 ? 'peony' : r < 0.72 ? 'willow' : r < 0.88 ? 'double' : 'ring'
+    // 小/中/大三档，大烟花缓缓舒展成大范围优雅光球
     const sr = Math.random()
-    const scale = sr < 0.30 ? 0.68 : sr < 0.72 ? 1.08 : 1.52
+    const scale = sr < 0.28 ? 0.72 : sr < 0.68 ? 1.12 : 1.56
     shells.push({
       x: startX,
       y: startY,
       vx: (tx - startX) / flight,
-      vy: (ty - startY) / flight - 0.5 * 0.042 * flight,
+      vy: (ty - startY) / flight - 0.5 * 0.022 * flight,
       targetY: ty,
       color: pick[3],
       scale,
@@ -193,7 +194,6 @@ export function initFireworks(): () => void {
 
   const burst = (shell: Shell) => {
     const pick = COLOR_SHIFTS[Math.floor(Math.random() * COLOR_SHIFTS.length)]
-    const alt = COLOR_SHIFTS[(COLOR_SHIFTS.indexOf(pick) + 2) % COLOR_SHIFTS.length]
     const room = Math.max(0, MAX_SPARKS - sparks.length)
     if (room < 18) return
     const sc = shell.scale
@@ -202,61 +202,60 @@ export function initFireworks(): () => void {
       x: shell.x,
       y: shell.y,
       r: 10 * sc,
-      maxR: (shell.style === 'willow' ? 145 : 120) * sc,
+      maxR: (shell.style === 'willow' ? 150 : 128) * sc,
       life: 0,
-      maxLife: 24,
+      maxLife: 34,
       color: pick[3],
     })
 
     if (shell.style === 'ring' || shell.style === 'double') {
-      const outerCount = Math.min(Math.round(52 * sc), Math.floor(room * 0.62))
-      const innerCount = Math.min(Math.round(30 * sc), room - outerCount)
+      const outerCount = Math.min(Math.round(42 * sc), Math.floor(room * 0.65))
+      const innerCount = Math.min(Math.round(22 * sc), room - outerCount)
       for (let i = 0; i < outerCount; i++) {
-        const a = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.06
-        const sp = (3.6 + Math.random() * (shell.style === 'double' ? 1.4 : 0.65)) * sc
+        const a = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.05
+        // 低初速 + 极小阻力 + 长寿命 = 慢镜头里缓缓舒展的大范围烟花
+        const sp = (2.3 + Math.random() * (shell.style === 'double' ? 0.75 : 0.35)) * sc
         sparks.push({
           x: shell.x, y: shell.y,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0, maxLife: 62 + Math.random() * 26,
-          size: (1.9 + Math.random() * 0.9) * Math.min(1.25, 0.78 + sc * 0.3),
+          life: 0, maxLife: 118 + Math.random() * 38,
+          size: (1.25 + Math.random() * 0.55) * Math.min(1.2, 0.8 + sc * 0.25),
           c0: pick[0], c1: pick[1], c2: pick[2],
-          gravity: 0.028, drag: 0.971, twinkle: true, trail: [],
+          gravity: 0.014, drag: 0.981, twinkle: true, trail: [],
         })
       }
       for (let i = 0; i < innerCount; i++) {
-        const a = (i / innerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.08
-        const sp = (1.9 + Math.random() * 0.65) * sc
+        const a = (i / innerCount) * Math.PI * 2
+        const sp = (1.25 + Math.random() * 0.3) * sc
         sparks.push({
           x: shell.x, y: shell.y,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0, maxLife: 50 + Math.random() * 20,
-          size: (1.6 + Math.random() * 0.7) * Math.min(1.2, 0.75 + sc * 0.28),
-          c0: alt[0], c1: alt[1], c2: alt[2],
-          gravity: 0.024, drag: 0.972, twinkle: i % 2 === 0, trail: [],
+          life: 0, maxLife: 96 + Math.random() * 30,
+          size: (1.05 + Math.random() * 0.45) * Math.min(1.15, 0.78 + sc * 0.22),
+          c0: pick[0], c1: pick[2], c2: pick[1],
+          gravity: 0.012, drag: 0.982, twinkle: false, trail: [],
         })
       }
       return
     }
 
     const isWillow = shell.style === 'willow'
-    const count = Math.min(Math.round((isWillow ? 68 : 82) * sc), room)
+    const count = Math.min(Math.round((isWillow ? 52 : 62) * sc), room)
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2
-      const sp = ((isWillow ? 1.7 : 2.1) + Math.random() * (isWillow ? 3.6 : 4.5)) * sc
-      const useAlt = !isWillow && i % 4 === 0
-      const p = useAlt ? alt : pick
+      const sp = ((isWillow ? 1.15 : 1.35) + Math.random() * (isWillow ? 2.1 : 2.6)) * sc
       sparks.push({
         x: shell.x, y: shell.y,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         life: 0,
-        maxLife: (isWillow ? 92 : 68) + Math.random() * 34,
-        size: (isWillow ? 1.55 + Math.random() * 0.8 : 1.75 + Math.random() * 1.15) * Math.min(1.28, 0.75 + sc * 0.32),
-        c0: p[0],
-        c1: isWillow ? [255, 206, 84] : p[1],
-        c2: isWillow ? [255, 108, 52] : p[2],
-        gravity: isWillow ? 0.044 : 0.028,
-        drag: isWillow ? 0.969 : 0.972,
-        twinkle: !isWillow && i % 2 === 0,
+        maxLife: (isWillow ? 148 : 116) + Math.random() * 44,
+        size: (isWillow ? 1.15 + Math.random() * 0.5 : 1.25 + Math.random() * 0.65) * Math.min(1.2, 0.8 + sc * 0.24),
+        c0: pick[0],
+        c1: isWillow ? [255, 206, 92] : pick[1],
+        c2: isWillow ? [255, 118, 62] : pick[2],
+        gravity: isWillow ? 0.024 : 0.015,
+        drag: isWillow ? 0.980 : 0.982,
+        twinkle: !isWillow && i % 3 === 0,
         trail: [],
       })
     }
@@ -285,10 +284,10 @@ export function initFireworks(): () => void {
     lastTs = ts
 
     if (ts >= nextLaunchAt) {
-      // 像流星雨那样支持 2~4 发齐射，夜空常驻 5~8 朵大大小小的烟花
-      const salvo = Math.random() < 0.35 ? 3 : Math.random() < 0.78 ? 2 : 1
-      for (let k = 0; k < salvo; k++) spawnShell()
-      nextLaunchAt = ts + 380 + Math.random() * 340
+      // 从容舒缓：以单发为主、偶发双发错落，不抢视觉
+      spawnShell()
+      if (Math.random() < 0.28) spawnShell()
+      nextLaunchAt = ts + 1250 + Math.random() * 950
     }
 
     ctx.save()
@@ -324,7 +323,7 @@ export function initFireworks(): () => void {
       if (s.trail.length > 8) s.trail.shift()
       s.x += s.vx * dt
       s.y += s.vy * dt
-      s.vy += 0.042 * dt
+      s.vy += 0.022 * dt
 
       for (let j = 1; j < s.trail.length; j++) {
         const frac = j / s.trail.length

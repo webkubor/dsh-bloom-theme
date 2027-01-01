@@ -62,6 +62,7 @@ export function initSnowfall(): () => void {
   canvas.id = SNOWFALL_ID
   canvas.setAttribute('aria-hidden', 'true')
   let disposed = false
+  let wanted = false
   let frame = 0
   let last = 0
   let flakes: Flake[] = []
@@ -109,11 +110,13 @@ export function initSnowfall(): () => void {
     if (disposed) return
     const winter = readFrostEnabled() && !isGlassOff() && resolveSeason() === 'winter'
     document.body.toggleAttribute(SNOWING_ATTR, winter)
-    if (!winter || document.hidden || !isMotionAllowed()) return stop()
+    wanted = winter && !document.hidden && isMotionAllowed()
+    // 装饰层比这里晚挂上；挂到 body 会被压在应用底下，等它出现再画
+    const host = document.querySelector('.dsh-bloom-overlay')
+    if (!wanted || !host) return stop()
     const dark = document.body.hasAttribute('data-ds-dark-theme')
     sprite = flakeSprite(dark)
     scale = dark ? 1 : 1.4
-    const host = document.querySelector('.dsh-bloom-overlay') ?? document.body
     if (canvas.parentElement !== host) host.append(canvas)
     if (frame) return
     last = performance.now()
@@ -123,7 +126,7 @@ export function initSnowfall(): () => void {
 
   const stopDomObserver = subscribeDomMutations((records) => {
     const changed = records.some((r) => r.type === 'attributes' && r.target === document.body && WATCHED.has(r.attributeName ?? ''))
-    if (changed || (frame && !canvas.isConnected)) sync()
+    if (changed || (wanted && !canvas.isConnected)) sync()
   })
   const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   motionQuery?.addEventListener('change', sync)

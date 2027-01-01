@@ -27,7 +27,7 @@ const { outputFiles } = await build({
       import './test/slot-fixture.mjs';
       import { makeLocale } from './test/fixtures/locale.mjs';
       import { buildSparkles, applyMeteorDensity, writeMeteorDensity } from './src/starlight.ts';
-      import { buildDetailEl } from './src/detail.ts';
+      import { buildDetailEl } from './src/settings.ts';
       import { buildBloomCSS } from './src/tokens.ts';
       import { ADAPTIVE_CSS } from './src/css/adaptive.ts';
       import { BACKGROUND_CSS } from './src/css/background.ts';

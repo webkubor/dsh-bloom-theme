@@ -5,7 +5,7 @@
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { readFrostEnabled } from './dom.js'
 import { getLang, LANG_CHANGE_EVENT, tr } from './lang.js'
-import { readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
+import { COMPOSER_CARD, findComposerCard, readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
 import { resolveCalendarMoment } from './solar-festival.js'
 
 export const SHICHEN_CLOCK_ID = 'dsh-bloom-shichen-clock'
@@ -126,6 +126,13 @@ export function buildShichenClockLayer(doc: Document): HTMLElement {
   return el
 }
 
+function addsComposerCard(record: MutationRecord): boolean {
+  for (const node of record.addedNodes) {
+    if (node instanceof Element && (node.matches(COMPOSER_CARD) || node.querySelector(COMPOSER_CARD))) return true
+  }
+  return false
+}
+
 export function initShichenClock(): () => void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
   disposeClock?.()
@@ -135,6 +142,8 @@ export function initShichenClock(): () => void {
   let layer: HTMLElement | null = null
   let lastKey = ''
   let timer: number | undefined
+  let card: HTMLElement | null = null
+  let cardDirty = true
 
   const getOrCreateLayer = (): HTMLElement | null => {
     const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${SHICHEN_CLOCK_ID}`))
@@ -154,6 +163,16 @@ export function initShichenClock(): () => void {
     return created
   }
 
+  const isCrowded = () => {
+    if (window.innerWidth < 1140) return true
+    if (cardDirty || (card && !(card.isConnected && card.matches(COMPOSER_CARD)))) {
+      card = findComposerCard()
+      cardDirty = false
+    }
+    const cardRight = card?.getBoundingClientRect().right ?? 0
+    return cardRight > 0 && window.innerWidth - cardRight < 184
+  }
+
   const sync = () => {
     if (disposed) return
     if (!layer?.isConnected) {
@@ -162,12 +181,8 @@ export function initShichenClock(): () => void {
     }
     if (!layer) return
 
-    const card = document.querySelector<HTMLElement>('div[class*="_composer"] div[class*="_card"], [data-composer-seat] div[class*="_card"]')
-    const cardRight = card ? card.getBoundingClientRect().right : 0
-    const rightGutter = cardRight > 0 ? window.innerWidth - cardRight : window.innerWidth
-    const narrow = window.innerWidth < 1140 || rightGutter < 184
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
-    if (!readFrostEnabled() || narrow || modalOpen) {
+    if (!readFrostEnabled() || modalOpen || isCrowded()) {
       if (!layer.hidden) layer.hidden = true
       return
     }
@@ -187,8 +202,18 @@ export function initShichenClock(): () => void {
     if (layer.hidden) layer.hidden = false
   }
 
+  const rescan = () => {
+    cardDirty = true
+    sync()
+  }
+
+  // 弹窗开关很频繁，只走 sync，不全页查找输入框。
   const modals = watchModals(sync)
   const stopDomObserver = subscribeDomMutations((records) => {
+    if (records.some(addsComposerCard)) {
+      rescan()
+      return
+    }
     for (const rec of records) {
       if (rec.type === 'attributes' && (
         rec.attributeName === 'data-bloom-frost' ||
@@ -203,13 +228,13 @@ export function initShichenClock(): () => void {
     }
   })
 
-  const onVisible = () => { if (!document.hidden) sync() }
-  window.addEventListener('resize', sync, { passive: true })
-  window.addEventListener('focus', sync, { passive: true })
+  const onVisible = () => { if (!document.hidden) rescan() }
+  window.addEventListener('resize', rescan, { passive: true })
+  window.addEventListener('focus', rescan, { passive: true })
   window.addEventListener(LANG_CHANGE_EVENT, sync)
   document.addEventListener('transitionend', sync, { passive: true, capture: true })
   document.addEventListener('visibilitychange', onVisible)
-  timer = window.setInterval(sync, 60_000)
+  timer = window.setInterval(rescan, 60_000)
 
   sync()
 
@@ -218,8 +243,8 @@ export function initShichenClock(): () => void {
     if (timer !== undefined) window.clearInterval(timer)
     modals.dispose()
     stopDomObserver()
-    window.removeEventListener('resize', sync)
-    window.removeEventListener('focus', sync)
+    window.removeEventListener('resize', rescan)
+    window.removeEventListener('focus', rescan)
     window.removeEventListener(LANG_CHANGE_EVENT, sync)
     document.removeEventListener('transitionend', sync, true)
     document.removeEventListener('visibilitychange', onVisible)

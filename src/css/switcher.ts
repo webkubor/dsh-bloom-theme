@@ -721,10 +721,10 @@ body[data-bloom-glass="solid"] .dsh-bloom-season-choice { display: none; }
 .dsh-bloom-dsh-row--latest:not(:has([data-dsh-state])) { display: none; }
 /* 状态并到第一行时不再套底色，紧挨着刷新，读作一句「✓ 已是最新 ↻」。 */
 .dsh-bloom-dsh-update .dsh-bloom-dsh-spacer + .dsh-bloom-dsh-state[data-state] { padding: 0; background: none; font-size: 11px; }
-/* 三枚等宽小格，和上方分段条、色板同一套圆角与底色。 */
+/* 两枚等宽小格，和上方分段条、色板同一套圆角与底色。 */
 .dsh-bloom-tools {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   margin: 6px 14px 12px;
 }
@@ -926,7 +926,6 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-hint {
   color: oklch(78% 0.14 150);
 }
 
-/* 底栏作为分享面板的定位边界，使面板始终贴齐菜单右侧。 */
 .dsh-bloom-foot {
   position: relative;
   display: flex;
@@ -943,8 +942,6 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-hint {
   color: var(--dsw-alias-label-secondary, #777);
   text-decoration: none;
   transition: color .15s ease;
-  /* 「分享」是 button（要跑复制逻辑），其余是 a —— 这里把 button 的默认样式抹平，
-     两种标签在这一行必须长得一模一样。 */
   border: 0;
   padding: 0;
   background: none;
@@ -970,7 +967,7 @@ body[data-ds-dark-theme] .dsh-bloom-dsh-hint {
   outline-offset: 2px;
   border-radius: 4px;
 }
-/* 底栏一行装「版本入口 + 三个快链」，任何语言都不许折行（英文原文案曾把投票挤成两行） */
+/* 底栏一行装「版本入口 + 两个快链」，任何语言都不许折行（英文原文案曾把投票挤成两行） */
 .dsh-bloom-foot__links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .dsh-bloom-more { white-space: nowrap; }
 .dsh-bloom-foot__link { min-height: 28px; white-space: nowrap; }

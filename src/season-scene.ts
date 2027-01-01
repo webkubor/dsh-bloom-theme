@@ -1,8 +1,10 @@
 /**
- * 四季顶部氛围与输入框中国风装饰层（零常驻 rAF）：
- *   - 顶部飘落（雪花 / 花瓣 / 流萤 / 枫杏落叶）走纯 CSS GPU 合成动画，零主线程循环
- *   - 输入框上沿装饰（冬日积雪丘 / 春日青枝新芽 / 夏日微光 / 秋日框沿积叶）在局部小画布绘制，
- *     随时间缓慢积攒至封顶高度后自动停步；发送消息时抖落/惊散一部分后再慢慢积回
+ * 四季边框局部装饰层（零常驻 rAF，绝不全屏飘落）：
+ *   仅锚定在输入框上沿（及打开时的外观下拉面板上沿）上方 72px 局部区域：
+ *   - 冬：框上方局部落雪 + 框沿慢慢积起柔和雪层（封顶 15.5px，发送轻抖落）
+ *   - 春：框沿抽出中国风青枝、新芽与小桃花 + 框上方几片轻落花瓣
+ *   - 夏：框沿一角青荷嫩苞与水波微漪 + 框上方几只轻盈流萤
+ *   - 秋：框上方局部飘落朱砂枫叶与金银杏叶 + 框沿缓慢叠起几片落叶
  */
 import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { readFrostEnabled } from './dom.js'
@@ -12,10 +14,12 @@ export const SEASON_SCENE_ID = 'dsh-bloom-season-scene'
 
 const CARD_SEL = 'div[class*="_composer"] div[class*="_card"]'
 const SEAT_CARD_SEL = '[data-composer-seat] div[class*="_card"]'
-const WATCH_TARGETS = [CARD_SEL, SEAT_CARD_SEL, '#' + SEASON_SCENE_ID].join(', ')
+const MENU_SEL = '.dsh-bloom-menu[data-open="true"]'
+const WATCH_TARGETS = [CARD_SEL, SEAT_CARD_SEL, MENU_SEL, '#' + SEASON_SCENE_ID].join(', ')
 
 const SNOW_BINS = 72
 const SNOW_MAX_H = 15.5
+const LOCAL_H = 72
 const CROWN_H = 34
 const MAX_REST_LEAVES = 12
 
@@ -34,6 +38,10 @@ function findComposerCard(): HTMLElement | null {
   return document.querySelector<HTMLElement>(CARD_SEL) ?? document.querySelector<HTMLElement>(SEAT_CARD_SEL)
 }
 
+function findOpenMenu(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(MENU_SEL)
+}
+
 function isReducedMotion(): boolean {
   if (document.body?.getAttribute('data-bloom-motion') === 'reduced') return true
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -43,7 +51,7 @@ function changesSceneTargets(record: MutationRecord): boolean {
   if (record.type === 'attributes') {
     const a = record.attributeName
     return a === 'data-bloom-frost' || a === 'data-bloom-season-choice' || a === 'data-bloom-season-override' ||
-      a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-phase' || a === 'data-sending'
+      a === 'data-bloom-motion' || a === 'data-ds-dark-theme' || a === 'data-open'
   }
   for (const node of record.addedNodes) {
     if (node instanceof Element && (node.matches(WATCH_TARGETS) || node.querySelector(WATCH_TARGETS))) return true
@@ -59,39 +67,42 @@ function seededRand(seed: number): () => number {
   }
 }
 
-function buildFallHTML(season: Season): string {
-  const rand = seededRand(season.charCodeAt(0) * 9973 + 17)
+function buildLocalFallHTML(season: Season, compact = false): string {
+  const rand = seededRand(season.charCodeAt(0) * 9973 + (compact ? 41 : 17))
   if (season === 'winter') {
-    return Array.from({ length: 34 }, (_, i) => {
-      const left = (rand() * 100).toFixed(1)
-      const size = (2.4 + rand() * 3.8).toFixed(1)
-      const dur = (7.5 + rand() * 7).toFixed(1)
-      const delay = (-rand() * 14).toFixed(1)
-      const drift = (-28 + rand() * 56).toFixed(0)
-      const op = (0.45 + rand() * 0.45).toFixed(2)
-      const cls = i % 5 === 0 ? 'ss-flake ss-flake--star' : 'ss-flake'
+    const n = compact ? 10 : 20
+    return Array.from({ length: n }, (_, i) => {
+      const left = (4 + rand() * 92).toFixed(1)
+      const size = (2.2 + rand() * 2.8).toFixed(1)
+      const dur = (2.8 + rand() * 2.6).toFixed(1)
+      const delay = (-rand() * 5.2).toFixed(1)
+      const drift = (-14 + rand() * 28).toFixed(0)
+      const op = (0.55 + rand() * 0.4).toFixed(2)
+      const cls = i % 4 === 0 ? 'ss-flake ss-flake--star' : 'ss-flake'
       return `<i class="${cls}" style="left:${left}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s;--dx:${drift}px;--op:${op}"></i>`
     }).join('')
   }
   if (season === 'spring') {
     const tints = ['#ffd6e4', '#f8c2d6', '#b6e8c6', '#ffe4ee']
-    return Array.from({ length: 20 }, (_, i) => {
-      const left = (rand() * 100).toFixed(1)
-      const size = (5 + rand() * 4.5).toFixed(1)
-      const dur = (9 + rand() * 7).toFixed(1)
-      const delay = (-rand() * 16).toFixed(1)
-      const drift = (24 + rand() * 70).toFixed(0)
+    const n = compact ? 5 : 9
+    return Array.from({ length: n }, (_, i) => {
+      const left = (6 + rand() * 88).toFixed(1)
+      const size = (4.5 + rand() * 3.2).toFixed(1)
+      const dur = (3.4 + rand() * 2.8).toFixed(1)
+      const delay = (-rand() * 6).toFixed(1)
+      const drift = (12 + rand() * 28).toFixed(0)
       return `<i class="ss-petal" style="left:${left}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s;--dx:${drift}px;--c:${tints[i % tints.length]}"></i>`
     }).join('')
   }
   if (season === 'autumn') {
     const palette = ['#d65a3e', '#c94a36', '#e4a446', '#d88a3c', '#ebb956']
-    return Array.from({ length: 18 }, (_, i) => {
-      const left = (rand() * 100).toFixed(1)
-      const size = (10 + rand() * 7).toFixed(1)
-      const dur = (8.5 + rand() * 7).toFixed(1)
-      const delay = (-rand() * 15).toFixed(1)
-      const drift = (30 + rand() * 80).toFixed(0)
+    const n = compact ? 5 : 10
+    return Array.from({ length: n }, (_, i) => {
+      const left = (6 + rand() * 88).toFixed(1)
+      const size = (9 + rand() * 5.5).toFixed(1)
+      const dur = (3.2 + rand() * 2.6).toFixed(1)
+      const delay = (-rand() * 5.8).toFixed(1)
+      const drift = (14 + rand() * 32).toFixed(0)
       const color = palette[i % palette.length]
       const shape = i % 2 === 0
         ? '<path d="M12 2L14.6 7.8L20.5 7.2L16.2 11.4L19.4 16L13.5 15.2L12 21L10.5 15.2L4.6 16L7.8 11.4L3.5 7.2L9.4 7.8Z"/>'
@@ -99,12 +110,13 @@ function buildFallHTML(season: Season): string {
       return `<svg class="ss-leaf" viewBox="0 0 24 24" style="left:${left}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s;--dx:${drift}px;fill:${color}">${shape}</svg>`
     }).join('')
   }
-  return Array.from({ length: 14 }, (_, i) => {
-    const left = (6 + rand() * 88).toFixed(1)
-    const top = (8 + rand() * 78).toFixed(1)
-    const size = (6 + rand() * 6).toFixed(1)
-    const dur = (5 + rand() * 5).toFixed(1)
-    const delay = (-rand() * 10).toFixed(1)
+  const n = compact ? 4 : 8
+  return Array.from({ length: n }, (_, i) => {
+    const left = (8 + rand() * 84).toFixed(1)
+    const top = (18 + rand() * 52).toFixed(1)
+    const size = (5.5 + rand() * 4.5).toFixed(1)
+    const dur = (3.8 + rand() * 3.2).toFixed(1)
+    const delay = (-rand() * 6).toFixed(1)
     const cls = i % 3 === 0 ? 'ss-firefly ss-firefly--jade' : 'ss-firefly'
     return `<i class="${cls}" style="left:${left}%;top:${top}%;--sz:${size}px;--dur:${dur}s;--del:${delay}s"></i>`
   }).join('')
@@ -141,7 +153,7 @@ function drawGinkgoLeaf(ctx: CanvasRenderingContext2D, size: number): void {
   ctx.fill()
 }
 
-function drawSnowCrown(ctx: CanvasRenderingContext2D, w: number, profile: Float32Array, dark: boolean): void {
+function drawSnowCrown(ctx: CanvasRenderingContext2D, w: number, profile: Float32Array, dark: boolean, scale = 1): void {
   const n = profile.length
   const pad = 10
   const span = Math.max(40, w - pad * 2)
@@ -150,7 +162,7 @@ function drawSnowCrown(ctx: CanvasRenderingContext2D, w: number, profile: Float3
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1)
     const edgeFade = Math.sin(Math.PI * u) ** 0.55
-    const h = Math.min(SNOW_MAX_H, profile[i]) * edgeFade
+    const h = Math.min(SNOW_MAX_H, profile[i] * scale) * edgeFade
     pts.push([pad + u * span, baseY - h])
   }
 
@@ -238,8 +250,8 @@ function drawSpringCrown(ctx: CanvasRenderingContext2D, w: number, growth: numbe
 
   ctx.save()
   ctx.lineCap = 'round'
-  const lx = 24
-  const lSpan = Math.min(126, w * 0.22) * g
+  const lx = 22
+  const lSpan = Math.min(126, w * 0.34) * g
   ctx.beginPath()
   ctx.moveTo(lx, y0)
   ctx.bezierCurveTo(lx + lSpan * 0.26, y0 - 16 * g, lx + lSpan * 0.62, y0 - 21 * g, lx + lSpan, y0 - 12 * g)
@@ -252,38 +264,105 @@ function drawSpringCrown(ctx: CanvasRenderingContext2D, w: number, growth: numbe
   drawBlossom(lx + lSpan * 0.46, y0 - 17 * g, 4.8 * Math.max(0, (g - 0.25) / 0.75))
   drawBlossom(lx + lSpan * 0.88, y0 - 13 * g, 4.1 * Math.max(0, (g - 0.4) / 0.6))
 
-  const rx = w - 26
-  const rSpan = Math.min(104, w * 0.18) * g
-  ctx.beginPath()
-  ctx.moveTo(rx, y0)
-  ctx.bezierCurveTo(rx - rSpan * 0.28, y0 - 14 * g, rx - rSpan * 0.64, y0 - 18 * g, rx - rSpan, y0 - 10 * g)
-  ctx.strokeStyle = stemColor
-  ctx.lineWidth = 1.6
-  ctx.stroke()
-  drawLeaf(rx - rSpan * 0.35, y0 - 10.5 * g, -2.38, 15 * g)
-  drawLeaf(rx - rSpan * 0.68, y0 - 14.5 * g, -2.76, 16 * g)
-  drawBlossom(rx - rSpan * 0.56, y0 - 15.5 * g, 4.3 * Math.max(0, (g - 0.3) / 0.7))
-
-  for (const [i, u] of [0.34, 0.52, 0.68].entries()) {
-    const sx = w * u
-    const sg = Math.max(0, Math.min(1, (g - i * 0.1) / 0.78))
-    if (sg <= 0.05) continue
-    const h = (10 + (i % 2) * 3.5) * sg
+  if (w > 300) {
+    const rx = w - 24
+    const rSpan = Math.min(104, w * 0.22) * g
     ctx.beginPath()
-    ctx.moveTo(sx, y0)
-    ctx.quadraticCurveTo(sx + 1.5, y0 - h * 0.6, sx + 2, y0 - h)
+    ctx.moveTo(rx, y0)
+    ctx.bezierCurveTo(rx - rSpan * 0.28, y0 - 14 * g, rx - rSpan * 0.64, y0 - 18 * g, rx - rSpan, y0 - 10 * g)
     ctx.strokeStyle = stemColor
-    ctx.lineWidth = 1.35
+    ctx.lineWidth = 1.6
     ctx.stroke()
-    drawLeaf(sx + 2, y0 - h, -0.72, 9 * sg)
-    drawLeaf(sx + 2, y0 - h, -2.38, 8 * sg)
+    drawLeaf(rx - rSpan * 0.35, y0 - 10.5 * g, -2.38, 15 * g)
+    drawLeaf(rx - rSpan * 0.68, y0 - 14.5 * g, -2.76, 16 * g)
+    drawBlossom(rx - rSpan * 0.56, y0 - 15.5 * g, 4.3 * Math.max(0, (g - 0.3) / 0.7))
+
+    for (const [i, u] of [0.36, 0.52, 0.66].entries()) {
+      const sx = w * u
+      const sg = Math.max(0, Math.min(1, (g - i * 0.1) / 0.78))
+      if (sg <= 0.05) continue
+      const h = (10 + (i % 2) * 3.5) * sg
+      ctx.beginPath()
+      ctx.moveTo(sx, y0)
+      ctx.quadraticCurveTo(sx + 1.5, y0 - h * 0.6, sx + 2, y0 - h)
+      ctx.strokeStyle = stemColor
+      ctx.lineWidth = 1.35
+      ctx.stroke()
+      drawLeaf(sx + 2, y0 - h, -0.72, 9 * sg)
+      drawLeaf(sx + 2, y0 - h, -2.38, 8 * sg)
+    }
   }
   ctx.restore()
 }
 
-function drawAutumnCrown(ctx: CanvasRenderingContext2D, w: number, restLeaves: readonly RestLeaf[]): void {
+function drawSummerCrown(ctx: CanvasRenderingContext2D, w: number, dark: boolean): void {
   const y0 = CROWN_H - 2
-  for (const r of restLeaves) {
+  const padFill = dark ? 'rgba(92, 178, 144, 0.62)' : 'rgba(56, 142, 108, 0.62)'
+  const padRim = dark ? 'rgba(154, 232, 200, 0.72)' : 'rgba(84, 176, 140, 0.72)'
+  const budOuter = dark ? 'rgba(255, 186, 204, 0.90)' : 'rgba(226, 118, 148, 0.88)'
+  const budInner = dark ? 'rgba(255, 228, 236, 0.94)' : 'rgba(252, 194, 210, 0.92)'
+  const stem = dark ? 'rgba(116, 198, 162, 0.78)' : 'rgba(64, 146, 110, 0.78)'
+
+  ctx.save()
+  ctx.lineCap = 'round'
+  // 右上角一小簇青荷叶与含苞粉荷
+  const rx = w - 42
+  ctx.fillStyle = padFill
+  ctx.strokeStyle = padRim
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.ellipse(rx - 14, y0 - 4, 20, 6.2, -0.1, Math.PI, Math.PI * 2)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.ellipse(rx + 12, y0 - 2.5, 14, 4.4, 0.08, Math.PI, Math.PI * 2)
+  ctx.closePath()
+  ctx.fill()
+
+  ctx.beginPath()
+  ctx.moveTo(rx - 2, y0 - 1)
+  ctx.quadraticCurveTo(rx + 2, y0 - 11, rx + 5, y0 - 18)
+  ctx.strokeStyle = stem
+  ctx.lineWidth = 1.4
+  ctx.stroke()
+
+  ctx.save()
+  ctx.translate(rx + 5, y0 - 18)
+  ctx.rotate(0.18)
+  ctx.fillStyle = budOuter
+  ctx.beginPath()
+  ctx.moveTo(0, -7)
+  ctx.quadraticCurveTo(5.2, -2, 3.2, 4.2)
+  ctx.quadraticCurveTo(0, 6, -3.2, 4.2)
+  ctx.quadraticCurveTo(-5.2, -2, 0, -7)
+  ctx.fill()
+  ctx.fillStyle = budInner
+  ctx.beginPath()
+  ctx.moveTo(0, -5.8)
+  ctx.quadraticCurveTo(2.4, -1.5, 1.4, 3.5)
+  ctx.quadraticCurveTo(0, 4.5, -1.4, 3.5)
+  ctx.quadraticCurveTo(-2.4, -1.5, 0, -5.8)
+  ctx.fill()
+  ctx.restore()
+
+  // 框沿轻漾的几圈夏日水涟漪
+  ctx.strokeStyle = dark ? 'rgba(148, 234, 208, 0.36)' : 'rgba(62, 168, 138, 0.36)'
+  ctx.lineWidth = 1.1
+  const spots = w > 300 ? [[0.22, 18], [0.48, 24], [0.70, 15]] : [[0.28, 16]]
+  for (const [u, rad] of spots) {
+    ctx.beginPath()
+    ctx.ellipse(w * u, y0, rad, 3.5, 0, Math.PI, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function drawAutumnCrown(ctx: CanvasRenderingContext2D, w: number, restLeaves: readonly RestLeaf[], maxCount = MAX_REST_LEAVES): void {
+  const y0 = CROWN_H - 2
+  const subset = restLeaves.slice(0, maxCount)
+  for (const r of subset) {
     ctx.save()
     ctx.translate(r.u * w, y0 - r.offsetY)
     ctx.rotate(r.rot)
@@ -295,17 +374,24 @@ function drawAutumnCrown(ctx: CanvasRenderingContext2D, w: number, restLeaves: r
   }
 }
 
-function drawSummerCrown(ctx: CanvasRenderingContext2D, w: number, dark: boolean): void {
-  const y0 = CROWN_H - 2
-  ctx.save()
-  ctx.strokeStyle = dark ? 'rgba(148, 234, 208, 0.36)' : 'rgba(62, 168, 138, 0.36)'
-  ctx.lineWidth = 1.1
-  for (const [u, rx] of [[0.24, 18], [0.56, 24], [0.78, 15]] as const) {
-    ctx.beginPath()
-    ctx.ellipse(w * u, y0, rx, 3.6, 0, Math.PI, Math.PI * 2)
-    ctx.stroke()
-  }
-  ctx.restore()
+interface AnchorSlot {
+  box: HTMLElement
+  fall: HTMLElement
+  crown: HTMLCanvasElement
+  lastKey: string
+  compact: boolean
+}
+
+function createAnchorSlot(doc: Document, compact: boolean): AnchorSlot {
+  const box = doc.createElement('div')
+  box.className = 'dsh-bloom-season-scene__anchor'
+  box.hidden = true
+  const fall = doc.createElement('div')
+  fall.className = 'dsh-bloom-season-scene__fall'
+  const crown = doc.createElement('canvas')
+  crown.className = 'dsh-bloom-season-scene__crown'
+  box.append(fall, crown)
+  return { box, fall, crown, lastKey: '', compact }
 }
 
 export function buildSeasonSceneLayer(doc: Document): HTMLElement {
@@ -314,11 +400,6 @@ export function buildSeasonSceneLayer(doc: Document): HTMLElement {
   wrap.className = SEASON_SCENE_ID
   wrap.setAttribute('aria-hidden', 'true')
   wrap.hidden = true
-  const fall = doc.createElement('div')
-  fall.className = 'dsh-bloom-season-scene__fall'
-  const crown = doc.createElement('canvas')
-  crown.className = 'dsh-bloom-season-scene__crown'
-  wrap.append(fall, crown)
   return wrap
 }
 
@@ -329,13 +410,12 @@ export function initSeasonScene(): () => void {
   let disposed = false
   let ownsLayer = false
   let wrap: HTMLElement | null = null
-  let fallEl: HTMLElement | null = null
-  let crown: HTMLCanvasElement | null = null
+  let composerSlot: AnchorSlot | null = null
+  let menuSlot: AnchorSlot | null = null
   let observedCard: HTMLElement | null = null
   let ro: ResizeObserver | null = null
   let targetsDirty = true
   let activeSeason: Season | null = null
-  let lastCrownKey = ''
   let accumTimer: number | undefined
 
   const snowProfile = new Float32Array(SNOW_BINS)
@@ -360,6 +440,19 @@ export function initSeasonScene(): () => void {
     return created
   }
 
+  const ensureSlots = () => {
+    if (!wrap) return
+    if (!composerSlot || !composerSlot.box.isConnected) {
+      composerSlot = createAnchorSlot(document, false)
+      wrap.appendChild(composerSlot.box)
+    }
+    if (!menuSlot || !menuSlot.box.isConnected) {
+      menuSlot = createAnchorSlot(document, true)
+      menuSlot.box.style.zIndex = '82'
+      wrap.appendChild(menuSlot.box)
+    }
+  }
+
   const stopTimer = () => {
     if (accumTimer !== undefined) {
       window.clearInterval(accumTimer)
@@ -367,29 +460,43 @@ export function initSeasonScene(): () => void {
     }
   }
 
-  const drawCrown = (rect: DOMRect) => {
-    if (!crown || !activeSeason) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const w = Math.max(120, Math.round(rect.width))
-    const key = `${Math.round(rect.left)}:${Math.round(rect.top)}:${w}`
-    if (key !== lastCrownKey) {
-      lastCrownKey = key
-      crown.style.left = `${rect.left.toFixed(1)}px`
-      crown.style.top = `${(rect.top - CROWN_H + 2).toFixed(1)}px`
-      crown.style.width = `${w}px`
-      crown.style.height = `${CROWN_H}px`
-      crown.width = Math.round(w * dpr)
-      crown.height = Math.round(CROWN_H * dpr)
+  const renderSlot = (slot: AnchorSlot | null, rect: DOMRect | null) => {
+    if (!slot || !activeSeason) return
+    if (!rect || rect.width < 120 || rect.height <= 0) {
+      if (!slot.box.hidden) slot.box.hidden = true
+      return
     }
-    const ctx = crown.getContext('2d')
-    if (!ctx) return
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, w, CROWN_H)
-    const dark = document.body?.hasAttribute('data-ds-dark-theme') ?? true
-    if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark)
-    else if (activeSeason === 'spring') drawSpringCrown(ctx, w, springGrowth, dark)
-    else if (activeSeason === 'autumn') drawAutumnCrown(ctx, w, restLeaves)
-    else drawSummerCrown(ctx, w, dark)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = Math.round(rect.width)
+    const key = `${Math.round(rect.left)}:${Math.round(rect.top)}:${w}`
+    if (key !== slot.lastKey) {
+      slot.lastKey = key
+      slot.box.style.left = `${rect.left.toFixed(1)}px`
+      slot.box.style.top = `${(rect.top - LOCAL_H + 2).toFixed(1)}px`
+      slot.box.style.width = `${w}px`
+      slot.box.style.height = `${LOCAL_H}px`
+      slot.crown.style.width = `${w}px`
+      slot.crown.style.height = `${CROWN_H}px`
+      slot.crown.width = Math.round(w * dpr)
+      slot.crown.height = Math.round(CROWN_H * dpr)
+    }
+    const ctx = slot.crown.getContext('2d')
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, w, CROWN_H)
+      const dark = document.body?.hasAttribute('data-ds-dark-theme') ?? true
+      if (activeSeason === 'winter') drawSnowCrown(ctx, w, snowProfile, dark, slot.compact ? 0.62 : 1)
+      else if (activeSeason === 'spring') drawSpringCrown(ctx, w, springGrowth, dark)
+      else if (activeSeason === 'autumn') drawAutumnCrown(ctx, w, restLeaves, slot.compact ? 4 : MAX_REST_LEAVES)
+      else drawSummerCrown(ctx, w, dark)
+    }
+    if (slot.box.hidden) slot.box.hidden = false
+  }
+
+  const repaintBoth = () => {
+    renderSlot(composerSlot, observedCard?.isConnected ? observedCard.getBoundingClientRect() : null)
+    const menu = findOpenMenu()
+    renderSlot(menuSlot, menu?.isConnected ? menu.getBoundingClientRect() : null)
   }
 
   const seedSeason = (season: Season) => {
@@ -397,7 +504,8 @@ export function initSeasonScene(): () => void {
     stopTimer()
     const warmup = document.body?.hasAttribute('data-bloom-season-warmup') ?? false
     const reduced = isReducedMotion()
-    if (fallEl) fallEl.innerHTML = reduced ? '' : buildFallHTML(season)
+    if (composerSlot) composerSlot.fall.innerHTML = reduced ? '' : buildLocalFallHTML(season, false)
+    if (menuSlot) menuSlot.fall.innerHTML = reduced ? '' : buildLocalFallHTML(season, true)
 
     if (season === 'winter') {
       const base = warmup || reduced ? 12.2 : 3.2
@@ -411,14 +519,12 @@ export function initSeasonScene(): () => void {
           if (disposed || document.hidden || !observedCard?.isConnected) return
           let allFull = true
           for (let i = 0; i < SNOW_BINS; i++) {
-            const bump = 0.28 + Math.random() * 0.42
             if (snowProfile[i] < SNOW_MAX_H - 0.5) {
-              snowProfile[i] = Math.min(SNOW_MAX_H, snowProfile[i] + bump)
+              snowProfile[i] = Math.min(SNOW_MAX_H, snowProfile[i] + 0.3 + Math.random() * 0.42)
               allFull = false
             }
           }
-          const r = observedCard.getBoundingClientRect()
-          if (r.width >= 120) drawCrown(r)
+          repaintBoth()
           if (allFull) stopTimer()
         }, 2200)
       }
@@ -428,8 +534,7 @@ export function initSeasonScene(): () => void {
         accumTimer = window.setInterval(() => {
           if (disposed || document.hidden || !observedCard?.isConnected) return
           springGrowth = Math.min(1, springGrowth + 0.08)
-          const r = observedCard.getBoundingClientRect()
-          if (r.width >= 120) drawCrown(r)
+          repaintBoth()
           if (springGrowth >= 1) stopTimer()
         }, 2000)
       }
@@ -458,8 +563,7 @@ export function initSeasonScene(): () => void {
             kind: idx % 2 === 0 ? 'maple' : 'ginkgo',
             color: palette[idx % palette.length],
           })
-          const r = observedCard.getBoundingClientRect()
-          if (r.width >= 120) drawCrown(r)
+          repaintBoth()
         }, 2600)
       }
     }
@@ -470,11 +574,11 @@ export function initSeasonScene(): () => void {
     const refresh = targetsDirty || !wrap?.isConnected || observedCard?.isConnected === false
     if (refresh) {
       wrap = getOrCreateLayer()
-      fallEl = wrap?.querySelector<HTMLElement>('.dsh-bloom-season-scene__fall') ?? null
-      crown = wrap?.querySelector<HTMLCanvasElement>('.dsh-bloom-season-scene__crown') ?? null
-      lastCrownKey = ''
+      ensureSlots()
+      if (composerSlot) composerSlot.lastKey = ''
+      if (menuSlot) menuSlot.lastKey = ''
     }
-    if (!wrap || !crown) return
+    if (!wrap) return
 
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
     if (!readFrostEnabled() || modalOpen || document.hidden) {
@@ -490,10 +594,7 @@ export function initSeasonScene(): () => void {
         observedCard = card
         if (card && typeof ResizeObserver === 'function') {
           ro ??= new ResizeObserver(() => {
-            if (!disposed && observedCard?.isConnected && !wrap?.hidden) {
-              const r = observedCard.getBoundingClientRect()
-              if (r.width >= 120) drawCrown(r)
-            }
+            if (!disposed && !wrap?.hidden) repaintBoth()
           })
           ro.observe(card)
         }
@@ -504,14 +605,7 @@ export function initSeasonScene(): () => void {
     if (season !== activeSeason) seedSeason(season)
     wrap.dataset.bloomSeason = season
     if (wrap.hidden) wrap.hidden = false
-
-    const r = observedCard?.getBoundingClientRect()
-    if (r && r.width >= 120 && r.height > 0) {
-      crown.hidden = false
-      drawCrown(r)
-    } else {
-      crown.hidden = true
-    }
+    repaintBoth()
   }
 
   const modals = watchModals(sync)
@@ -528,12 +622,13 @@ export function initSeasonScene(): () => void {
     }
   })
 
-  const onResize = () => { lastCrownKey = ''; sync() }
+  const onResize = () => {
+    if (composerSlot) composerSlot.lastKey = ''
+    if (menuSlot) menuSlot.lastKey = ''
+    sync()
+  }
   const onScroll = (event: Event) => {
-    if (observedCard && scrollMoves(event, observedCard)) {
-      const r = observedCard.getBoundingClientRect()
-      if (r.width >= 120) drawCrown(r)
-    }
+    if (observedCard && scrollMoves(event, observedCard)) repaintBoth()
   }
   window.addEventListener('resize', onResize, { passive: true })
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })

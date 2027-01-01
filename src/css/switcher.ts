@@ -1642,27 +1642,44 @@ body[data-bloom-frost="off"] .dsh-bloom-season-pill__season { display: none; }
   :is(.dsh-bloom-menu, .dsh-bloom-composer-frost)::after { display: none; }
 }
 
-/* 十二时辰中国风罗盘时钟（页面右侧）与四季飘落/积攒画布层 */
+/* 十二时辰中国风罗盘时钟（页面右侧）与四季局部边框装饰层（仅锚定框沿上方，不全屏） */
 .dsh-bloom-season-scene {
   position: fixed;
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  overflow: hidden;
 }
 .dsh-bloom-season-scene[hidden] { display: none; }
-.dsh-bloom-season-scene__fall { position: absolute; inset: 0; overflow: hidden; }
-.dsh-bloom-season-scene__crown { position: fixed; z-index: 5; pointer-events: none; display: block; }
-.dsh-bloom-season-scene__crown[hidden] { display: none; }
+.dsh-bloom-season-scene__anchor {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dsh-bloom-season-scene__anchor[hidden] { display: none; }
+.dsh-bloom-season-scene__fall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 34%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 34%, #000 100%);
+}
+.dsh-bloom-season-scene__crown {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: none;
+  display: block;
+}
 @keyframes bloom-ss-fall {
-  0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
-  10% { opacity: var(--op, 0.85); }
-  88% { opacity: var(--op, 0.85); }
-  100% { transform: translate3d(var(--dx, 24px), 104vh, 0) rotate(240deg); opacity: 0; }
+  0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+  22% { opacity: var(--op, 0.88); }
+  85% { opacity: var(--op, 0.88); }
+  100% { transform: translate3d(var(--dx, 14px), 74px, 0) rotate(140deg); opacity: 0; }
 }
 @keyframes bloom-ss-firefly {
   0%, 100% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0.25; }
-  50% { transform: translate3d(16px, -18px, 0) scale(1.25); opacity: 0.95; }
+  50% { transform: translate3d(12px, -10px, 0) scale(1.25); opacity: 0.95; }
 }
 .ss-flake {
   position: absolute;

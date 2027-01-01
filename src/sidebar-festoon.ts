@@ -40,8 +40,13 @@ export function initSidebarFestoon(): () => void {
   let height = 0
   let ratio = 0
   let string: CrackerString | undefined
-  const reduced = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  const matchQuery = (q: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(q) : null)
+  const reduced = matchQuery('(prefers-reduced-motion: reduce)')
+  const forcedColors = matchQuery('(forced-colors: active)')
+  const moreContrast = matchQuery('(prefers-contrast: more)')
   let reducedMatches = reduced?.matches ?? false
+  let forcedColorsMatches = forcedColors?.matches ?? false
+  let moreContrastMatches = moreContrast?.matches ?? false
 
   const refreshMotion = () => {
     const attr = document.body?.getAttribute('data-bloom-motion')
@@ -128,7 +133,8 @@ export function initSidebarFestoon(): () => void {
     if (!el.isConnected) (document.querySelector('.dsh-bloom-overlay') ?? document.body).append(el)
     if (dirty || sidebar?.isConnected === false || card?.isConnected === false || header?.isConnected === false) findHosts()
     const today = resolveFestival()
-    const festival = !isGlassOff() && today && (WITH_CRACKERS.includes(today) || today === 'lantern') ? today : null
+    const glassOff = forcedColorsMatches || moreContrastMatches || isGlassOff()
+    const festival = !glassOff && today && (WITH_CRACKERS.includes(today) || today === 'lantern') ? today : null
     if (festival !== drawn) {
       drawn = festival
       height = 0
@@ -167,6 +173,14 @@ export function initSidebarFestoon(): () => void {
     reducedMatches = e ? e.matches : (reduced?.matches ?? false)
     sync()
   }
+  const onForcedColorsChange = (e?: MediaQueryListEvent) => {
+    forcedColorsMatches = e ? e.matches : (forcedColors?.matches ?? false)
+    sync()
+  }
+  const onMoreContrastChange = (e?: MediaQueryListEvent) => {
+    moreContrastMatches = e ? e.matches : (moreContrast?.matches ?? false)
+    sync()
+  }
   const onBlur = () => {
     winBlurred = true
     stopBlast(true)
@@ -195,6 +209,8 @@ export function initSidebarFestoon(): () => void {
   })
   const daily = window.setInterval(() => { if (!document.hidden) sync() }, 60_000)
   reduced?.addEventListener?.('change', onReducedChange)
+  forcedColors?.addEventListener?.('change', onForcedColorsChange)
+  moreContrast?.addEventListener?.('change', onMoreContrastChange)
   window.addEventListener('blur', onBlur)
   window.addEventListener('focus', onFocus)
   document.addEventListener('visibilitychange', onVisibility)
@@ -210,6 +226,8 @@ export function initSidebarFestoon(): () => void {
     modals.dispose()
     stopDomObserver()
     reduced?.removeEventListener?.('change', onReducedChange)
+    forcedColors?.removeEventListener?.('change', onForcedColorsChange)
+    moreContrast?.removeEventListener?.('change', onMoreContrastChange)
     window.removeEventListener('blur', onBlur)
     window.removeEventListener('focus', onFocus)
     document.removeEventListener('visibilitychange', onVisibility)

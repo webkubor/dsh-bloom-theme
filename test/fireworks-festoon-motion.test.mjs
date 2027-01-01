@@ -129,7 +129,37 @@ test('fireworks pauses on blur, resumes on focus, and follows reduced-motion and
   await page.evaluate(() => { window.dispatchEvent(new Event('focus')) })
   await page.waitForFunction(() => window.clearCount >= 3)
 
-  await page.evaluate(() => window.disposeFireworks())
+  // Dynamic forced-colors: active and prefers-contrast: more stop fireworks and release canvas, then recover when turned off.
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.waitForFunction(() => document.querySelector(`#${window.api.FIREWORKS_ID} canvas`)?.width === 0)
+  await page.evaluate(() => { window.clearCount = 0 })
+  await page.waitForTimeout(220)
+  assert.equal(await page.evaluate(() => window.clearCount), 0)
+
+  await page.emulateMedia({ forcedColors: 'none' })
+  await page.waitForFunction(() => window.clearCount >= 3)
+
+  await page.emulateMedia({ contrast: 'more' })
+  await page.waitForFunction(() => document.querySelector(`#${window.api.FIREWORKS_ID} canvas`)?.width === 0)
+  await page.evaluate(() => { window.clearCount = 0 })
+  await page.waitForTimeout(220)
+  assert.equal(await page.evaluate(() => window.clearCount), 0)
+
+  await page.emulateMedia({ contrast: 'no-preference' })
+  await page.waitForFunction(() => window.clearCount >= 3)
+
+  await page.evaluate(() => {
+    window.disposeFireworks()
+    window.clearCount = 0
+  })
+  await page.emulateMedia({ forcedColors: 'active', contrast: 'more', reducedMotion: 'reduce' })
+  await page.emulateMedia({ forcedColors: 'none', contrast: 'no-preference', reducedMotion: 'no-preference' })
+  await page.waitForTimeout(180)
+  const afterDispose = await page.evaluate(() => ({
+    clears: window.clearCount,
+    layer: document.getElementById(window.api.FIREWORKS_ID),
+  }))
+  assert.deepEqual(afterDispose, { clears: 0, layer: null })
 })
 
 test('sidebar festoon stops active blast and restores static canvas on blur, motion-off, and reduced-motion', async (t) => {
@@ -240,5 +270,49 @@ test('sidebar festoon stops active blast and restores static canvas on blur, mot
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForFunction(() => !document.getElementById(window.api.SIDEBAR_FESTOON_ID).disabled)
 
-  await page.evaluate(() => window.disposeFestoon())
+  // 4. Dynamic forced-colors: active and prefers-contrast: more hide festoon and stop active blast, then recover when turned off.
+  await ignite()
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.waitForFunction(() => {
+    const el = document.getElementById(window.api.SIDEBAR_FESTOON_ID)
+    return el.hidden && !el.hasAttribute('data-lit')
+  })
+  await page.evaluate(() => { window.festoonPaints = 0 })
+  await page.waitForTimeout(180)
+  assert.equal(await page.evaluate(() => window.festoonPaints), 0)
+
+  await page.emulateMedia({ forcedColors: 'none' })
+  await page.waitForFunction(() => {
+    const el = document.getElementById(window.api.SIDEBAR_FESTOON_ID)
+    return !el.hidden && !el.disabled
+  })
+
+  await ignite()
+  await page.emulateMedia({ contrast: 'more' })
+  await page.waitForFunction(() => {
+    const el = document.getElementById(window.api.SIDEBAR_FESTOON_ID)
+    return el.hidden && !el.hasAttribute('data-lit')
+  })
+  await page.evaluate(() => { window.festoonPaints = 0 })
+  await page.waitForTimeout(180)
+  assert.equal(await page.evaluate(() => window.festoonPaints), 0)
+
+  await page.emulateMedia({ contrast: 'no-preference' })
+  await page.waitForFunction(() => {
+    const el = document.getElementById(window.api.SIDEBAR_FESTOON_ID)
+    return !el.hidden && !el.disabled
+  })
+
+  await page.evaluate(() => {
+    window.disposeFestoon()
+    window.festoonPaints = 0
+  })
+  await page.emulateMedia({ forcedColors: 'active', contrast: 'more', reducedMotion: 'reduce' })
+  await page.emulateMedia({ forcedColors: 'none', contrast: 'no-preference', reducedMotion: 'no-preference' })
+  await page.waitForTimeout(180)
+  const afterDispose = await page.evaluate(() => ({
+    paints: window.festoonPaints,
+    el: document.getElementById(window.api.SIDEBAR_FESTOON_ID),
+  }))
+  assert.deepEqual(afterDispose, { paints: 0, el: null })
 })

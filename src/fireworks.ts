@@ -122,8 +122,13 @@ export function initFireworks(): () => void {
   const shells: Shell[] = []
   const sparks: Spark[] = []
   const flashes: Flash[] = []
-  const reduced = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  const matchQuery = (q: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(q) : null)
+  const reduced = matchQuery('(prefers-reduced-motion: reduce)')
+  const forcedColors = matchQuery('(forced-colors: active)')
+  const moreContrast = matchQuery('(prefers-contrast: more)')
   let reducedMatches = reduced?.matches ?? false
+  let forcedColorsMatches = forcedColors?.matches ?? false
+  let moreContrastMatches = moreContrast?.matches ?? false
 
   const canRun = () => !disposed && !document.hidden && !winBlurred && active && motionAllowed
 
@@ -409,7 +414,7 @@ export function initFireworks(): () => void {
   }
 
   const sync = () => {
-    active = isFireworksActive()
+    active = !forcedColorsMatches && !moreContrastMatches && isFireworksActive()
     motionAllowed = readMotionAllowed(reducedMatches)
     if (!canRun()) {
       stop()
@@ -425,6 +430,14 @@ export function initFireworks(): () => void {
 
   const onReducedChange = (e?: MediaQueryListEvent) => {
     reducedMatches = e ? e.matches : (reduced?.matches ?? false)
+    sync()
+  }
+  const onForcedColorsChange = (e?: MediaQueryListEvent) => {
+    forcedColorsMatches = e ? e.matches : (forcedColors?.matches ?? false)
+    sync()
+  }
+  const onMoreContrastChange = (e?: MediaQueryListEvent) => {
+    moreContrastMatches = e ? e.matches : (moreContrast?.matches ?? false)
     sync()
   }
 
@@ -465,6 +478,8 @@ export function initFireworks(): () => void {
   })
 
   reduced?.addEventListener?.('change', onReducedChange)
+  forcedColors?.addEventListener?.('change', onForcedColorsChange)
+  moreContrast?.addEventListener?.('change', onMoreContrastChange)
   window.addEventListener('blur', onBlur)
   window.addEventListener('focus', onFocus)
   window.addEventListener('resize', onResize, { passive: true })
@@ -477,6 +492,8 @@ export function initFireworks(): () => void {
     stop()
     stopObserver()
     reduced?.removeEventListener?.('change', onReducedChange)
+    forcedColors?.removeEventListener?.('change', onForcedColorsChange)
+    moreContrast?.removeEventListener?.('change', onMoreContrastChange)
     window.removeEventListener('blur', onBlur)
     window.removeEventListener('focus', onFocus)
     window.removeEventListener('resize', onResize)

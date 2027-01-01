@@ -18,7 +18,6 @@ const { outputFiles } = await build({
       import { SWITCHER_CSS } from './src/switcher.ts';
       import { injectCSS, applyEdgeGlowEnabled } from './src/dom.ts';
       import { initTypingGlow } from './src/typing.ts';
-      import { initHomeStudio, HOME_STUDIO_ID } from './src/home-studio.ts';
       import { teardownBloom } from './src/teardown.ts';
       window.bloom = {
         mountStyles() {
@@ -31,8 +30,6 @@ const { outputFiles } = await build({
         },
         applyEdgeGlowEnabled,
         initTypingGlow,
-        initHomeStudio,
-        HOME_STUDIO_ID,
         teardownBloom,
       };
     `,
@@ -146,31 +143,3 @@ for (const cfg of [
     await page.evaluate(() => { window.disposeTyping?.(); window.bloom.teardownBloom() })
   })
 }
-
-test('Home Studio shifts hero via body attribute and clears it on hide/dispose', async (t) => {
-  const { page } = await setup(t, { siblingCount: 10 })
-  await page.evaluate(() => { window.disposeHs = window.bloom.initHomeStudio() })
-  await page.waitForSelector('#dsh-bloom-home-studio:not([hidden])', { timeout: 5000 })
-
-  const openState = await page.evaluate(() => ({
-    attr: document.body.getAttribute('data-bloom-home-studio'),
-    transform: getComputedStyle(document.querySelector('.a_composerHero')).transform,
-  }))
-  assert.equal(openState.attr, 'open')
-  assert.notEqual(openState.transform, 'none')
-
-  await page.evaluate(() => {
-    document.querySelector('[data-conversation-content]').setAttribute('data-content-phase', 'active')
-    document.querySelector('.a_composerHero').className = 'a_composerInline'
-  })
-  await page.waitForFunction(() => document.body.getAttribute('data-bloom-home-studio') === null)
-
-  await page.evaluate(() => {
-    document.querySelector('[data-conversation-content]').setAttribute('data-content-phase', 'hero')
-    document.querySelector('.a_composerInline').className = 'a_composerHero'
-  })
-  await page.waitForFunction(() => document.body.getAttribute('data-bloom-home-studio') === 'open')
-
-  await page.evaluate(() => { window.disposeHs?.(); window.bloom.teardownBloom() })
-  assert.equal(await page.evaluate(() => document.body.getAttribute('data-bloom-home-studio')), null)
-})

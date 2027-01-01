@@ -45,7 +45,7 @@ const FOREGROUND_SELECTOR = [
   '[class*="_composer"]', '[class*="_dock"]', 'div[class*="_bubble"]',
   '[class*="_toolRow"]', '[class*="_toolChanges"]', '[class*="_sidebarCol"]',
   'header[class*="_header"]', '[data-turn-process]', '[data-turn-trigger]', '[data-disclosure-header]',
-  '.dsh-bloom-switcher', '.dsh-bloom-menu', '.dsh-bloom-detail', '.dsh-bloom-home-studio', '#dsh-bloom-update-banner',
+  '.dsh-bloom-switcher', '.dsh-bloom-menu', '.dsh-bloom-detail', '#dsh-bloom-update-banner',
 ].join(',')
 
 let disposeCurrent: (() => void) | undefined

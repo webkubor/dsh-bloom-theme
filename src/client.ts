@@ -39,18 +39,14 @@ import { SURFACES_CSS } from './css/surfaces.js'
 import {
   applyBlurStrength,
   applyEdgeGlowEnabled,
-  applyFontScale,
   applyFrostEnabled,
-  applyLineHeight,
   applyMotion,
   applyTextTone,
   initBatteryMotionGuard,
   injectCSS,
   readBlurStrength,
   readEdgeGlowEnabled,
-  readFontScale,
   readFrostEnabled,
-  readLineHeight,
   readMotion,
   readTextTone,
   readUpdateCheckEnabled,
@@ -107,8 +103,8 @@ function installSkin(): () => void {
     applyFrostEnabled(readFrostEnabled())
     applyEdgeGlowEnabled(readEdgeGlowEnabled())
     applyTextTone(readTextTone())
-    applyFontScale(readFontScale())
-    applyLineHeight(readLineHeight())
+    document.body.removeAttribute('data-bloom-font-scale')
+    document.body.removeAttribute('data-bloom-line-height')
     applyBlurStrength(readBlurStrength())
     initAppearanceSync()
     initAmbience()

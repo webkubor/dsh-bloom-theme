@@ -293,7 +293,7 @@ export function initComposerFrost(): () => void {
     for (const rec of records) {
       const n = rec.target
       const el = n instanceof Element ? n : n?.parentElement
-      if (!el?.closest(`#${COMPOSER_FROST_ID}, #dsh-bloom-home-studio, #dsh-bloom-typing-sparks, #dsh-bloom-ripples, #dsh-bloom-sparkles`)) {
+      if (!el?.closest(`#${COMPOSER_FROST_ID}, #dsh-bloom-typing-sparks, #dsh-bloom-ripples, #dsh-bloom-sparkles`)) {
         if (!targetsDirty && changesFrostTargets(rec)) targetsDirty = true
         scheduleSync()
         if (targetsDirty) return

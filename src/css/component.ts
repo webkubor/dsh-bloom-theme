@@ -1149,20 +1149,6 @@ body[data-ds-dark-theme][data-bloom-text-tone="soft"] {
   --dsw-alias-label-caption: color-mix(in oklch, var(--bloom-accent, #9cb3d8) 10%, #8690a0);
 }
 
-/* ═══ 排版颗粒度：字号与行高独立调节 ══════════════════════════════════════ */
-body[data-bloom-font-scale="compact"] main[data-conversation-content] :is([class*="_prose"], [class*="_markdown"], div[class*="_bubble"]) {
-  font-size: 13px;
-}
-body[data-bloom-font-scale="large"] main[data-conversation-content] :is([class*="_prose"], [class*="_markdown"], div[class*="_bubble"]) {
-  font-size: 15.5px;
-}
-body[data-bloom-line-height="compact"] main[data-conversation-content] :is([class*="_prose"], [class*="_markdown"], div[class*="_bubble"]) {
-  line-height: 1.5;
-}
-body[data-bloom-line-height="relaxed"] main[data-conversation-content] :is([class*="_prose"], [class*="_markdown"], div[class*="_bubble"]) {
-  line-height: 1.85;
-}
-
 /* ═══ 浅色云母素纸层次：顶边高光 + 极轻主题色漫反射 ═════════════════════════ */
 body[data-bloom-variant]:not([data-ds-dark-theme]):not([data-bloom-glass="solid"]) main[data-conversation-content] div[class*="_bubble"],
 body[data-bloom-variant]:not([data-ds-dark-theme]):not([data-bloom-glass="solid"]) div[class*="_composer"] div[class*="_card"] {

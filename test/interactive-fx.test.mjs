@@ -9,7 +9,6 @@ const { outputFiles } = await build({
     contents: `
       import { initTypingGlow, TYPING_SPARKS_ID } from './src/typing.ts';
       import { initAmbientRipple, RIPPLES_ID } from './src/ripple.ts';
-      import { initHomeStudio, HOME_STUDIO_ID } from './src/home-studio.ts';
       import { initComposerFrost, resolveShichen, COMPOSER_FROST_ID } from './src/season.ts';
       import { applyMotion, applyFrostEnabled, applyEdgeGlowEnabled, applyTextTone, applyMotionPower, applyUpdateCheckEnabled, readUpdateCheckEnabled } from './src/dom.ts';
       import { buildDetailHTML } from './src/settings.ts';
@@ -21,7 +20,6 @@ const { outputFiles } = await build({
       window.fx = {
         initTypingGlow,
         initAmbientRipple,
-        initHomeStudio,
         initComposerFrost,
         resolveShichen,
         applyMotion,
@@ -36,7 +34,6 @@ const { outputFiles } = await build({
         teardownBloom,
         TYPING_SPARKS_ID,
         RIPPLES_ID,
-        HOME_STUDIO_ID,
         COMPOSER_FROST_ID,
         css: BACKGROUND_CSS + '\\n' + COMPONENT_CSS + '\\n' + SWITCHER_CSS,
       };
@@ -142,7 +139,6 @@ async function setupPage(t, options = {}) {
     document.head.appendChild(style)
     window.disposeTyping = window.fx.initTypingGlow()
     window.disposeRipple = window.fx.initAmbientRipple()
-    window.disposeHomeStudio = window.fx.initHomeStudio()
     window.disposeComposerFrost = window.fx.initComposerFrost()
   })
   return page
@@ -333,71 +329,6 @@ test('matrix changes only dirty cells, restores idle pixels and releases the can
   assert.deepEqual(result, { partial: true, changed: true, restored: true, released: true, rebuilt: true })
 })
 
-test('Home Studio panel renders real stats in hero phase and hides when phase turns active', async t => {
-  const page = await setupPage(t)
-  await page.waitForSelector(`#${MOCK_HOME_STATS ? 'dsh-bloom-home-studio' : 'x'}:not([hidden])`, { timeout: 5000 })
-
-  const hs = await page.evaluate(() => {
-    const root = document.getElementById(window.fx.HOME_STUDIO_ID)
-    const cards = root.querySelectorAll('.dsh-bloom-hs-card')
-    const cells = root.querySelectorAll('.dsh-bloom-hs-cell')
-    const litCells = root.querySelectorAll('.dsh-bloom-hs-cell:not([data-lv="0"])')
-    return {
-      hidden: root.hidden,
-      cardCount: cards.length,
-      cellCount: cells.length,
-      litCount: litCells.length,
-      text: root.textContent,
-    }
-  })
-
-  assert.equal(hs.hidden, false)
-  assert.equal(hs.cardCount, 6)
-  assert.equal(hs.cellCount, 140)
-  assert.ok(hs.litCount >= 1)
-  assert.match(hs.text, /gemini-4-carbon/)
-
-  await page.locator('#dsh-bloom-home-studio .dsh-bloom-hs-cell:not([data-lv="0"])').first().hover()
-  const hoverState = await page.evaluate(() => {
-    const hover = document.querySelectorAll('#dsh-bloom-home-studio .dsh-bloom-hs-cell.is-hover').length
-    const neighbor = document.querySelectorAll('#dsh-bloom-home-studio .dsh-bloom-hs-cell.is-neighbor').length
-    const tip = document.querySelector('#dsh-bloom-home-studio .dsh-bloom-hs-tip')
-    return { hover, neighbor, tipVisible: tip?.dataset.visible }
-  })
-  assert.equal(hoverState.hover, 1)
-  assert.ok(hoverState.neighbor >= 2)
-  assert.equal(hoverState.tipVisible, 'true')
-
-  await page.locator('[data-hs-tab="models"]').click()
-  assert.match(await page.locator(`#${'dsh-bloom-home-studio'}`).innerText(), /9 次/)
-
-  await page.locator('[data-hs-tab="quota"]').click()
-  assert.equal(await page.locator('[data-hs-tab="quota"]').getAttribute('aria-selected'), 'true')
-
-  // Reproduce React overlay mounting AFTER initHomeStudio(): stray body copy must be removed and tabs must still click
-  await page.evaluate(() => {
-    const stray = document.getElementById(window.fx.HOME_STUDIO_ID)
-    stray?.remove()
-    const overlay = document.createElement('div')
-    overlay.className = 'dsh-bloom-overlay'
-    const late = document.createElement('section')
-    late.id = window.fx.HOME_STUDIO_ID
-    late.className = window.fx.HOME_STUDIO_ID
-    late.hidden = true
-    overlay.appendChild(late)
-    document.body.appendChild(overlay)
-  })
-  await page.waitForSelector('#dsh-bloom-home-studio:not([hidden]) [data-hs-tab="overview"]', { timeout: 5000 })
-  assert.equal(await page.locator('#dsh-bloom-home-studio').count(), 1)
-  await page.locator('#dsh-bloom-home-studio [data-hs-tab="overview"]').click()
-  assert.equal(await page.locator('#dsh-bloom-home-studio [data-hs-tab="overview"]').getAttribute('aria-selected'), 'true')
-
-  await page.evaluate(() => {
-    document.querySelector('[data-conversation-content]').setAttribute('data-content-phase', 'active')
-  })
-  await page.waitForFunction(() => document.getElementById(window.fx.HOME_STUDIO_ID)?.hidden === true)
-})
-
 test('motion off and reduced motion suppress sparks and active ripples; idle runs zero rAF', async t => {
   const page = await setupPage(t)
   await page.evaluate(() => { document.body.dataset.bloomAmbienceDark = 'matrix' })
@@ -423,23 +354,12 @@ test('motion off and reduced motion suppress sparks and active ripples; idle run
   await page.evaluate(() => {
     window.disposeTyping()
     window.disposeRipple()
-    window.disposeHomeStudio()
     window.disposeComposerFrost()
     window.fx.teardownBloom()
   })
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.TYPING_SPARKS_ID)), null)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.RIPPLES_ID)), null)
-  assert.equal(await page.evaluate(() => document.getElementById(window.fx.HOME_STUDIO_ID)), null)
   assert.equal(await page.evaluate(() => document.getElementById(window.fx.COMPOSER_FROST_ID)), null)
-})
-
-test('Home Studio stays below the composer on short screens', async t => {
-  const page = await setupPage(t, { viewport: { width: 1280, height: 620 } })
-  await page.waitForSelector('#dsh-bloom-home-studio:not([hidden])', { timeout: 5000 })
-  const panel = await page.locator('#dsh-bloom-home-studio').boundingBox()
-  const card = await page.locator('.x_card').boundingBox()
-  assert.ok(panel.y >= card.y + card.height)
-  await page.locator('#send-btn').click({ trial: true, timeout: 2000 })
 })
 
 test('frost turned on after starting off appears on the composer at once', async t => {

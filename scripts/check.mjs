@@ -588,10 +588,60 @@ console.log('\n回归护栏')
   const strayStorages = storageReads.filter((s) => !ALLOWED_LEGACY_STORAGES.includes(s))
   const problems = []
   if (hasHomeStudioMount) problems.push('src/client.ts 重新挂载了 initHomeStudio（统计职责已迁至 dsh-llm-hub，#185）')
+  if (existsSync(resolve(root, 'src/home-studio.ts'))) problems.push('死代码 src/home-studio.ts 不应回流')
   if (strayStorages.length > 0) problems.push(`新增了白名单外的宿主私有 storages/ 直接读取：${strayStorages.join(', ')}（#184）`)
+  const hostTypoHits = SRC
+    .filter((f) => f.path !== 'src/teardown.ts' && f.path !== 'src/client.ts')
+    .filter((f) => /data-bloom-font-scale|data-bloom-line-height|STORAGE_FONT_SCALE_KEY|STORAGE_LINE_HEIGHT_KEY/.test(stripComments(f.code)))
+    .map((f) => f.path)
+  if (hostTypoHits.length > 0) problems.push(`禁止皮肤重复配置宿主排版（字号/行高）：${hostTypoHits.join(', ')}`)
   problems.length === 0
-    ? ok(`皮肤边界守住（未挂载 Home Studio；历史 storages 棘轮 ${storageReads.length}/${ALLOWED_LEGACY_STORAGES.length}）`)
+    ? ok(`皮肤边界守住（无 Home Studio 与宿主排版侵入；历史 storages 棘轮 ${storageReads.length}/${ALLOWED_LEGACY_STORAGES.length}）`)
     : bad(problems.join('；'))
+}
+
+// ⑤ 设置页明暗隔离 & 前置依赖联动护栏
+{
+  const detailSrc = read('src/detail.ts')
+  const switcherCss = read('src/css/switcher.ts')
+  const missing = []
+  if (!detailSrc.includes('data-dark-only-row')) missing.push('detail.ts 缺少暗色专属标记 data-dark-only-row')
+  if (!switcherCss.includes('body:not([data-ds-dark-theme]) .dsh-bloom-row[data-dark-only-row]')) missing.push('switcher.ts 缺少浅色隐藏暗色项规则')
+  if (!switcherCss.includes('body[data-bloom-glass="solid"] .dsh-bloom-row[data-blur-row]')) missing.push('switcher.ts 缺少关闭玻璃隐藏模糊强度规则')
+  if (!switcherCss.includes('body[data-bloom-motion="off"] .dsh-bloom-row[data-power-row]')) missing.push('switcher.ts 缺少停用动效隐藏省电策略规则')
+  missing.length === 0
+    ? ok('设置页明暗隔离与前置开关联动规则齐全')
+    : bad(missing.join('；'))
+}
+
+// ⑥ MutationObserver 数量棘轮 + 单文件行数棘轮（防止性能劣化与新造上帝文件）
+{
+  const MAX_MUTATION_OBSERVERS = 5
+  const moCount = SRC.reduce((acc, f) => {
+    const matches = stripComments(f.code).match(/\bnew\s+(?:view\.)?MutationObserver\s*\(/g)
+    return acc + (matches ? matches.length : 0)
+  }, 0)
+  moCount <= MAX_MUTATION_OBSERVERS
+    ? ok(`MutationObserver 实例数未超棘轮（${moCount}/${MAX_MUTATION_OBSERVERS}，新增必须走 src/dom-observer.ts）`)
+    : bad(`MutationObserver 实例数超限（${moCount} > ${MAX_MUTATION_OBSERVERS}），禁止散装新增，请复用 src/dom-observer.ts`)
+
+  const LEGACY_LINE_BUDGET = {
+    'src/css/switcher.ts': 1860,
+    'src/css/component.ts': 1170,
+    'src/switcher.ts': 1050,
+    'src/typing.ts': 890,
+    'src/ripple.ts': 840,
+  }
+  const DEFAULT_MAX_LINES = 800
+  const oversized = []
+  for (const f of SRC) {
+    const lines = f.code.split('\n').length
+    const limit = LEGACY_LINE_BUDGET[f.path] ?? DEFAULT_MAX_LINES
+    if (lines > limit) oversized.push(`${f.path}（${lines} > ${limit} 行）`)
+  }
+  oversized.length === 0
+    ? ok(`单文件行数未超棘轮（新文件 ≤ ${DEFAULT_MAX_LINES} 行，历史大文件只减不增）`)
+    : bad(`单文件行数超标：${oversized.join('、')}`)
 }
 
 // ── 结果 ───────────────────────────────────────────────────────

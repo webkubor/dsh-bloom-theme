@@ -7,6 +7,7 @@
  *   - 秋：框上方局部飘落朱砂枫叶与金银杏叶 + 框沿缓慢叠起几片落叶
  */
 import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
+import { watchAnchorMove } from './switcher-layout.js'
 import { readFrostEnabled } from './dom.js'
 import { readSeasonChoice, resolveSeason, type Season } from './season.js'
 import { resolveFestival, type FestivalId } from './solar-festival.js'
@@ -545,7 +546,7 @@ export function initSeasonScene(): () => void {
   let composerSlot: AnchorSlot | null = null
   let menuSlot: AnchorSlot | null = null
   let observedCard: HTMLElement | null = null
-  let ro: ResizeObserver | null = null
+  let stopMove: (() => void) | undefined
   let targetsDirty = true
   let activeSeason: Season | null = null
   let activeFestival: FestivalId | null = null
@@ -727,14 +728,10 @@ export function initSeasonScene(): () => void {
       targetsDirty = false
       const card = findComposerCard()
       if (observedCard !== card) {
-        ro?.disconnect()
+        stopMove?.()
+        stopMove = undefined
         observedCard = card
-        if (card && typeof ResizeObserver === 'function') {
-          ro ??= new ResizeObserver(() => {
-            if (!disposed && !wrap?.hidden) repaintBoth()
-          })
-          ro.observe(card)
-        }
+        if (card) stopMove = watchAnchorMove(card, () => { if (!disposed && !wrap?.hidden) repaintBoth() })
       }
     }
 
@@ -772,6 +769,7 @@ export function initSeasonScene(): () => void {
   }
   window.addEventListener('resize', onResize, { passive: true })
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
+  document.addEventListener('transitionend', repaintBoth, { passive: true, capture: true })
   document.addEventListener('visibilitychange', sync)
 
   sync()
@@ -781,11 +779,12 @@ export function initSeasonScene(): () => void {
     stopTimer()
     modals.dispose()
     stopDomObserver()
-    ro?.disconnect()
-    ro = null
+    stopMove?.()
+    stopMove = undefined
     observedCard = null
     window.removeEventListener('resize', onResize)
     window.removeEventListener('scroll', onScroll, true)
+    document.removeEventListener('transitionend', repaintBoth, true)
     document.removeEventListener('visibilitychange', sync)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${SEASON_SCENE_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()

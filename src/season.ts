@@ -13,6 +13,7 @@
  */
 import { getLang, tr } from './lang.js'
 import { ARIA_MODAL, scrollMoves, subscribeDomMutations, watchModals } from './dom-observer.js'
+import { watchAnchorMove } from './switcher-layout.js'
 import { applyFrostEnabled, readFrostEnabled } from './dom.js'
 import { STORAGE_SEASON_KEY } from './meta.js'
 
@@ -208,7 +209,7 @@ export function initComposerFrost(): () => void {
   let targetsDirty = true
   let layer: HTMLElement | null = null
   let observedCard: HTMLElement | null = null
-  let ro: ResizeObserver | null = null
+  let stopMove: (() => void) | undefined
 
   const getOrCreateLayer = (): HTMLElement | null => {
     const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${COMPOSER_FROST_ID}`))
@@ -241,12 +242,10 @@ export function initComposerFrost(): () => void {
       targetsDirty = false
       const card = readFrostEnabled() ? findComposerCard() : null
       if (observedCard !== card) {
-        ro?.disconnect()
+        stopMove?.()
+        stopMove = undefined
         observedCard = card
-        if (card && typeof ResizeObserver === 'function') {
-          ro ??= new ResizeObserver(() => scheduleSync())
-          ro.observe(card)
-        }
+        if (card) stopMove = watchAnchorMove(card, scheduleSync)
       }
     }
     // A settings portal only masks the frost; keep the card and its observer for recovery.
@@ -306,6 +305,7 @@ export function initComposerFrost(): () => void {
   window.addEventListener('resize', scheduleSync, { passive: true })
   window.addEventListener('focus', scheduleSync, { passive: true })
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
+  document.addEventListener('transitionend', scheduleSync, { passive: true, capture: true })
 
   sync()
 
@@ -313,8 +313,8 @@ export function initComposerFrost(): () => void {
     disposed = true
     modals.dispose()
     stopDomObserver()
-    ro?.disconnect()
-    ro = null
+    stopMove?.()
+    stopMove = undefined
     observedCard = null
     if (rafId) {
       window.cancelAnimationFrame(rafId)
@@ -323,6 +323,7 @@ export function initComposerFrost(): () => void {
     window.removeEventListener('resize', scheduleSync)
     window.removeEventListener('focus', scheduleSync)
     window.removeEventListener('scroll', onScroll, true)
+    document.removeEventListener('transitionend', scheduleSync, true)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${COMPOSER_FROST_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()
       else cur.hidden = true

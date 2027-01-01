@@ -1,7 +1,7 @@
 import { scrollMoves, watchModals } from './dom-observer.js'
 
 /** A viewport intersection box fitted to the anchor detects moves without reading it every frame. */
-function watchAnchorMove(anchor: HTMLElement, changed: () => void): () => void {
+export function watchAnchorMove(anchor: HTMLElement, changed: () => void): () => void {
   let observer: IntersectionObserver | undefined
   const arm = () => {
     observer?.disconnect()

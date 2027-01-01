@@ -247,6 +247,12 @@ body:not([data-ds-dark-theme]) .ss-flake { background: rgba(164, 198, 232, 0.85)
 .ss-firefly--jade {
   background: radial-gradient(circle, rgba(216, 255, 238, 0.92) 0%, rgba(122, 224, 188, 0.38) 45%, transparent 72%);
 }
+body:not([data-ds-dark-theme]) .ss-firefly {
+  background: radial-gradient(circle, rgba(212, 140, 22, 0.92) 0%, rgba(226, 168, 52, 0.42) 48%, transparent 74%);
+}
+body:not([data-ds-dark-theme]) .ss-firefly--jade {
+  background: radial-gradient(circle, rgba(32, 148, 108, 0.88) 0%, rgba(68, 178, 138, 0.38) 48%, transparent 74%);
+}
 @media (prefers-reduced-motion: reduce) {
   .ss-flake, .ss-petal, .ss-leaf, .ss-firefly { animation: none; display: none; }
 }

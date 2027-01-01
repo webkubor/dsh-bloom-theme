@@ -616,6 +616,29 @@ console.log('\n回归护栏')
     : bad(missing.join('；'))
 }
 
+// ⑤b 新装饰组件双色模式可分辨性护栏（浅色不得遗漏暗色基准的覆盖）
+{
+  const sceneCss = read('src/css/season-scene.ts')
+  const requiredLightOverrides = [
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-in',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-mid',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-bg-out',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-ring ',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-ring-inner',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-major',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-tick-minor',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label ',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-label.is-active',
+    'body:not([data-ds-dark-theme]) .dsh-bloom-shichen-clock .sc-sub',
+    'body:not([data-ds-dark-theme]) .ss-flake',
+    'body:not([data-ds-dark-theme]) .ss-firefly',
+  ]
+  const missing = requiredLightOverrides.filter((sel) => !sceneCss.includes(sel))
+  missing.length === 0
+    ? ok(`时辰表与季节微景双色覆盖齐全（${requiredLightOverrides.length}/${requiredLightOverrides.length}）`)
+    : bad(`css/season-scene.ts 缺少浅色覆盖：${missing.join('、')}`)
+}
+
 // ⑥ MutationObserver 数量棘轮 + 单文件行数棘轮（防止性能劣化与新造上帝文件）
 {
   const MAX_MUTATION_OBSERVERS = 3

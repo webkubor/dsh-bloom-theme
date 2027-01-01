@@ -5,7 +5,7 @@
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { readFrostEnabled } from './dom.js'
 import { getLang, LANG_CHANGE_EVENT, tr } from './lang.js'
-import { readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
+import { COMPOSER_CARD, findComposerCard, readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
 import { resolveCalendarMoment } from './solar-festival.js'
 
 export const SHICHEN_CLOCK_ID = 'dsh-bloom-shichen-clock'
@@ -126,6 +126,13 @@ export function buildShichenClockLayer(doc: Document): HTMLElement {
   return el
 }
 
+function addsComposerCard(record: MutationRecord): boolean {
+  for (const node of record.addedNodes) {
+    if (node instanceof Element && (node.matches(COMPOSER_CARD) || node.querySelector(COMPOSER_CARD))) return true
+  }
+  return false
+}
+
 export function initShichenClock(): () => void {
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => {}
   disposeClock?.()
@@ -135,6 +142,8 @@ export function initShichenClock(): () => void {
   let layer: HTMLElement | null = null
   let lastKey = ''
   let timer: number | undefined
+  let card: HTMLElement | null = null
+  let cardDirty = true
 
   const getOrCreateLayer = (): HTMLElement | null => {
     const matches = Array.from(document.querySelectorAll<HTMLElement>(`#${SHICHEN_CLOCK_ID}`))
@@ -154,6 +163,16 @@ export function initShichenClock(): () => void {
     return created
   }
 
+  const isCrowded = () => {
+    if (window.innerWidth < 1140) return true
+    if (cardDirty || card?.isConnected === false) {
+      card = findComposerCard()
+      cardDirty = false
+    }
+    const cardRight = card?.getBoundingClientRect().right ?? 0
+    return cardRight > 0 && window.innerWidth - cardRight < 184
+  }
+
   const sync = () => {
     if (disposed) return
     if (!layer?.isConnected) {
@@ -162,12 +181,8 @@ export function initShichenClock(): () => void {
     }
     if (!layer) return
 
-    const card = document.querySelector<HTMLElement>('div[class*="_composer"] div[class*="_card"], [data-composer-seat] div[class*="_card"]')
-    const cardRight = card ? card.getBoundingClientRect().right : 0
-    const rightGutter = cardRight > 0 ? window.innerWidth - cardRight : window.innerWidth
-    const narrow = window.innerWidth < 1140 || rightGutter < 184
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
-    if (!readFrostEnabled() || narrow || modalOpen) {
+    if (!readFrostEnabled() || modalOpen || isCrowded()) {
       if (!layer.hidden) layer.hidden = true
       return
     }
@@ -189,6 +204,11 @@ export function initShichenClock(): () => void {
 
   const modals = watchModals(sync)
   const stopDomObserver = subscribeDomMutations((records) => {
+    if (records.some(addsComposerCard)) {
+      cardDirty = true
+      sync()
+      return
+    }
     for (const rec of records) {
       if (rec.type === 'attributes' && (
         rec.attributeName === 'data-bloom-frost' ||

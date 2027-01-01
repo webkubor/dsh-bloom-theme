@@ -38,6 +38,15 @@ export function buildDetailHTML(): string {
     </div>${buildDetailRowsHTML()}`
 }
 
+/** 已绑定细节行事件的设置页内容，供测试夹具与截图脚本脱离 React 使用。 */
+export function buildDetailEl(): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'dsh-bloom-detail'
+  el.innerHTML = buildDetailHTML()
+  bindDetailEvents(el)
+  return el
+}
+
 interface SlotsLike {
   inject: (name: string, fn: () => unknown) => unknown
   register: (options: unknown, component: unknown) => unknown

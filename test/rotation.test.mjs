@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const { outputFiles } = await build({
   stdin: {
     contents: `import { buildSwitcherEl, applyVariant } from './src/switcher.ts';
-      import { buildDetailEl } from './src/detail.ts';
+      import { buildDetailEl } from './src/settings.ts';
       import { SWITCHER_CSS } from './src/css/switcher.ts';
       import { FEATURED_VARIANTS, PALETTE_GROUPS, VARIANTS } from './src/palette.ts';
       window.fixture = { buildSwitcherEl, applyVariant, buildDetailEl, SWITCHER_CSS, FEATURED_VARIANTS, PALETTE_GROUPS, VARIANTS };`,
@@ -54,19 +54,19 @@ test('legacy saved color stays visible until user selects a featured color', asy
   if (!legacyOnly.length) {
     // 现在没有旧配色了：菜单就应该是完整的 featured 行数
     assert.equal(await page.locator('.dsh-bloom-option').count(), featured)
-    assert.equal(await page.locator('[data-variant="silverrose"]').count(), 1)
-    assert.equal(await page.locator('[data-variant="dawn"]').count(), 1)
+    assert.equal(await page.locator('.dsh-bloom-option[data-variant="silverrose"]').count(), 1)
+    assert.equal(await page.locator('.dsh-bloom-option[data-variant="dawn"]').count(), 1)
     return
   }
   // 旧配色不在 FEATURED 里 → 多出一行，且只多一行
   assert.equal(await page.locator('.dsh-bloom-option').count(), featured + 1)
-  assert.equal(await page.locator(`[data-variant="${legacyOnly[0]}"]`).count(), 1)
-  assert.equal(await page.locator('[data-variant="silverrose"]').count(), 1)
-  assert.equal(await page.locator('[data-variant="dawn"]').count(), 1)
+  assert.equal(await page.locator(`.dsh-bloom-option[data-variant="${legacyOnly[0]}"]`).count(), 1)
+  assert.equal(await page.locator('.dsh-bloom-option[data-variant="silverrose"]').count(), 1)
+  assert.equal(await page.locator('.dsh-bloom-option[data-variant="dawn"]').count(), 1)
   await page.locator('.dsh-bloom-option[data-variant="dawn"]').click()
   await page.locator('.dsh-bloom-trigger').click()
   assert.equal(await page.locator('.dsh-bloom-option').count(), featured)
-  assert.equal(await page.locator(`[data-variant="${legacyOnly[0]}"]`).count(), 0)
+  assert.equal(await page.locator(`.dsh-bloom-option[data-variant="${legacyOnly[0]}"]`).count(), 0)
   assert.equal(await current(page), 'dawn')
 })
 

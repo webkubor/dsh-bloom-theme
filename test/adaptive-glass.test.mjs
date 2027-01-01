@@ -15,7 +15,7 @@ const { outputFiles } = await build({
       import { SURFACES_CSS } from './src/css/surfaces.ts';
       import { SWITCHER_CSS } from './src/css/switcher.ts';
       import { buildLiquidLens } from './src/liquid-lens.ts';
-      import { buildDetailEl } from './src/detail.ts';
+      import { buildDetailEl } from './src/settings.ts';
       window.fixture = { css: [buildBloomCSS(), COMPONENT_CSS, GLASS_CSS, BACKGROUND_CSS, BUTTON_CSS, ADAPTIVE_CSS, SURFACES_CSS, SWITCHER_CSS], buildLiquidLens, buildDetailEl };`,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   }, bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020',

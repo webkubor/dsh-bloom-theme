@@ -1,6 +1,7 @@
 /** One material system, with quiet navigation and a raised input plane. */
 const ROOT = 'html body[data-bloom-variant]:is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme]))'
-const HOSTS = [
+/** Bloom 接管外观的宿主元素。test/host-layers.test.mjs 逐个检查里面的弹层点不点得到。 */
+export const HOSTS = [
   '[class*="_sidebarCol"]',
   'header[class*="_header"]',
   'div[class*="_composer"] div[class*="_card"]',
@@ -40,8 +41,9 @@ ${ROOT}[data-bloom-glass="matte"][data-ds-dark-theme] { --bloom-surface-image: $
 ${scope()} {
   --bloom-surface-plane: var(--dsw-alias-bg-layer-1, #fff);
   --bloom-surface-shadow: 0 4px 10px rgba(0,0,0,.03), 0 16px 40px rgba(0,0,0,.07);
+  /* z-index 一律用宿主自己的值：这里写任何数字都会把宿主放在里面的弹窗、菜单、提示
+     困在这一层，被输入框或正文盖住（#161 #193 #217）。 */
   position: relative;
-  z-index: 0;
   background: transparent;
   background-image: none;
   border-color: transparent;
@@ -125,15 +127,12 @@ ${ROOT} [class*="_frame"]:not([data-sidebar-drawer]) [class*="_sidebarCol"] {
   z-index: auto;
 }
 
-/* 窄屏抽屉（<768px）是宿主画在遮罩上的浮层：absolute + z-index:71，底下压着
-   z-index:70 的 .drawerMask。玻璃层会把它改回 relative、清空底色，并把 z-index
-   压到 0 —— 侧栏于是整块落到遮罩下面：文字和聊天叠成半透明（看不清），点击和
-   滑动也都被遮罩吃掉。抽屉期间整块退回宿主自己的组合，桌面宽屏不受影响。 */
+/* 窄屏抽屉（<768px）是宿主画在遮罩上的浮层，层级由宿主给。玻璃层会把它改回 relative、
+   清空底色，文字和聊天叠成半透明。抽屉期间整块退回宿主自己的组合，桌面宽屏不受影响。 */
 ${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"] {
   position: absolute;
   inset: 0 auto 0 0;
   grid-area: auto;
-  z-index: 71;
   background-color: var(--dsw-specific-sidebar-fill, #14171a);
   background-image: none;
   backdrop-filter: none;
@@ -147,17 +146,6 @@ ${ROOT} [class*="_frame"][data-sidebar-drawer] [class*="_sidebarCol"]::before {
   -webkit-backdrop-filter: none;
 }
 
-/* 浮动玻璃顶栏兼容（如 @michengai/dsh-codex-ui 的 [data-dsh-glass-float] 云母浮动模式）：
-   该模式用 margin-top: -95px 让 [data-conversation-scroll] 滚动区穿过悬浮顶栏，
-   并依赖 header 的 z-index: 8 保持顶栏压在滚动区之上。上面 scope() 用更高特异度
-   把 header 的 z-index 压成了 0，叠加 component.ts 给 _scrollBody 加的 position: relative，
-   导致 DOM 靠后的聊天滚动区直接画在顶栏之上，文字盖住顶栏并吞掉全部 hover 与点击
-   （只有挂在 overlayLayer z-index: 80 的 Bloom 切换器能点）。在浮动模式下恢复 z-index: 8，
-   仍低于输入框(9)/拖拽柄(11)/overlay(20)/抽屉(71)/切换器(80)，非浮动模式不受影响。 */
-html[data-dsh-glass-float] body[data-bloom-variant]:is([data-bloom-glass],:not([data-bloom-glass])):is([data-ds-dark-theme],:not([data-ds-dark-theme])) [data-phase=active] header[class*="_header"],
-${ROOT} [data-dsh-glass-float] [data-phase=active] header[class*="_header"] {
-  z-index: 8;
-}
 @media (prefers-reduced-transparency: reduce) {
   ${ROOT}:not([data-bloom-glass]) {
     --bloom-surface-filter: none;

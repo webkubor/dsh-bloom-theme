@@ -143,8 +143,9 @@ body[data-bloom-variant] [class*="_scrollBody"] {
 /* 会话列表细滚动条：4px、冷光 thumb、hover 才加强。
    系统默认滚动条在 280px 的窄栏里非常抢；DSH 自己只有全局 alias 变量，
    没有给侧栏列表单独收窄。 */
-/* [LES-13] 会话列表只纵向滚动，横向溢出一律裁掉 */
-[class*="_sidebarCol"] [class*="_list"] { overflow-x: hidden; }
+/* [LES-13] 会话列表横向溢出一律裁掉。用 clip：hidden 会把宿主不滚动的列表变成滚动容器，
+   连纵向伸出列表的菜单也一起裁掉；宿主自己设了纵向滚动时，clip 会按 hidden 生效。 */
+[class*="_sidebarCol"] [class*="_list"] { overflow-x: clip; }
 [class*="_sidebarCol"] [class*="_list"]::-webkit-scrollbar { width: 4px; height: 0; }
 [class*="_sidebarCol"] [class*="_list"]::-webkit-scrollbar-track { background: transparent; }
 [class*="_sidebarCol"] [class*="_list"]::-webkit-scrollbar-thumb {

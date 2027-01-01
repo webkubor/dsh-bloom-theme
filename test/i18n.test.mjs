@@ -52,8 +52,8 @@ const browser = await chromium.launch({
 })
 test.after(() => browser.close())
 const expected = {
-  zh: { heading: '外观', banner: 'Bloom 主题有新版本', share: '请帮我安装', error: 'registry 无可用通道（tags: 无）', badge: '可更新到 v' },
-  en: { heading: 'Appearance', banner: 'A new Bloom version is out', share: 'Please install and enable', error: 'No usable channel in the registry (tags: none)', badge: 'update available: v' },
+  zh: { heading: '外观', banner: 'Bloom 主题有新版本', feedback: '请在这里描述', error: 'registry 无可用通道（tags: 无）', badge: '可更新到 v' },
+  en: { heading: 'Appearance', banner: 'A new Bloom version is out', feedback: 'Describe it here', error: 'No usable channel in the registry (tags: none)', badge: 'update available: v' },
 }
 /** 配色数量从 palette 源码推导，别写死 —— v0.28.0 扩到 15 套后写死的 12 就过期了。 */
 const paletteSource = await readFile(new URL('../src/palette.ts', import.meta.url), 'utf8')
@@ -339,12 +339,7 @@ for (const mode of ['light', 'dark', 'system']) {
         // 其余持久化状态（配色/模式/版本）一律不变。
         assert.deepEqual(after, before)
         assert.equal(await page.evaluate(() => window.__dshLocale.active), lang)
-        await page.evaluate(() => { window.copied = null })
-        await click(page, '.dsh-bloom-share')
-        await click(page, '.dsh-bloom-share-install')
-        await page.waitForFunction(() => window.copied)
-        assert.ok((await page.evaluate(() => window.copied)).includes(expected[lang].share))
-        await click(page, '.dsh-bloom-share')
+        await page.evaluate(() => { window.copied = '' })
         await click(page, '#dsh-bloom-update-banner [data-act="copy"]')
         await page.waitForFunction(() => window.copied.startsWith('dsh plugin'))
         await click(page, '.dsh-bloom-trigger')
@@ -377,11 +372,12 @@ test('DSH language switch works when localStorage throws', async () => {
 })
 
 for (const [name, check] of [
-  ['share uses live language', async page => {
-    await click(page, '.dsh-bloom-share')
-    await click(page, '.dsh-bloom-share-install')
-    await page.waitForFunction(() => window.copied)
-    assert.ok((await page.evaluate(() => window.copied)).includes(expected.zh.share))
+  ['feedback draft uses live language', async page => {
+    const link = page.locator('.dsh-bloom-feedback')
+    await page.evaluate(() => document.addEventListener('click', e => e.preventDefault(), { once: true }))
+    await click(page, '.dsh-bloom-feedback')
+    const draft = new URL(await link.getAttribute('href')).searchParams.get('body')
+    assert.ok(draft.includes(expected.zh.feedback), draft)
   }],
   ['cached failure uses live language', async page => {
     assert.equal(await page.locator('[data-dsh-state]').getAttribute('title'), expected.zh.error)

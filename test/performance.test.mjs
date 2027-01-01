@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const { outputFiles } = await build({ stdin: { resolveDir: fileURLToPath(new URL('..', import.meta.url)), contents: `
 import { applyMotion, readMotion, watchThinkTags } from './src/dom.ts';
 import { applyVariant } from './src/switcher.ts';
-import { buildDetailEl } from './src/detail.ts';
+import { buildDetailEl } from './src/settings.ts';
 import { watchSwitcherLayout } from './src/switcher-layout.ts';
 window.api = { applyMotion, readMotion, applyVariant, buildDetailEl, watchThinkTags, watchSwitcherLayout };
 ` }, bundle: true, write: false, format: 'iife', platform: 'browser' })

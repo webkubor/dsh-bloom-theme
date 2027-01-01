@@ -5,35 +5,76 @@ import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
 
 const { outputFiles } = await build({ stdin: {
-  contents: `import { SWITCHER_CSS } from './src/css/switcher.ts'; window.css = SWITCHER_CSS`,
+  contents: `import { SWITCHER_CSS } from './src/css/switcher.ts';
+    import { buildBloomCSS } from './src/tokens.ts';
+    import { COMPONENT_CSS } from './src/css/component.ts';
+    import { ADAPTIVE_CSS } from './src/css/adaptive.ts';
+    import { buildSwitcherEl } from './src/switcher.ts';
+    import { bindLocale, DICTS, LOCALE_NS } from './src/lang.ts';
+    import { makeLocale } from './test/fixtures/locale.mjs';
+    window.mountSwitcher = lang => {
+      const locale = makeLocale(lang); locale.register(LOCALE_NS, DICTS); bindLocale(locale);
+      const style = document.createElement('style'); style.textContent = [buildBloomCSS(), COMPONENT_CSS, ADAPTIVE_CSS, SWITCHER_CSS].join(''); document.body.dataset.bloomVariant = 'mist'; document.head.append(style);
+      document.body.append(buildSwitcherEl('mist'));
+    }`,
   resolveDir: fileURLToPath(new URL('..', import.meta.url)),
-}, bundle: true, write: false, format: 'iife', platform: 'browser' })
+}, bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020' })
 
 const browser = await chromium.launch({ executablePath: process.env.BLOOM_CHROMIUM_PATH || undefined, args: ['--no-sandbox'] })
 test.after(() => browser.close())
 
-for (const dark of [false, true]) for (const english of [false, true]) for (const width of [360, 800]) {
-  test(`footer and share panel: ${dark ? 'dark' : 'light'}, ${english ? 'English' : 'Chinese'}, ${width}px`, async t => {
-    const context = await browser.newContext({ viewport: { width, height: 700 } })
+const inside = (inner, outer) => inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom
+
+for (const dark of [false, true]) for (const lang of ['zh', 'en']) for (const width of [360, 800]) {
+  const name = `${dark ? 'dark' : 'light'}-${lang}-${width}`
+  test(`footer links and tools stay in order: ${name}`, async t => {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     t.after(() => context.close())
     const page = await context.newPage()
-    const labels = english ? ['Feedback', 'Star', 'Share', 'Copy install instructions', 'Share a screenshot', 'Save image', 'A longer explanatory hint wraps inside the panel'] : ['反馈', '点个星', '分享', '复制安装说明', '分享截图', '保存图片', '分享内容的说明文字']
-    await page.setContent(`<body ${dark ? 'data-ds-dark-theme' : ''}><div class="dsh-bloom-switcher" data-slotted="true" style="left:8px;top:10px"><div class="dsh-bloom-menu" style="position:relative;top:0"><div style="height:220px"></div><div class="dsh-bloom-foot"><button class="dsh-bloom-more">Bloom v0.26.0</button><div class="dsh-bloom-foot__links"><button class="dsh-bloom-foot__link">${labels[0]}</button><button class="dsh-bloom-foot__link">${labels[1]}</button><div class="dsh-bloom-share-wrap"><button class="dsh-bloom-foot__link" id="share">${labels[2]}</button><div class="dsh-bloom-share-panel" hidden>${labels.slice(3, 6).map(s => `<button class="dsh-bloom-share-action"><span class="dsh-bloom-share-action__title">${s}</span><span class="dsh-bloom-share-action__hint">${labels[6]}</span></button>`).join('')}<div class="dsh-bloom-share-result" hidden><button>Copy</button><button>Save</button></div></div></div></div></div></div></div></body>`)
+    await page.route('**/*', route => route.fulfill({ contentType: 'text/html', body: `<body ${dark ? 'data-ds-dark-theme' : ''}></body>` }))
+    await page.goto('https://bloom.test/')
     await page.addScriptTag({ content: outputFiles[0].text })
-    await page.evaluate(() => { const s = document.createElement('style'); s.textContent = window.css; document.head.append(s) })
-    assert.equal(await page.locator('.dsh-bloom-share-panel').evaluate(e => getComputedStyle(e).display), 'none')
-    await page.locator('.dsh-bloom-share-panel').evaluate(e => { e.hidden = false })
+    await page.evaluate(l => window.mountSwitcher(l), lang)
+    await page.click('.dsh-bloom-trigger')
+    const shot = async state => {
+      if (process.env.BLOOM_SHOT_DIR) await page.locator('.dsh-bloom-menu').screenshot({ path: `${process.env.BLOOM_SHOT_DIR}/footer-${name}-${state}.png` })
+    }
+    await shot('closed')
+
     const geometry = await page.evaluate(() => {
-      const rect = el => { const r = el.getBoundingClientRect(); return { left:r.left, right:r.right, top:r.top, bottom:r.bottom } }
-      return { menu: rect(document.querySelector('.dsh-bloom-menu')), foot: rect(document.querySelector('.dsh-bloom-foot')), panel: rect(document.querySelector('.dsh-bloom-share-panel')), links: [...document.querySelectorAll('.dsh-bloom-foot__link')].map(rect) }
+      const rect = el => { const { left, right, top, bottom } = el.getBoundingClientRect(); return { left, right, top, bottom } }
+      return {
+        menu: rect(document.querySelector('.dsh-bloom-menu')), foot: rect(document.querySelector('.dsh-bloom-foot')),
+        items: [...document.querySelectorAll('.dsh-bloom-more, .dsh-bloom-foot__link')].map(el => ({ ...rect(el), text: el.textContent.trim(), overflow: el.scrollWidth > el.clientWidth + 1 })),
+      }
     })
-    assert.ok(geometry.panel.left >= geometry.menu.left && geometry.panel.right <= geometry.menu.right, JSON.stringify(geometry))
-    assert.ok(geometry.panel.bottom <= geometry.foot.top, JSON.stringify(geometry))
-    for (const link of geometry.links) assert.ok(link.left >= geometry.menu.left && link.right <= geometry.menu.right, JSON.stringify(geometry))
-    await page.focus('#share')
-    await page.keyboard.press('Tab')
-    const focus = await page.evaluate(() => ({ cls: document.activeElement.className, outline: getComputedStyle(document.activeElement).outlineWidth }))
-    assert.equal(focus.cls, 'dsh-bloom-share-action')
-    assert.notEqual(focus.outline, '0px')
+    const detail = JSON.stringify(geometry)
+    assert.deepEqual(geometry.items.slice(1).map(i => i.text), lang === 'en' ? ['Feedback', 'Star'] : ['反馈', '点个星'])
+    assert.ok(inside(geometry.foot, geometry.menu), detail)
+    for (const [i, item] of geometry.items.entries()) {
+      assert.ok(inside(item, geometry.foot) && !item.overflow, detail)
+      if (!i) continue
+      const previous = geometry.items[i - 1]
+      assert.ok(item.left >= previous.right, `footer items overlap or wrap: ${detail}`)
+      assert.ok(Math.abs((item.top + item.bottom) - (previous.top + previous.bottom)) <= 2, `footer items share one line: ${detail}`)
+    }
+
+    await page.focus('.dsh-bloom-more')
+    for (const cls of ['dsh-bloom-feedback', 'dsh-bloom-star']) {
+      await page.keyboard.press('Tab')
+      const focus = await page.evaluate(() => ({ cls: document.activeElement.className, outline: getComputedStyle(document.activeElement).outlineWidth }))
+      assert.ok(focus.cls.includes(cls), focus.cls)
+      assert.notEqual(focus.outline, '0px')
+    }
+
+    await page.click('.dsh-bloom-more')
+    await page.locator('.dsh-bloom-tools').scrollIntoViewIfNeeded()
+    const tools = await page.evaluate(() => {
+      const box = document.querySelector('.dsh-bloom-tools').getBoundingClientRect()
+      const cells = [...document.querySelectorAll('.dsh-bloom-tool')].map(el => el.getBoundingClientRect())
+      return { gapLeft: cells[0].left - box.left, gapRight: box.right - cells.at(-1).right, sameRow: cells.every(c => c.top === cells[0].top) }
+    })
+    await shot('open')
+    assert.ok(tools.sameRow && Math.abs(tools.gapLeft) <= 1 && Math.abs(tools.gapRight) <= 1, `tools fill their row: ${JSON.stringify(tools)}`)
   })
 }

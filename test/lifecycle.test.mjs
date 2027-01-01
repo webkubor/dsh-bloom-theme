@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url'
 const { outputFiles } = await build({
   stdin: {
     contents: `import './test/slot-fixture.mjs'; import './src/client.ts';
-      import { buildDetailEl } from './src/detail.ts';
-      import { createBloomSettings } from './src/settings.ts';
+      import { buildDetailEl, createBloomSettings } from './src/settings.ts';
       import { applyVariant } from './src/switcher.ts';
       import * as React from 'react';
       import { createRoot } from 'react-dom/client';
@@ -500,7 +499,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   const expected = expectedStops.length
   // Walk forward with Tab, recording every stop, until focus leaves the menu.
   const visited = []
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i <= expected; i++) {
     await page.keyboard.press('Tab')
     const a = await activeInfo(page)
     if (!a.inMenu) { visited.push(a); break }
@@ -517,7 +516,7 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   await page.focus('.dsh-bloom-trigger')
   await page.keyboard.press('Enter')
   const backward = []
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k <= expected; k++) {
     await page.keyboard.press('Shift+Tab')
     const a = await activeInfo(page)
     if (!a.inMenu) { assert.ok(a.isTrigger && a.menuHidden, `Shift+Tab past the first stop closes and focuses the trigger (${JSON.stringify(a)})`); break }
@@ -532,14 +531,16 @@ test('keyboard alone reaches and operates glass and rotation controls; Tab close
   // Operate the controls by keyboard only.
   await page.focus('.dsh-bloom-trigger')
   await page.keyboard.press('Enter')
-  for (let i = 0; i < 60 && !(await activeInfo(page)).glass; i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < expected && !(await activeInfo(page)).glass; i++) await page.keyboard.press('Tab')
   while ((await activeInfo(page)).glass !== 'liquid') await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
   assert.equal(await page.evaluate(() => document.body.dataset.bloomGlass), 'liquid', 'Enter on a focused glass choice applies it')
   assert.equal(await page.evaluate(() => document.querySelector('.dsh-bloom-detail [data-glass="liquid"]').getAttribute('aria-checked')), 'true')
   assert.equal((await activeInfo(page)).menuHidden, false, 'activating a glass choice keeps the panel open')
 
-  while (!(await activeInfo(page)).select) await page.keyboard.press('Tab')
+  // Rotation sits in the theme group, above the glass choices.
+  for (let i = 0; i < expected && !(await activeInfo(page)).select; i++) await page.keyboard.press('Shift+Tab')
+  assert.ok((await activeInfo(page)).select, 'Shift+Tab returns to the rotation select')
   const before = await page.evaluate(() => document.querySelector('.dsh-bloom-detail .dsh-bloom-rotation__select').value)
   // Arrow keys belong to the <select>, not the option list.
   await page.keyboard.press('ArrowDown')
@@ -635,6 +636,56 @@ test('account and settings clicks skip closed menu cleanup and document-wide mod
   await page.click('.dsh-bloom-trigger')
   await page.evaluate(() => document.getElementById('account').click())
   assert.equal(await page.locator('.dsh-bloom-menu').isVisible(), false, 'outside click still closes an open menu')
+})
+
+test('the clock yields as soon as a wide composer mounts and returns when it leaves', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  const clockHidden = hidden => page.waitForFunction(
+    want => document.getElementById('dsh-bloom-shichen-clock')?.hidden === want, hidden, { timeout: 2000 })
+  await clockHidden(false)
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="x_composer" id="wide"><div class="x_card" style="width:1200px;height:80px"></div></div>')
+  })
+  await clockHidden(true)
+  await page.evaluate(() => {
+    document.getElementById('wide').remove()
+    window.dispatchEvent(new Event('resize'))
+  })
+  await clockHidden(false)
+})
+
+const resizeAndReadClock = page => page.evaluate(async () => {
+  window.dispatchEvent(new Event('resize'))
+  await new Promise(requestAnimationFrame)
+  return document.getElementById('dsh-bloom-shichen-clock').hidden
+})
+
+test('the clock finds a composer whose classes arrive after its empty container', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  assert.equal(await resizeAndReadClock(page), false)
+  await page.evaluate(async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="wrap"><div id="inner" style="width:1200px;height:80px"></div></div>')
+    await new Promise(requestAnimationFrame)
+    document.getElementById('wrap').className = 'x_composer'
+    document.getElementById('inner').className = 'x_card'
+  })
+  assert.equal(await resizeAndReadClock(page), true)
+})
+
+test('the clock drops a retained composer that lost its class and measures the live one', async t => {
+  const page = await setupPage(t)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.evaluate(() => window.applyModule(window.mockLocale, window.mockTheme))
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend',
+    '<div class="x_composer" id="old"><div class="x_card" style="width:400px;height:80px"></div></div>' +
+    '<div class="x_composer" id="new"><div class="x_card" style="width:1200px;height:80px"></div></div>'))
+  assert.equal(await resizeAndReadClock(page), false)
+  await page.evaluate(() => { document.getElementById('old').className = 'x_archived' })
+  assert.equal(await resizeAndReadClock(page), true)
 })
 
 for (const kind of ['aria-modal', 'dialog']) {
@@ -734,7 +785,7 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   await page.evaluate(() => {
     const d = window.fixture.buildDetailEl()
     // corner 座在右侧、菜单占 ~587–899px：detail 挂左侧安全区，别被菜单盖住
-    d.style.cssText = 'position:fixed;left:20px;top:120px;z-index:200'
+    d.style.cssText = 'position:fixed;left:20px;top:120px;bottom:0;overflow:auto;z-index:200'
     document.body.append(d)
   })
   const menu = page.locator('.dsh-bloom-menu')
@@ -752,7 +803,7 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-glass]').evaluateAll(
     els => els.map(el => el.getAttribute('aria-label'))), ['毛玻璃', '磨砂玻璃', '液态玻璃', '关闭玻璃'])
   assert.deepEqual(await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset]').evaluateAll(
-    els => els.map(el => el.getAttribute('aria-label'))), ['漫天星辰', '代码矩阵', '不显示'])
+    els => els.map(el => el.getAttribute('aria-label'))), ['漫天星辰', '代码矩阵', '满城烟火', '不显示'])
   assert.equal(await page.locator('.dsh-bloom-detail .dsh-bloom-callout a[href*="feature_request.yml"]').count(), 1)
   await menu.locator('[data-mode="light"]').click()
   await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'))
@@ -763,6 +814,8 @@ test('material and per-scheme backgrounds remain independent through UI changes 
   await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'))
   await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="matrix"]').click()
   assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'matrix' })
+  await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="fireworks"]').click()
+  assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'fireworks' })
   await page.locator('.dsh-bloom-detail [data-scheme="dark"] [data-preset="galaxy"]').click()
   assert.deepEqual(await state(), { dark: true, material: 'matte', light: 'wash', darkBackground: 'galaxy' })
   await menu.locator('[data-mode="light"]').click()

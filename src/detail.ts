@@ -160,16 +160,7 @@ export function buildRotationRowHTML(): string {
   return row('rotation', tr('自动换色'), `<select class="dsh-bloom-rotation__select" aria-label="${tr('自动换色')}">${rotationOptions}</select>`)
 }
 
-/** 创建已绑定事件的细节行容器（设置页 / 测试夹具共用）。 */
-export function buildDetailEl(): HTMLElement {
-  const el = document.createElement('div')
-  el.className = 'dsh-bloom-detail'
-  el.innerHTML = buildDetailRowsHTML()
-  bindDetailEvents(el)
-  return el
-}
-
-/** 细节行 HTML —— 质感 / 背景 / 流星 / 自动换色 / 动效。 */
+/** 细节行 HTML —— 质感 / 背景 / 流星 / 动效。 */
 export function buildDetailRowsHTML(): string {
   /* 质感：图标三选一（文字只进 title / aria-label）。
      与面板其余单选行保持同一套 radiogroup 语义：role=radio + aria-checked。 */

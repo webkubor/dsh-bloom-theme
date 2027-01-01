@@ -182,9 +182,10 @@ export function buildComposerFrostLayer(doc: Document): HTMLElement {
 
 const CARD = 'div[class*="_composer"] div[class*="_card"]'
 const SEAT_CARD = '[data-composer-seat] div[class*="_card"]'
-const FROST_TARGETS = [CARD, SEAT_CARD, '#' + COMPOSER_FROST_ID].join(', ')
+export const COMPOSER_CARD = `${CARD}, ${SEAT_CARD}`
+const FROST_TARGETS = `${COMPOSER_CARD}, #${COMPOSER_FROST_ID}`
 
-function findComposerCard(): HTMLElement | null {
+export function findComposerCard(): HTMLElement | null {
   return document.querySelector<HTMLElement>(CARD) ?? document.querySelector<HTMLElement>(SEAT_CARD)
 }
 

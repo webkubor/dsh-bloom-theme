@@ -70,7 +70,7 @@ export function bindLocale(locale: LocaleLike): () => void {
 /** 当前界面语言。唯一真源是 DSH；未知或未绑定时回落英文。 */
 export function getLang(): BloomLang {
   const active = runtime?.getSnapshot?.().active
-  return active === 'zh' ? 'zh' : 'en'
+  return active?.toLowerCase().startsWith('zh') ? 'zh' : 'en'
 }
 
 /** 模板的 key：静态片段用 {0} {1} 串起来 —— 「超时 {0}s」 */

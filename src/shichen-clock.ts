@@ -4,7 +4,7 @@
  */
 import { ARIA_MODAL, subscribeDomMutations, watchModals } from './dom-observer.js'
 import { readFrostEnabled } from './dom.js'
-import { getLang, tr } from './lang.js'
+import { getLang, LANG_CHANGE_EVENT, tr } from './lang.js'
 import { readSeasonChoice, resolveSeason, resolveShichen } from './season.js'
 import { resolveCalendarMoment } from './solar-festival.js'
 
@@ -81,7 +81,7 @@ function renderClockSVG(date: Date): string {
   const prefix = moment?.badge ? tr(moment.badge.label) : (isEn ? tr(SEASON_TAG[season] ?? '') : (SEASON_TAG[season] ?? ''))
   const sub = `${prefix} · ${shichen.name}`
 
-  return `<svg class="dsh-bloom-shichen-clock__svg" viewBox="0 0 200 200" width="184" height="184" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  return `<svg class="dsh-bloom-shichen-clock__svg" viewBox="0 0 200 200" width="156" height="156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <radialGradient id="sc-bg" cx="50%" cy="50%" r="50%">
         <stop offset="0%" class="sc-bg-in"/>
@@ -162,7 +162,10 @@ export function initShichenClock(): () => void {
     }
     if (!layer) return
 
-    const narrow = window.innerWidth < 1140
+    const card = document.querySelector<HTMLElement>('div[class*="_composer"] div[class*="_card"], [data-composer-seat] div[class*="_card"]')
+    const cardRight = card ? card.getBoundingClientRect().right : 0
+    const rightGutter = cardRight > 0 ? window.innerWidth - cardRight : window.innerWidth
+    const narrow = window.innerWidth < 1140 || rightGutter < 184
     const modalOpen = Array.from(modals.elements).some((m) => m.matches(ARIA_MODAL))
     if (!readFrostEnabled() || narrow || modalOpen) {
       if (!layer.hidden) layer.hidden = true
@@ -203,6 +206,8 @@ export function initShichenClock(): () => void {
   const onVisible = () => { if (!document.hidden) sync() }
   window.addEventListener('resize', sync, { passive: true })
   window.addEventListener('focus', sync, { passive: true })
+  window.addEventListener(LANG_CHANGE_EVENT, sync)
+  document.addEventListener('transitionend', sync, { passive: true, capture: true })
   document.addEventListener('visibilitychange', onVisible)
   timer = window.setInterval(sync, 60_000)
 
@@ -215,6 +220,8 @@ export function initShichenClock(): () => void {
     stopDomObserver()
     window.removeEventListener('resize', sync)
     window.removeEventListener('focus', sync)
+    window.removeEventListener(LANG_CHANGE_EVENT, sync)
+    document.removeEventListener('transitionend', sync, true)
     document.removeEventListener('visibilitychange', onVisible)
     for (const cur of Array.from(document.querySelectorAll<HTMLElement>(`#${SHICHEN_CLOCK_ID}`))) {
       if (ownsLayer && cur.closest('.dsh-bloom-overlay') === null) cur.remove()

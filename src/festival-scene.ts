@@ -122,8 +122,8 @@ export function drawFestivalCrown(
   }
 
   if (festival === 'new_year') {
-    // 元旦：暖金星芒光弧 + 几簇小烟花星辉
-    const bursts = w > 340 ? [[0.14, 24, 10], [0.5, 28, 12], [0.86, 24, 10]] : [[0.2, 22, 9], [0.8, 22, 9]]
+    // 元旦：避开输入框左上角工作区/模式工具条，将星芒落在右侧留白区
+    const bursts = w > 340 ? [[0.58, 26, 11], [0.76, 18, 8.5], [0.91, 24, 10]] : [[0.2, 22, 9], [0.8, 22, 9]]
     const gold = dark ? '#ffe07d' : '#d9931e'
     const coral = dark ? '#ff94a8' : '#df5c7a'
     for (const [u, h, r] of bursts) {
@@ -148,8 +148,8 @@ export function drawFestivalCrown(
   }
 
   if (festival === 'lantern') {
-    // 元宵：几盏暖琥珀孔明灯缓缓升起
-    const spots = w > 340 ? [[0.16, 22, 7.5], [0.46, 28, 8.5], [0.82, 20, 7]] : [[0.22, 22, 7.5], [0.78, 22, 7.5]]
+    // 元宵：几盏暖琥珀孔明灯缓缓升起（避开左侧输入框工具条）
+    const spots = w > 340 ? [[0.58, 24, 8], [0.76, 18, 7], [0.90, 22, 7.5]] : [[0.22, 22, 7.5], [0.78, 22, 7.5]]
     for (const [u, h, r] of spots) {
       const cx = w * u
       const cy = y0 - h

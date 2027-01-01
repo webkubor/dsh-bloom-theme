@@ -7,6 +7,8 @@ import { subscribeDomMutations } from './dom-observer.js'
 
 export const FIREWORKS_ID = 'dsh-bloom-fireworks'
 
+type RGB = readonly [number, number, number]
+
 interface Shell {
   x: number
   y: number
@@ -14,7 +16,8 @@ interface Shell {
   vy: number
   targetY: number
   color: string
-  style: 'peony' | 'willow' | 'ring'
+  scale: number
+  style: 'peony' | 'willow' | 'ring' | 'double'
   trail: [number, number][]
 }
 
@@ -26,7 +29,9 @@ interface Spark {
   life: number
   maxLife: number
   size: number
-  color: string
+  c0: RGB
+  c1: RGB
+  c2: RGB
   gravity: number
   drag: number
   twinkle: boolean
@@ -43,15 +48,35 @@ interface Flash {
   color: string
 }
 
-const PALETTES = [
-  ['#ffe4a3', '#ffbe6b', '#fff6dc'],
-  ['#ffa3be', '#ffd1df', '#ffe6b8'],
-  ['#8ee6ff', '#cef4ff', '#ffe4a3'],
-  ['#cbb6ff', '#eae0ff', '#ffb3cf'],
-  ['#ffd18c', '#ff9678', '#fff0cc'],
-] as const
+// 鲜明夜空色变组合：[炸开初色, 绽放主色, 尾段变色]（紫/粉/橙/红/金/青）
+const COLOR_SHIFTS: readonly (readonly [RGB, RGB, RGB, string])[] = [
+  [[255, 245, 210], [255, 64, 129], [192, 72, 255], '#ff4081'],   // 炽白 → 烈粉 → 霓虹紫
+  [[255, 244, 200], [186, 85, 255], [255, 92, 168], '#ba55ff'],   // 炽白 → 电光紫 → 樱桃粉
+  [[255, 248, 215], [255, 118, 36], [255, 42, 76], '#ff7624'],    // 炽白 → 炽橙 → 烈焰红
+  [[255, 240, 210], [255, 48, 79], [255, 186, 48], '#ff304f'],    // 炽白 → 朱红 → 鎏金橙
+  [[255, 252, 224], [255, 204, 51], [255, 112, 67], '#ffcc33'],   // 炽白 → 亮金 → 晚霞橙
+  [[232, 255, 255], [56, 228, 255], [168, 92, 255], '#38e4ff'],   // 冰白 → 霓青 → 幻紫
+  [[255, 238, 248], [255, 88, 178], [255, 184, 77], '#ff58b2'],   // 粉白 → 玫粉 → 暖金
+]
 
-const MAX_SPARKS = 520
+function sampleShift(c0: RGB, c1: RGB, c2: RGB, progress: number): string {
+  // progress: 0(刚炸开) → 0.32(主色最鲜明) → 1(尾段色变)
+  let r: number, g: number, b: number
+  if (progress < 0.32) {
+    const t = progress / 0.32
+    r = c0[0] + (c1[0] - c0[0]) * t
+    g = c0[1] + (c1[1] - c0[1]) * t
+    b = c0[2] + (c1[2] - c0[2]) * t
+  } else {
+    const t = (progress - 0.32) / 0.68
+    r = c1[0] + (c2[0] - c1[0]) * t
+    g = c1[1] + (c2[1] - c1[1]) * t
+    b = c1[2] + (c2[2] - c1[2]) * t
+  }
+  return `rgb(${r | 0},${g | 0},${b | 0})`
+}
+
+const MAX_SPARKS = 1100
 
 let disposeFireworks: (() => void) | undefined
 
@@ -131,94 +156,106 @@ export function initFireworks(): () => void {
   }
 
   const spawnShell = (targetX?: number, targetY?: number) => {
-    if (width <= 0 || height <= 0 || shells.length >= 6) return
+    if (width <= 0 || height <= 0 || shells.length >= 10) return
     const sidebar = document.querySelector<HTMLElement>('[class*="_sidebarCol"]')
-    const minX = sidebar ? Math.min(width * 0.35, sidebar.getBoundingClientRect().right + 48) : width * 0.08
-    const span = Math.max(240, width - minX - 48)
+    const minX = sidebar ? Math.min(width * 0.35, sidebar.getBoundingClientRect().right + 42) : width * 0.06
+    const span = Math.max(240, width - minX - 42)
     let tx = targetX
     if (tx === undefined) {
       const band = Math.random()
-      // 落在主画布左上、右上和高空区域，避开侧栏与正中输入框
-      if (band < 0.44) tx = minX + span * (0.06 + Math.random() * 0.28)
-      else if (band < 0.88) tx = minX + span * (0.66 + Math.random() * 0.28)
-      else tx = minX + span * (0.34 + Math.random() * 0.32)
+      // 铺满主画布高空左/中上/右三区，避开侧栏与正中输入框
+      if (band < 0.38) tx = minX + span * (0.05 + Math.random() * 0.30)
+      else if (band < 0.76) tx = minX + span * (0.65 + Math.random() * 0.30)
+      else tx = minX + span * (0.28 + Math.random() * 0.44)
     }
-    const ty = targetY ?? height * (0.10 + Math.random() * 0.26)
-    const startX = Math.max(minX, Math.min(width - 36, tx + (Math.random() - 0.5) * 90))
-    const startY = height * (0.90 + Math.random() * 0.06)
-    const flight = 32 + Math.random() * 14
-    const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)]
+    const ty = targetY ?? height * (0.09 + Math.random() * 0.32)
+    const startX = Math.max(minX, Math.min(width - 32, tx + (Math.random() - 0.5) * 110))
+    const startY = height * (0.90 + Math.random() * 0.07)
+    const flight = 26 + Math.random() * 14
+    const pick = COLOR_SHIFTS[Math.floor(Math.random() * COLOR_SHIFTS.length)]
     const r = Math.random()
-    const style: Shell['style'] = r < 0.46 ? 'peony' : r < 0.78 ? 'willow' : 'ring'
+    const style: Shell['style'] = r < 0.36 ? 'peony' : r < 0.62 ? 'double' : r < 0.84 ? 'willow' : 'ring'
+    // 大、中、小三档尺寸拉开层次
+    const sr = Math.random()
+    const scale = sr < 0.30 ? 0.68 : sr < 0.72 ? 1.08 : 1.52
     shells.push({
       x: startX,
       y: startY,
       vx: (tx - startX) / flight,
       vy: (ty - startY) / flight - 0.5 * 0.042 * flight,
       targetY: ty,
-      color: palette[0],
+      color: pick[3],
+      scale,
       style,
       trail: [],
     })
   }
 
   const burst = (shell: Shell) => {
-    const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)]
+    const pick = COLOR_SHIFTS[Math.floor(Math.random() * COLOR_SHIFTS.length)]
+    const alt = COLOR_SHIFTS[(COLOR_SHIFTS.indexOf(pick) + 2) % COLOR_SHIFTS.length]
     const room = Math.max(0, MAX_SPARKS - sparks.length)
-    if (room < 16) return
+    if (room < 18) return
+    const sc = shell.scale
 
     flashes.push({
       x: shell.x,
       y: shell.y,
-      r: 8,
-      maxR: shell.style === 'willow' ? 130 : 105,
+      r: 10 * sc,
+      maxR: (shell.style === 'willow' ? 145 : 120) * sc,
       life: 0,
       maxLife: 24,
-      color: palette[0],
+      color: pick[3],
     })
 
-    if (shell.style === 'ring') {
-      const outerCount = Math.min(44, Math.floor(room * 0.65))
-      const innerCount = Math.min(24, room - outerCount)
+    if (shell.style === 'ring' || shell.style === 'double') {
+      const outerCount = Math.min(Math.round(52 * sc), Math.floor(room * 0.62))
+      const innerCount = Math.min(Math.round(30 * sc), room - outerCount)
       for (let i = 0; i < outerCount; i++) {
-        const a = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.05
-        const sp = 3.4 + Math.random() * 0.6
+        const a = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.06
+        const sp = (3.6 + Math.random() * (shell.style === 'double' ? 1.4 : 0.65)) * sc
         sparks.push({
           x: shell.x, y: shell.y,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0, maxLife: 62 + Math.random() * 24,
-          size: 1.9 + Math.random() * 0.8,
-          color: palette[i % 2], gravity: 0.026, drag: 0.968, twinkle: true, trail: [],
+          life: 0, maxLife: 62 + Math.random() * 26,
+          size: (1.9 + Math.random() * 0.9) * Math.min(1.25, 0.78 + sc * 0.3),
+          c0: pick[0], c1: pick[1], c2: pick[2],
+          gravity: 0.028, drag: 0.971, twinkle: true, trail: [],
         })
       }
       for (let i = 0; i < innerCount; i++) {
-        const a = (i / innerCount) * Math.PI * 2
-        const sp = 1.85 + Math.random() * 0.4
+        const a = (i / innerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.08
+        const sp = (1.9 + Math.random() * 0.65) * sc
         sparks.push({
           x: shell.x, y: shell.y,
           vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0, maxLife: 48 + Math.random() * 18,
-          size: 1.5 + Math.random() * 0.6,
-          color: palette[2], gravity: 0.022, drag: 0.97, twinkle: false, trail: [],
+          life: 0, maxLife: 50 + Math.random() * 20,
+          size: (1.6 + Math.random() * 0.7) * Math.min(1.2, 0.75 + sc * 0.28),
+          c0: alt[0], c1: alt[1], c2: alt[2],
+          gravity: 0.024, drag: 0.972, twinkle: i % 2 === 0, trail: [],
         })
       }
       return
     }
 
     const isWillow = shell.style === 'willow'
-    const count = Math.min(isWillow ? 72 : 84, room)
+    const count = Math.min(Math.round((isWillow ? 68 : 82) * sc), room)
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2
-      const sp = (isWillow ? 1.8 : 2.1) + Math.random() * (isWillow ? 3.5 : 4.2)
+      const sp = ((isWillow ? 1.7 : 2.1) + Math.random() * (isWillow ? 3.6 : 4.5)) * sc
+      const useAlt = !isWillow && i % 4 === 0
+      const p = useAlt ? alt : pick
       sparks.push({
         x: shell.x, y: shell.y,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         life: 0,
-        maxLife: (isWillow ? 96 : 70) + Math.random() * 34,
-        size: isWillow ? 1.6 + Math.random() * 0.8 : 1.8 + Math.random() * 1.1,
-        color: isWillow ? (i % 4 === 0 ? '#fff6dc' : '#ffd98e') : palette[i % palette.length],
+        maxLife: (isWillow ? 92 : 68) + Math.random() * 34,
+        size: (isWillow ? 1.55 + Math.random() * 0.8 : 1.75 + Math.random() * 1.15) * Math.min(1.28, 0.75 + sc * 0.32),
+        c0: p[0],
+        c1: isWillow ? [255, 206, 84] : p[1],
+        c2: isWillow ? [255, 108, 52] : p[2],
         gravity: isWillow ? 0.044 : 0.028,
-        drag: isWillow ? 0.968 : 0.971,
+        drag: isWillow ? 0.969 : 0.972,
         twinkle: !isWillow && i % 2 === 0,
         trail: [],
       })
@@ -248,9 +285,10 @@ export function initFireworks(): () => void {
     lastTs = ts
 
     if (ts >= nextLaunchAt) {
-      spawnShell()
-      if (Math.random() < 0.48) spawnShell()
-      nextLaunchAt = ts + 950 + Math.random() * 950
+      // 像流星雨那样支持 2~4 发齐射，夜空常驻 5~8 朵大大小小的烟花
+      const salvo = Math.random() < 0.35 ? 3 : Math.random() < 0.78 ? 2 : 1
+      for (let k = 0; k < salvo; k++) spawnShell()
+      nextLaunchAt = ts + 380 + Math.random() * 340
     }
 
     ctx.save()
@@ -326,16 +364,18 @@ export function initFireworks(): () => void {
       p.x += p.vx * dt
       p.y += p.vy * dt
 
-      const ratio = 1 - p.life / p.maxLife
+      const progress = p.life / p.maxLife
+      const ratio = 1 - progress
       const flicker = p.twinkle && ratio < 0.55 ? 0.45 + 0.55 * Math.sin(p.life * 1.25) : 1
-      const alpha = Math.max(0, Math.pow(ratio, 1.45) * 0.86 * flicker)
+      const alpha = Math.max(0, Math.pow(ratio, 1.35) * 0.90 * flicker)
+      const col = sampleShift(p.c0, p.c1, p.c2, progress)
 
       // 丝滑渐隐弧形拖尾
       for (let j = 1; j < p.trail.length; j++) {
         const frac = j / p.trail.length
-        ctx.strokeStyle = p.color
-        ctx.globalAlpha = alpha * frac * 0.52
-        ctx.lineWidth = Math.max(0.5, p.size * frac * 0.82)
+        ctx.strokeStyle = col
+        ctx.globalAlpha = alpha * frac * 0.58
+        ctx.lineWidth = Math.max(0.55, p.size * frac * 0.85)
         ctx.beginPath()
         ctx.moveTo(p.trail[j - 1][0], p.trail[j - 1][1])
         ctx.lineTo(p.trail[j][0], p.trail[j][1])
@@ -343,16 +383,16 @@ export function initFireworks(): () => void {
       }
 
       // 柔和外晕 + 明亮星核
-      ctx.fillStyle = p.color
-      ctx.globalAlpha = alpha * 0.24
+      ctx.fillStyle = col
+      ctx.globalAlpha = alpha * 0.28
       ctx.beginPath()
-      ctx.arc(p.x, p.y, p.size * 2.4 * (0.5 + 0.5 * ratio), 0, Math.PI * 2)
+      ctx.arc(p.x, p.y, p.size * 2.5 * (0.5 + 0.5 * ratio), 0, Math.PI * 2)
       ctx.fill()
 
-      ctx.fillStyle = ratio > 0.72 ? '#fffaf0' : p.color
+      ctx.fillStyle = progress < 0.16 ? '#fffaf0' : col
       ctx.globalAlpha = alpha
       ctx.beginPath()
-      ctx.arc(p.x, p.y, p.size * (0.42 + 0.58 * ratio), 0, Math.PI * 2)
+      ctx.arc(p.x, p.y, p.size * (0.45 + 0.55 * ratio), 0, Math.PI * 2)
       ctx.fill()
     }
 

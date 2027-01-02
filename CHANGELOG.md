@@ -13,6 +13,42 @@
 
      今后 CHANGELOG 只由 release-please 生成，不再手写（见 CONTRIBUTING 发版流程）。 -->
 
+## [0.38.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.37.0...v0.38.0) (2027-01-02)
+
+
+### ✨ 新增特性
+
+* 冬天满屏飘雪，时钟挪到右下角，鞭炮只盘侧栏上半截 ([1216b31](https://github.com/webkubor/dsh-bloom-theme/commit/1216b310ca20275728b869497b3bb95dac152154))
+* 四季点缀收窄为输入框与弹出面板局部边框装饰并补夏日荷风微景 ([adec4a8](https://github.com/webkubor/dsh-bloom-theme/commit/adec4a8a82dbaaca86d3934dd6cef518af3fd295))
+* 增强元旦红灯笼鞭炮串、夜空烟花与春季落花，并在快捷面板加入背景氛围切换 ([8b7cee6](https://github.com/webkubor/dsh-bloom-theme/commit/8b7cee67a8cde0cbe772f802460b06ac6fbb8dd9))
+* 夜空烟花升级大中小三档尺寸、紫粉橙红金双段色变与多发齐射密度 ([7059243](https://github.com/webkubor/dsh-bloom-theme/commit/7059243aa0f4cd101145169d8d6d56b036aa4bd7))
+* 新增 24 节气与传统节日岁时彩蛋并重写中英文 README 展示全部特色亮点 ([0863f37](https://github.com/webkubor/dsh-bloom-theme/commit/0863f374de51cbcd4f64f1bdaf5732412e0416b7))
+* 新增右侧十二时辰中国风罗盘时钟与四季飘落积攒装饰 ([b68102a](https://github.com/webkubor/dsh-bloom-theme/commit/b68102a4041364f545f521e1355f2c73a69577c1))
+* 新增暗色满城烟火氛围、收口皮肤设置项并重做春夏边框微景 ([778dec3](https://github.com/webkubor/dsh-bloom-theme/commit/778dec3c33996979ae5a5f7a23cced754754c98b))
+* 节日效果和时辰钟单独可调，侧栏挂上可点燃的鞭炮，时钟只认当地时间 ([6e4110e](https://github.com/webkubor/dsh-bloom-theme/commit/6e4110eab83bd04bb4230b8450dd594cf33a7eb6))
+* 节日效果改成开关，冬天飘雪收回输入框范围 ([59dd7ce](https://github.com/webkubor/dsh-bloom-theme/commit/59dd7ceee630e3be7bbb351cc4e9f4ab5afabf45))
+* 鞭炮重画成整串盘在侧栏上，四季、节日、背景三层可以叠加 ([40ccd24](https://github.com/webkubor/dsh-bloom-theme/commit/40ccd249247ece1882222fb7b7f93a322bf9e25f))
+
+
+### 🐛 缺陷修复
+
+* **sidebar:** keep desktop overlays above the conversation composer ([#218](https://github.com/webkubor/dsh-bloom-theme/issues/218)) ([838539d](https://github.com/webkubor/dsh-bloom-theme/commit/838539d93215fb9c5d154e53b08352bc6ff53ba5))
+* 不再给宿主元素写死层级，顶栏和侧栏里的弹窗、提示不会再被盖住 ([#220](https://github.com/webkubor/dsh-bloom-theme/issues/220)) ([e2ff881](https://github.com/webkubor/dsh-bloom-theme/commit/e2ff881ad64e08df9f85043b29de10bb5ee96a35))
+* 修复实机 UI 审查发现的时辰表英文漏同步、右侧碰撞与节日星芒压住工具栏问题 ([26dc2f9](https://github.com/webkubor/dsh-bloom-theme/commit/26dc2f9c79d0cc3eb17451f1cb4ff7658c4c8a1c))
+* 修复时辰表反复全页查找输入框，并修绿 main 的浏览器回归 ([#219](https://github.com/webkubor/dsh-bloom-theme/issues/219)) ([0e78c6f](https://github.com/webkubor/dsh-bloom-theme/commit/0e78c6f78ec97fb361a7ddea0fa9945b0387eb5d))
+* 关掉动效后，输入框四季飘落会立即停下 ([fb31306](https://github.com/webkubor/dsh-bloom-theme/commit/fb31306ad3c4d2b0ce6724a6c75b1a15bae5cbba))
+* 刚打开页面时烟花画在小画布上，几乎看不见 ([2da54ab](https://github.com/webkubor/dsh-bloom-theme/commit/2da54ab744c4c1266614f84507eb51130cdceee0))
+* 刚打开页面时飘雪被压在应用底下 ([ed30e06](https://github.com/webkubor/dsh-bloom-theme/commit/ed30e0665e51e5a3baa7d2bd847cadc6c9eafd2e))
+* 去除输入框内层编辑区直角焦点框并重录演示动图 ([07c4543](https://github.com/webkubor/dsh-bloom-theme/commit/07c4543e9f5f98bfc7345ab76d0b8e90940c3ec8))
+* 失焦或关闭动效时暂停烟花并恢复鞭炮静态状态 ([#221](https://github.com/webkubor/dsh-bloom-theme/issues/221)) ([dc86d1c](https://github.com/webkubor/dsh-bloom-theme/commit/dc86d1c15b815dfa6973b64a9ed4d693afca67d9))
+* 提升时辰表浅色与暗色模式下的对比度与字号，修复浅色表盘内圈发灰 ([3907401](https://github.com/webkubor/dsh-bloom-theme/commit/39074013d231e38f4178e0ab35bae55bd5af128f))
+* 放慢夜空烟花节奏并收轻透明度与颗粒，拉大舒展范围减少视觉干扰 ([5535c40](https://github.com/webkubor/dsh-bloom-theme/commit/5535c407295346433c338e72eb21eb001f48e929))
+* 补齐关闭玻璃英文翻译并微调色卡内边距避免 Osmanthus 截断 ([bb751e7](https://github.com/webkubor/dsh-bloom-theme/commit/bb751e7fffcd4cff355eb01cda250478af17e97d))
+* 补齐浅色模式萤火虫对比度并在 check.mjs 增加时辰表与季节微景双色覆盖门禁 ([98c370d](https://github.com/webkubor/dsh-bloom-theme/commit/98c370db7f5f40d12409bd05fb68f2d4855b0ad0))
+* 设置页节日下拉框不再截断文字 ([4e7fe1e](https://github.com/webkubor/dsh-bloom-theme/commit/4e7fe1e4637d9a0ba7792c9cf2f9dcd06ad6d646))
+* 输入框季节边框与微景改用 watchAnchorMove 跟踪位移，修复侧栏切换后水平错位 ([a5b42a5](https://github.com/webkubor/dsh-bloom-theme/commit/a5b42a554acd31e16bdbe178ce3b41d3535f49dd))
+* 重做夜空烟花为柔光丝滑拖尾并保留星空底图与中心渐隐避让，不再压住正文与侧栏 ([742b065](https://github.com/webkubor/dsh-bloom-theme/commit/742b0658c9d34aab78bb7edfdec61e921100b5b7))
+
 ## [0.37.0](https://github.com/webkubor/dsh-bloom-theme/compare/v0.36.2...v0.37.0) (2026-12-31)
 
 
